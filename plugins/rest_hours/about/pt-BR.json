@@ -1,0 +1,60 @@
+{
+  "short": { "title": "Encontre na hora as violações de descanso" },
+  "screens": {
+    "now": {
+      "title": "Quem ainda pode trabalhar agora",
+      "body": "Uma só tabela mostra até que horas cada tripulante pode trabalhar e até quando deve descansar."
+    },
+    "day": {
+      "title": "As horas em infração e a causa, juntas",
+      "body": "Veja o dia em uma barra e registre a atividade e a medida ao lado das horas que descumprem a norma."
+    },
+    "log": {
+      "title": "Você também pode escrever",
+      "body": "Cole uma mensagem ou tabela e a IA separa tripulantes, datas e horas. Confira e salve."
+    }
+  },
+  "steps": {
+    "schedule": {
+      "title": "Adicione tripulantes e marque o “Plano”",
+      "body": "Marque cada dia da semana uma vez e os registros diários serão preenchidos sozinhos."
+    },
+    "day": {
+      "title": "Arraste a barra só nos dias que fugirem do plano",
+      "body": "Se você corrigir ontem, as infrações de hoje são recalculadas na hora."
+    },
+    "issues": {
+      "title": "Preencha em “Infrações” as causas que faltam",
+      "body": "A IA lê as notas do dia e sugere a atividade. Escolha a medida e salve o que confirmar."
+    }
+  },
+  "flow": {
+    "from": {
+      "schedule": {
+        "title": "Plano por dia da semana",
+        "body": "Quartos e horas de trabalho diurno"
+      },
+      "text": {
+        "title": "Texto escrito",
+        "body": "Mensagens, tabelas coladas, TXT, CSV"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Separar tripulantes, datas e horas"
+      },
+      "check": {
+        "title": "Verificar os limites de 24 horas e 7 dias"
+      },
+      "cause": {
+        "title": "Escolher a causa a partir das notas"
+      }
+    },
+    "to": {
+      "record": {
+        "title": "Registro mensal e tabela de infrações",
+        "body": "Os registros ficam só neste computador"
+      }
+    }
+  }
+}

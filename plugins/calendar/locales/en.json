@@ -82,6 +82,7 @@
     "move_to": "Move its events to",
     "deleted": "Calendar deleted",
     "last": "This is your only calendar, so it can’t be deleted.",
+    "gone": "This calendar was already deleted",
     "saved": "Calendar saved"
   },
   "color": {
@@ -100,12 +101,15 @@
     "subscriptions": "Subscription payments",
     "work_notes": "Work notes",
     "class_timetable": "Timetable",
+    "job_applications": "Job applications",
+    "quotes_invoices": "Quotes and Invoices",
+    "content_calendar": "Content calendar",
     "count": "{n, plural, one {# date in this period} other {# dates in this period}}",
     "none": "Install it to see its dates",
     "failed": "Couldn’t be read",
     "retry": "Try again",
     "waiting": "Reading",
-    "partial": "Only some are shown because of the filter in Work notes"
+    "partial_posts": "Only some posts are shown because there are too many"
   },
   "grid": {
     "more": "{n, plural, one {# more} other {# more}}",
@@ -163,7 +167,8 @@
     "only": "Only this day",
     "all": "All",
     "back": "Cancel",
-    "prepares": "Time set aside to prepare for a deadline"
+    "prepares": "Time set aside to prepare for a deadline",
+    "clash": "Changed elsewhere in the meantime: {now}. Saving keeps what you entered here"
   },
   "repeat": {
     "none": "Never",
@@ -192,7 +197,11 @@
     "open": "Open in {source}",
     "prepare": "Add time to prepare",
     "fixed": "It can’t be changed here. Change it where it came from, and the calendar follows.",
-    "prepare_title": "Prep: {title}"
+    "prepare_title": "Prep: {title}",
+    "apply": "{name} application due",
+    "owes": "{name} owes you",
+    "draft": "Draft · {name}",
+    "untitled": "Post without text"
   },
   "write": {
     "title": "Add from text",
@@ -257,6 +266,13 @@
     "busy_line": "Better not to plan anything new on this day.",
     "see_day": "See that day",
     "stopped": "Stopped looking ahead"
+  },
+  "widget": {
+    "next": "Up next",
+    "month": "This month",
+    "empty": "Add an event and it shows here",
+    "part": "Some missing",
+    "failed": "Some dates from other sources couldn’t be read"
   },
   "card": {
     "delete": "Delete events",

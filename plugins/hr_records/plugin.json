@@ -1,7 +1,12 @@
 {
   "id": "hr_records",
-  "version": "0.1.0",
+  "version": "0.1.4",
   "manifestVersion": 1,
+  "harness": 2,
+  "apps": {
+    "tting-os": "0.1.0",
+    "tting-task-manager": "0.1.150"
+  },
   "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
@@ -13,6 +18,24 @@
     "args": []
   },
   "ui": "ui/index.html",
+  "app": {
+    "icon": "contact",
+    "tile": "blue",
+    "dock": true,
+    "window": {
+      "width": 1240,
+      "height": 820
+    },
+    "widgets": [
+      {
+        "id": "staff",
+        "title": "$t:widget.title",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 1
+      }
+    ]
+  },
   "menu": {
     "section": "tools",
     "label": "$t:menu"
@@ -36,6 +59,12 @@
       "mcp"
     ]
   },
+  "provides": [
+    {
+      "method": "hr_records_own_staff",
+      "about": "All employees, also those who left or have not joined yet, without the sample. Takes nothing. In `result`: `people`, each with id (text), name, dept (the org they are in today, or were on their last day; null without one), joined (YYYY-MM-DD) and left (the last working day, also a planned one, or null). No contacts, notes, leaves or reasons."
+    }
+  ],
   "requires": {
     "plugins": [],
     "mcp": []

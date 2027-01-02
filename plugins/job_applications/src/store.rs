@@ -131,6 +131,10 @@ impl Card {
         self.stage == "missed" || self.stage.ends_with("_fail")
     }
 
+    pub fn over(&self) -> bool {
+        self.stopped() || self.stage == "final_pass"
+    }
+
     /// `company` or `company · role`.
     pub fn name(&self) -> String {
         if self.role.is_empty() { self.company.clone() } else { format!("{} · {}", self.company, self.role) }
@@ -207,9 +211,11 @@ pub struct Experience {
     pub tags: Vec<String>,
     pub sample: bool,
     pub updated_at: String,
+    /// The plugin and the row it was taken from.
+    pub from: Option<(String, String)>,
 }
 
-const EXPERIENCE: &str = "SELECT id, rev, title, period, body, tags, sample, updated_at FROM experiences";
+const EXPERIENCE: &str = "SELECT id, rev, title, period, body, tags, sample, updated_at, from_plugin, from_id FROM experiences";
 
 fn experience_row(r: &Row) -> rusqlite::Result<Experience> {
     Ok(Experience {
@@ -221,12 +227,17 @@ fn experience_row(r: &Row) -> rusqlite::Result<Experience> {
         tags: words(&r.get::<_, String>(5)?),
         sample: r.get(6)?,
         updated_at: r.get(7)?,
+        from: r.get::<_, Option<String>>(8)?.zip(r.get(9)?),
     })
 }
 
 impl Experience {
+    pub fn from(&self) -> Value {
+        self.from.as_ref().map_or(Value::Null, |(plugin, id)| json!({ "plugin": plugin, "id": id }))
+    }
+
     pub fn json(&self) -> Value {
-        json!({ "id": self.id, "rev": self.rev, "title": self.title, "period": self.period, "body": self.body, "tags": self.tags, "sample": self.sample, "updated_at": self.updated_at })
+        json!({ "id": self.id, "rev": self.rev, "title": self.title, "period": self.period, "body": self.body, "tags": self.tags, "sample": self.sample, "updated_at": self.updated_at, "from": self.from() })
     }
 }
 
@@ -576,8 +587,18 @@ impl Store<'_> {
         Ok(self.c.last_insert_rowid())
     }
 
-    pub fn add_card(&self, card: &Value) -> Done<i64> {
-        let id = self.insert_card(card, "", None)?;
+    /// Keeps the posting cards are made from. `None` for an empty one.
+    pub fn add_source(&self, text: &str) -> Done<Option<i64>> {
+        let text = text.trim_end();
+        if text.trim().is_empty() {
+            return Ok(None);
+        }
+        self.c.execute("INSERT INTO sources (text) VALUES (?1)", [block("source", &json!(text), posting::TEXT_TOP)?])?;
+        Ok(Some(self.c.last_insert_rowid()))
+    }
+
+    pub fn add_card(&self, card: &Value, source: Option<i64>) -> Done<i64> {
+        let id = self.insert_card(card, "", source)?;
         db::bump(self.c)?;
         Ok(id)
     }
@@ -617,13 +638,7 @@ impl Store<'_> {
         if !same.is_empty() {
             return Err(Stop::Reply(json!({ "same": same })));
         }
-        let source = source.trim_end();
-        let source = if source.trim().is_empty() {
-            None
-        } else {
-            self.c.execute("INSERT INTO sources (text) VALUES (?1)", [block("source", &json!(source), posting::TEXT_TOP)?])?;
-            Some(self.c.last_insert_rowid())
-        };
+        let source = self.add_source(source)?;
         // The number of cards at the end tells `undo` whether one of them has left the batch.
         let batch = format!("{}-{}", day::batch(), on.len());
         let ids = on.iter().map(|c| self.insert_card(c, &batch, source)).collect::<Out<Vec<i64>>>()?;
@@ -950,6 +965,15 @@ impl Store<'_> {
         Ok(self.c.last_insert_rowid())
     }
 
+    pub fn taken(&self, plugin: &str, id: &str) -> Out<bool> {
+        Ok(db::count(self.c, "SELECT count(*) FROM experiences WHERE from_plugin = ?1 AND from_id = ?2", [plugin, id])? > 0)
+    }
+
+    pub fn mark_from(&self, id: i64, plugin: &str, from: &str) -> Out<()> {
+        self.c.execute("UPDATE experiences SET from_plugin = ?2, from_id = ?3 WHERE id = ?1", params![id, plugin, from])?;
+        Ok(())
+    }
+
     fn touch_experience(&self, id: i64) -> Out<()> {
         self.c.execute("UPDATE experiences SET updated_at = ?2, sample = 0 WHERE id = ?1", params![id, self.stamp()])?;
         Ok(db::bump(self.c)?)
@@ -980,8 +1004,8 @@ impl Store<'_> {
         for id in ids {
             let row = |r: &Row| {
                 let mut v = experience_row(r)?.json();
-                v["sample_key"] = json!(r.get::<_, Option<String>>(8)?);
-                v["created_at"] = json!(r.get::<_, String>(9)?);
+                v["sample_key"] = json!(r.get::<_, Option<String>>(10)?);
+                v["created_at"] = json!(r.get::<_, String>(11)?);
                 Ok(v)
             };
             let sql = EXPERIENCE.replace(" FROM", ", sample_key, created_at FROM") + " WHERE id = ?1";
@@ -1000,7 +1024,8 @@ impl Store<'_> {
         let mut n = 0;
         for v in removed.iter().filter(|v| v["id"].is_i64()) {
             let (id, key) = (v["id"].as_i64(), v["sample_key"].as_str());
-            if db::count(self.c, "SELECT count(*) FROM experiences WHERE id = ?1 OR sample_key = ?2", params![id, key])? > 0 {
+            let from = v["from"]["plugin"].as_str().zip(v["from"]["id"].as_str());
+            if db::count(self.c, "SELECT count(*) FROM experiences WHERE id = ?1 OR sample_key = ?2", params![id, key])? > 0 || from.map_or(Ok(false), |(plugin, id)| self.taken(plugin, id))? {
                 continue;
             }
             self.insert_experience(id, v)?;
@@ -1009,6 +1034,9 @@ impl Store<'_> {
                 "UPDATE experiences SET sample = ?2, sample_key = ?3, rev = ?4, created_at = ?5, updated_at = ?6 WHERE id = ?1",
                 params![id, v["sample"] == true, key, v["rev"].as_i64().unwrap_or(1), moment("created_at"), moment("updated_at")],
             )?;
+            if let Some((plugin, from)) = from {
+                self.mark_from(v["id"].as_i64().unwrap_or(0), plugin, from)?;
+            }
             n += 1;
         }
         if n > 0 {

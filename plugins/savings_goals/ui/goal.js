@@ -84,7 +84,7 @@ async function openGoal(id, at) {
         assignTyped = false
         await load()
         sayUndo(t('list.filled', { name: g.name, amount: money(amount) }), r)
-      } catch (e) { assign.fail(errorText(e)) }
+      } catch (e) { assign.fail(faultText(e)) }
     })
   }
   assign.control.addEventListener('input', () => { assignTyped = true })
@@ -140,7 +140,7 @@ async function openGoal(id, at) {
 
   let gone = false
   const me = openPanel({
-    title: g.name,
+    title: g.name, goal: id,
     body: [lost, top, giving, acts, pausing, h('hr'), goalBoxes(f, f.memo, line), order, recBox, ending], save: { id: 'goal-save', text: 'goal.save' }, enter: true,
     first: at && f[at], dirty: () => SAVED.some(touched), ready: () => !gone, leave: ask.drop,
     refresh() {

@@ -1,0 +1,98 @@
+/* The people screens: members, one member, refunds, differences, statement. */
+.scroll.list { margin-top: 10px; }
+.list > .bar { margin: 4px 0 8px; }
+.nothing { padding: 28px 10px; color: var(--ink2); }
+.title .acts { padding-top: 0; }
+.banner.onday { margin: 12px 0 0; background: var(--menu); color: var(--ink); }
+.banner.next { margin: 14px 0 0; }
+.fold { gap: 4px; }
+.fold .ico { transition: transform .16s; }
+.fold[aria-expanded=true] .ico { transform: rotate(180deg); }
+.bar.range { margin-top: 8px; }
+.tick { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+
+/* Rows. The name is a button, so a row can be opened from the keyboard. */
+.name { display: block; padding: 0; border: 0; background: none; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+.name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.who > b { overflow-wrap: anywhere; }
+/* When the table is wider than its place, the name stays and the rest slides. */
+.list th { white-space: normal; vertical-align: bottom; }
+.list .stick { position: sticky; left: 0; z-index: 1; min-width: 110px; background: var(--panel); }
+.list tr.press:hover .stick { background: linear-gradient(var(--hover), var(--hover)), var(--panel); }
+.list .ends { flex-wrap: wrap; }
+.list .tags { min-width: 84px; }
+.list th, .list td { padding-left: 9px; padding-right: 9px; }
+td .btn { white-space: nowrap; }
+td.long { min-width: 120px; overflow-wrap: anywhere; }
+td.n small { display: block; color: var(--ink2); font-size: 12px; font-weight: 400; }
+tfoot td { padding-top: 13px; padding-bottom: 13px; }
+.records td { height: 47px; }
+.gaps td.to-next { min-width: 150px; }
+.proof { margin-top: 10px; }
+
+/* One member */
+.backto { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 8px -4px; }
+.title p { overflow-wrap: anywhere; }
+h1 { overflow-wrap: anywhere; }
+.three.four { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 16px; }
+.four .big { padding: 14px 18px 13px; }
+.four .big b { font-size: 22px; overflow-wrap: anywhere; }
+.four .big > .hint { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 2px 6px; min-height: 22px; }
+.hint.under { margin-top: 10px; }
+
+/* Differences */
+.todos { margin-top: 14px; padding: 14px 20px 8px; }
+.todos > header { align-items: center; margin-bottom: 4px; }
+.sends { display: inline-flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 4px 10px; }
+.todos .asking { margin: 8px 0 4px; }
+.todos .asking .btn { color: var(--ink); }
+.todos .failed { margin: 6px 0 2px; color: var(--amber); font-size: 13px; }
+.todo .what { overflow-wrap: anywhere; }
+.todo .what b { font-weight: 600; }
+.moreof { padding: 9px 0 8px 32px; }
+
+/* Statement. The sum stays under the head while the rows move. */
+.statement { overflow: visible; }
+.moves { border-collapse: separate; border-spacing: 0; }
+.moves thead th, .moves thead td { position: sticky; z-index: 2; background: var(--panel); }
+.moves thead th { top: 0; height: 36px; white-space: nowrap; }
+.moves thead .stick { z-index: 3; }
+.moves thead td.stick { background: var(--menu); }
+.moves thead td { top: 36px; height: 44px; border-bottom-color: var(--ring); background: var(--menu); font-weight: 700; }
+.moved { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; margin-right: -8px; padding: 0 8px; border: 0; border-radius: 4px; background: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.moved:hover { background: var(--hover); }
+.moved .ico { color: var(--ink2); transition: transform .16s; }
+.moved[aria-expanded=true] .ico { transform: rotate(180deg); }
+.moves tr.opened td { border-bottom-color: transparent; }
+.moves tr.line td { height: 32px; padding-top: 4px; padding-bottom: 4px; border-bottom-color: transparent; color: var(--ink2); font-size: 13px; }
+.moves tr.line td.stick { padding-left: 22px; }
+.moves tr.line.last td { padding-bottom: 12px; border-bottom-color: var(--line); }
+.order { margin-top: 14px; font-size: 13px; }
+
+/* Dialogs */
+/* `.field > span` is for a label: a date box is a span too. */
+.field > .date { display: inline-flex; margin-bottom: 0; font-size: 14px; font-weight: 400; }
+.dialog:focus { outline: none; }
+/* A long form would squeeze the notice over it. */
+.dialog > .top { flex: none; max-height: 55%; }
+.aside { color: var(--amber); font-size: 12px; }
+.aside:empty { display: none; }
+p.aside:not(:empty) { margin-top: 4px; }
+.worth { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.worth input { width: 130px; }
+.giveback { display: grid; gap: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.beside { align-items: start; }
+
+@media (max-width: 860px) {
+  .three.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .statement { overflow-x: auto; }
+  .list th, .list td { padding-left: 6px; padding-right: 6px; }
+  .list .stick { min-width: 96px; }
+  .list .tags { min-width: 70px; }
+  .gaps td.to-next { min-width: 116px; }
+  .moves thead th, .moves thead td { position: static; }
+}
+@media (max-width: 520px) { .beside { grid-template-columns: minmax(0, 1fr); } }
+/* A part of the date has the focus, not the field, so :focus-visible stays off in WebKit. */
+input[type=date]:focus-within { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px color-mix(in oklab, var(--green) 22%, transparent); }

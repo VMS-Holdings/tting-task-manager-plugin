@@ -40,7 +40,7 @@ export async function shoot(b, p, s, lang, out) {
   let found = await read(p)
   if (found !== FOUND) { await fresh(); found = await read(p) }
   if (found !== FOUND) throw new Error(`the AI found ${found} of ${FOUND} rows`)
-  const draft = async (f) => { await f.locator('#draft [data-row]').first().waitFor(); await bring(f.locator('#draft')) }
+  const draft = async (f) => { await f.locator('#draft [data-id]').first().waitFor(); await bring(f.locator('#draft')) }
   await take(b, p.base, lang, out, [
     { name: 'draft', w: 1100, h: 688, go: draft },
     { name: 'step-apply', w: 1000, h: 625, go: async (f) => { await draft(f); await bring(f.locator('#apply'), 'nearest') } },

@@ -7,7 +7,7 @@ use crate::others::{Memory, SOURCES};
 use crate::reader::{Ask, Ctx};
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock, s, user};
 use crate::text::Texts;
-use crate::{book, day, db, layout, look, others, reader, sample, tools};
+use crate::{book, day, db, facts, layout, look, others, reader, sample, tools};
 use chrono::{NaiveDate, NaiveDateTime};
 use rusqlite::Connection;
 use serde_json::{Map, Value, json};
@@ -20,6 +20,10 @@ use std::thread;
 const READING: i64 = 90_000;
 /// The same for the next 7 days, which reads the other places first.
 const LOOKING: i64 = 100_000;
+/// More than a widget has room for.
+const GLANCED: usize = 30;
+/// Marks under a day of the small month.
+const MARKS: usize = 3;
 
 #[derive(Default, Clone)]
 pub struct Env {
@@ -37,8 +41,8 @@ pub struct App {
     env: Mutex<Env>,
 }
 
-pub const METHODS: [&str; 23] = [
-    "state", "rev", "clock.set", "others.read", "event.get", "event.save", "event.delete", "event.restore", "list.save", "list.delete", "show", "read", "read.stop", "draft.save", "save", "undo",
+pub const METHODS: [&str; 24] = [
+    "state", "glance", "rev", "clock.set", "others.read", "event.get", "event.save", "event.delete", "event.restore", "list.save", "list.delete", "show", "read", "read.stop", "draft.save", "save", "undo",
     "look.run", "look.stop", "look.add", "look.undo", "sample.load", "sample.clear", "sample.text",
 ];
 
@@ -109,7 +113,11 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep();
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut told = tools::contract();
+        for (k, v) in [("methods", json!(METHODS)), ("tick", json!(false)), ("page", json!(false)), ("events", json!(false)), ("tools", json!(tools::list(false)))] {
+            told[k] = v;
+        }
+        Ok(told)
     }
 
     /// One change in one transaction. An open screen sees it by the raised `rev`.
@@ -181,6 +189,42 @@ impl App {
         }))
     }
 
+    /// For the widgets: what comes next in the 7 days, and this month in marks. Unlike `state` it leaves the view of the window alone.
+    fn glance(&self) -> Rpc {
+        let c = self.db()?;
+        let now = self.now();
+        let today = now.date();
+        let sunday = self.sunday_first();
+        let (from, to) = layout::range(today, true, sunday);
+        let (first, last) = look::ahead(today);
+        let items = self.items(&c, from.min(first), to.max(last))?;
+        let lists = book::lists(&c)?;
+        let color = |i: &Item| lists.iter().find(|l| Some(l.id) == i.list).map(|l| l.color.clone());
+        let mark = |i: &Item| json!({ "color": color(i), "source": i.source });
+        let next: Vec<(NaiveDate, &Item)> = facts::ahead(&items, now).into_iter().filter(|(on, _)| *on <= last).collect();
+        let row = |(on, i): &(NaiveDate, &Item)| {
+            let mut v = i.json();
+            let (d, minutes) = facts::over(i);
+            v["on"] = json!(day::write(*on));
+            v["over"] = json!(format!("{}T{:02}:{:02}", day::write(d), minutes / 60, minutes % 60));
+            v["color"] = json!(color(i));
+            v
+        };
+        let on = |d: NaiveDate| {
+            let mut of: Vec<&Item> = items.iter().filter(|i| i.touches(d)).collect();
+            of.sort_by(|a, b| a.order(b, d));
+            json!({ "date": day::write(d), "n": of.len(), "marks": of.iter().take(MARKS).map(|i| mark(i)).collect::<Vec<_>>() })
+        };
+        let off = others::off(&c)?;
+        let places: Vec<&str> = SOURCES.iter().map(|x| x.id).filter(|id| !off.contains(id)).collect();
+        let any = |status: &str| places.iter().any(|id| self.others.status(id) == status);
+        Ok(json!({
+            "rev": db::rev(&c)?, "news": self.others.news(), "today": day::write(today), "now": day::write_time(day::minutes(now)), "from": day::write(from), "to": day::write(to),
+            "own": book::count(&c)?, "next": next.iter().take(GLANCED).map(row).collect::<Vec<_>>(), "days": (0..=day::days(from, to)).map(|n| on(day::plus(from, n))).collect::<Vec<_>>(),
+            "places": places, "waiting": any("waiting"), "failed": any("failed"), "off": places.is_empty() && lists.iter().all(|l| !l.shown),
+        }))
+    }
+
     fn read_other(&self, args: &Value) -> Rpc {
         let source = others::source(&s(args, "id")).ok_or_else(|| user("error.failed"))?;
         if others::off(&self.db()?)?.contains(&source.id) {
@@ -189,7 +233,7 @@ impl App {
         let today = self.now().date();
         let from = args["from"].as_str().and_then(day::read).unwrap_or(today);
         let to = args["to"].as_str().and_then(day::read).unwrap_or(from);
-        let changed = self.others.read(&self.host, source, &[(from, to), look::ahead(today)]);
+        let changed = self.others.read(self, source, &[(from, to), look::ahead(today)]);
         Ok(json!({ "status": self.others.status(source.id), "changed": changed }))
     }
 
@@ -276,7 +320,7 @@ impl App {
         db::put_setting(&c, "look_job", &json!({ "job": job, "at": day::now_ms() }))?;
         let (from, to) = look::ahead(self.now().date());
         let made = others::off(&c).and_then(|off| {
-            self.others.read_all(&self.host, &off, from, to);
+            self.others.read_all(self, &off, from, to);
             look::make(self)
         });
         let out = self.change(|c| {
@@ -300,9 +344,10 @@ impl App {
         let id = |k: &str| args[k].as_i64().unwrap_or(0);
         match name {
             "state" => self.state(args),
+            "glance" => self.glance(),
             "rev" => {
                 let now = self.now();
-                Ok(json!({ "rev": db::rev(&self.db()?)?, "today": day::write(now.date()), "now": day::write_time(day::minutes(now)) }))
+                Ok(json!({ "rev": db::rev(&self.db()?)?, "news": self.others.news(), "today": day::write(now.date()), "now": day::write_time(day::minutes(now)) }))
             }
             "clock.set" => {
                 lock(&self.env).now = day::read_moment(&s(args, "now"));

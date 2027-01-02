@@ -1,0 +1,14 @@
+[
+  {"id": "x", "limit": 280, "files": 4, "count": "weighted", "thread": true},
+  {"id": "facebook", "limit": 5000, "files": 10, "kinds": [{"id": "post"}, {"id": "reel", "need": "video", "files": 1}, {"id": "story", "need": "media", "files": 1}], "extra": [{"id": "comment", "type": "area", "max": 5000, "kinds": ["post"]}]},
+  {"id": "instagram", "limit": 2200, "files": 10, "tags": 5, "kinds": [{"id": "post", "need": "media"}, {"id": "reel", "need": "video", "files": 1}, {"id": "story", "need": "media", "files": 1}], "extra": [{"id": "comment", "type": "area", "max": 2200, "kinds": ["post", "reel"], "tags": 30}, {"id": "music", "type": "text", "max": 100}, {"id": "products", "type": "text", "max": 200}, {"id": "shop_link", "type": "url", "max": 500}]},
+  {"id": "linkedin", "limit": 3000, "files": 9, "extra": [{"id": "comment", "type": "area", "max": 1250}]},
+  {"id": "google", "limit": 1500, "files": 1, "kinds": [{"id": "news"}, {"id": "offer", "need_extra": ["title", "start", "end"]}, {"id": "event", "need_extra": ["title", "start", "end"]}], "extra": [{"id": "title", "type": "text", "max": 58, "kinds": ["offer", "event"]}, {"id": "start", "type": "date", "kinds": ["offer", "event"]}, {"id": "end", "type": "date", "kinds": ["offer", "event"]}, {"id": "button", "type": "choice", "options": ["none", "book", "order", "buy", "learn", "signup", "call"]}, {"id": "button_link", "type": "url", "max": 500, "unless": {"button": ["", "none", "call"]}}]},
+  {"id": "pinterest", "limit": 500, "files": 5, "need": "media", "extra": [{"id": "title", "type": "text", "max": 100}, {"id": "link", "type": "url", "max": 500}, {"id": "board", "type": "text", "max": 100}]},
+  {"id": "tiktok", "limit": 4000, "files": 10, "need": "media", "extra": [{"id": "title", "type": "text", "max": 90}]},
+  {"id": "mastodon", "limit": 500, "files": 4, "thread": true, "extra": [{"id": "warning", "type": "text", "max": 200}]},
+  {"id": "youtube", "limit": 5000, "files": 1, "kinds": [{"id": "short", "need": "video", "need_extra": ["title"]}], "extra": [{"id": "title", "type": "text", "max": 100}, {"id": "category", "type": "choice", "options": ["people", "howto", "education", "food", "travel", "entertainment", "music", "gaming", "sports", "tech", "news", "film", "autos", "animals", "comedy", "nonprofit"]}, {"id": "visibility", "type": "choice", "options": ["public", "unlisted", "private"]}, {"id": "license", "type": "choice", "options": ["standard", "cc"]}, {"id": "notify", "type": "toggle", "default": true}, {"id": "embed", "type": "toggle", "default": true}, {"id": "kids", "type": "toggle", "default": false}]},
+  {"id": "threads", "limit": 500, "files": 10, "thread": true, "kinds": [{"id": "post"}, {"id": "ghost"}], "extra": [{"id": "topic", "type": "text", "max": 50}, {"id": "location", "type": "text", "max": 100}]},
+  {"id": "bluesky", "limit": 300, "files": 4, "thread": true},
+  {"id": "substack", "limit": 10000, "files": 6}
+]

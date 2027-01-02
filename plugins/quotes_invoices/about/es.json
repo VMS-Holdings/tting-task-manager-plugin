@@ -1,0 +1,18 @@
+{
+  "short": { "title": "El mensaje de un cliente se convierte en presupuesto" },
+  "screens": {
+    "home": { "title": "Lo que te deben, de un vistazo", "body": "Las barras de color muestran quién debe, cuánto y desde hace cuánto, y la IA elige qué atender primero." },
+    "invoice": { "title": "Presupuestos y facturas tal como quedan", "body": "Edita viendo la hoja terminada y guárdala en PDF o imprímela." },
+    "aging": { "title": "Cuánto se retrasa cada cliente", "body": "Los importes se reparten por días de retraso. Pulsa una cifra y verás sus facturas." }
+  },
+  "steps": {
+    "ask": { "title": "Pega el encargo y pulsa «Crear presupuesto»", "body": "Puedes pegar un correo o un chat tal cual, o rellenar la tabla a mano." },
+    "form": { "title": "Revisa el presupuesto ya relleno y guárdalo", "body": "Los campos que ha supuesto la IA están marcados. Al terminar el trabajo, conviértelo en factura con un clic." },
+    "remind": { "title": "Si se retrasan, pulsa «Enviar recordatorio»", "body": "El mensaje ya lleva los días de retraso y lo pendiente. Lo envías tú desde tu correo." }
+  },
+  "flow": {
+    "from": { "text": { "title": "Encargos y movimientos del banco", "body": "Correos, chats, notas, CSV" } },
+    "work": { "read": { "title": "Pasarlo a conceptos, cantidades y precios" }, "sum": { "title": "Calcular impuestos y lo pendiente" }, "remind": { "title": "Redactar correos y emparejar cobros" } },
+    "to": { "paper": { "title": "Presupuestos, facturas y lo que te deben", "body": "Tus datos se guardan solo en este ordenador" } }
+  }
+}

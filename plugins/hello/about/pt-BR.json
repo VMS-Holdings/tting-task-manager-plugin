@@ -1,14 +1,21 @@
 {
+  "short": {
+    "title": "Escreva um nome e a saudação sai pronta"
+  },
   "screens": {
     "greet": {
       "title": "Saudações",
-      "body": "Escreva quem você quer cumprimentar. A IA cria uma saudação para cada pessoa e você confere antes de salvar."
+      "body": "Escreva quem você quer cumprimentar. A IA cria uma saudação para cada pessoa e você confere antes de salvar, até 20 por vez. Elas ficam aqui e não são enviadas a ninguém."
     }
   },
   "steps": {
     "greet": {
       "title": "Escreva quem cumprimentar e clique em “Criar saudações”",
-      "body": "Pode colocar várias pessoas de uma vez. Mude ou tire uma linha e salve."
+      "body": "O que você escreve é enviado ao modelo de IA escolhido no aplicativo. Se a IA não responder, cada nome entre vírgulas recebe a saudação das configurações."
+    },
+    "save": {
+      "title": "Confira as saudações e salve",
+      "body": "Mude uma saudação ou desmarque para não salvar. O que você salva ou exclui pode ser desfeito logo depois."
     }
   }
 }

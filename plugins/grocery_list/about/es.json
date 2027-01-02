@@ -1,0 +1,60 @@
+{
+  "short": { "title": "Escribe lo que se te ocurra y compra pasillo a pasillo" },
+  "screens": {
+    "home": {
+      "title": "Tu lista en el orden de los pasillos",
+      "body": "Los productos se agrupan como en la tienda: verdura, carne, limpieza. Puedes ajustar el orden a la tuya."
+    },
+    "check": {
+      "title": "Escribe según se te ocurra",
+      "body": "La IA separa productos y cantidades, y convierte los platos en ingredientes. Lo revisas y lo añades."
+    },
+    "due": {
+      "title": "Toca reponer",
+      "body": "Si compras lo mismo tres veces, calcula cada cuántos días lo haces y te enseña lo que se habrá agotado y lo que se acaba pronto."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Escribe lo que necesitas y pulsa «Ordenar con IA»",
+      "body": "Vale una nota desordenada, el nombre de un plato o una receta pegada."
+    },
+    "put": {
+      "title": "Revisa los productos y añádelos",
+      "body": "Lo que ya tienes en casa se queda fuera. Puedes cambiar cantidades, pasillos y raciones."
+    },
+    "shop": {
+      "title": "En la tienda, pulsa cada cosa que compres",
+      "body": "Pasa a «Comprado». Para verla en el móvil, pulsa «Copiar como texto» y envíatela en un mensaje."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Lo que escribes",
+        "body": "Notas, recetas, nombres de platos"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Separar productos y cantidades, y los platos en ingredientes"
+      },
+      "sum": {
+        "title": "Agrupar por pasillo y sumar lo repetido"
+      },
+      "gap": {
+        "title": "Calcular cada cuánto compras según las fechas"
+      }
+    },
+    "to": {
+      "list": {
+        "title": "Lista por pasillos",
+        "body": "Se guarda solo en este ordenador"
+      },
+      "due": {
+        "title": "Toca reponer",
+        "body": "Pulsa y se añade la cantidad de la última vez"
+      }
+    }
+  }
+}

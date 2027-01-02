@@ -1,4 +1,5 @@
 {
+  "short": { "title": "$t:short.title" },
   "icon": "newspaper",
   "screens": [
     {
@@ -12,48 +13,53 @@
       "body": "$t:screens.read.body"
     },
     {
-      "image": "video",
-      "title": "$t:screens.video.title",
-      "body": "$t:screens.video.body"
+      "image": "shorts",
+      "title": "$t:screens.shorts.title",
+      "body": "$t:screens.shorts.body"
+    },
+    {
+      "image": "monitor",
+      "title": "$t:screens.monitor.title",
+      "body": "$t:screens.monitor.body"
     }
   ],
   "good": [
     {
-      "image": "good-read",
-      "title": "$t:good.read.title",
-      "body": "$t:good.read.body"
+      "image": "good-mix",
+      "title": "$t:good.mix.title",
+      "body": "$t:good.mix.body"
     },
     {
-      "image": "good-video",
-      "title": "$t:good.video.title",
-      "body": "$t:good.video.body"
+      "image": "good-short",
+      "title": "$t:good.short.title",
+      "body": "$t:good.short.body"
     },
     {
-      "image": "good-auto",
-      "title": "$t:good.auto.title",
-      "body": "$t:good.auto.body"
+      "image": "good-use",
+      "title": "$t:good.use.title",
+      "body": "$t:good.use.body"
     }
   ],
   "steps": [
     {
-      "image": "step-find",
-      "title": "$t:steps.find.title",
-      "body": "$t:steps.find.body"
+      "image": "step-ask",
+      "title": "$t:steps.ask.title",
+      "body": "$t:steps.ask.body"
     },
     {
-      "image": "step-add",
-      "title": "$t:steps.add.title",
-      "body": "$t:steps.add.body"
+      "image": "step-filter",
+      "title": "$t:steps.filter.title",
+      "body": "$t:steps.filter.body"
     },
     {
-      "image": "step-list",
-      "title": "$t:steps.list.title",
-      "body": "$t:steps.list.body"
+      "image": "step-read",
+      "title": "$t:steps.read.title",
+      "body": "$t:steps.read.body"
     },
     {
-      "image": "step-save",
-      "title": "$t:steps.save.title",
-      "body": "$t:steps.save.body"
+      "image": "step-watch",
+      "title": "$t:steps.watch.title",
+      "body": "$t:steps.watch.body"
     }
   ],
   "flow": {
@@ -65,17 +71,18 @@
       {
         "title": "$t:flow.from.blog.title",
         "body": "$t:flow.from.blog.body"
-      },
-      {
-        "title": "$t:flow.from.post.title"
       }
     ],
     "work": [
       {
-        "title": "$t:flow.work.check.title"
+        "title": "$t:flow.work.find.title"
       },
       {
-        "title": "$t:flow.work.rewrite.title",
+        "title": "$t:flow.work.choose.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.translate.title",
         "ai": true
       },
       {
@@ -84,12 +91,16 @@
     ],
     "to": [
       {
-        "title": "$t:flow.to.text.title",
-        "body": "$t:flow.to.text.body"
+        "title": "$t:flow.to.list.title",
+        "body": "$t:flow.to.list.body"
       },
       {
-        "title": "$t:flow.to.video.title",
-        "body": "$t:flow.to.video.body"
+        "title": "$t:flow.to.short.title",
+        "body": "$t:flow.to.short.body"
+      },
+      {
+        "title": "$t:flow.to.monitor.title",
+        "body": "$t:flow.to.monitor.body"
       }
     ]
   }

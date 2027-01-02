@@ -16,6 +16,7 @@ function draw() {
   drawTop()
   SCREENS[U.view].draw()
   refocus(key)
+  tellPlace()
 }
 function drawBanner() {
   put('banner', S.sample && U.view !== 'study' && h('div', { class: 'banner' }, h('span', {}, t('sample.on')), btn(t('sample.clear'), clearSample, 'small', { id: 'clear-sample' })))
@@ -51,27 +52,57 @@ async function clearSample() {
   })
 }
 
+// ---------- where the person is, for the back and forward of the app ----------
+const BATCH = ['today/study', 'today/result']
+function placeOf() {
+  const deck = `decks/${U.deck}`
+  return { study: BATCH[0], result: BATCH[1], deck, make: `${U.from === 'deck' ? deck : U.from}/make` }[U.view] ?? U.view
+}
+function tellPlace() {
+  const at = placeOf()
+  // The questions of a batch and its result are one step: going back to a batch that is over would only lead to the result again.
+  markPlace(at, BATCH.includes(at) && BATCH.includes(PLACE.at))
+}
+onPlace((at) => {
+  // Like the button that stops: not while an answer is on its way.
+  if (sending) return markPlace(placeOf())
+  if (G) closeDialog()
+  const [tab, id] = at.split('/'), last = at.split('/').at(-1), deck = tab === 'decks' && Number(id) || null
+  U.tab = TABS.includes(tab) ? tab : 'today'
+  U.deck = deck ?? U.deck
+  U.from = deck ? 'deck' : U.tab
+  const to = last === 'make' || BATCH.includes(at) ? last : deck ? 'deck' : U.tab
+  if (S) return go(to).then(tellPlace)
+  U.view = to
+  SCREENS[to].open?.()
+})
+
 // ---------- the state ----------
-/** False when nothing could be read. */
-async function load() {
+/** Reads what the open screen shows. What comes back draws it, and gives false when nothing could be read. */
+async function read() {
   const mine = ++turn, screen = SCREENS[U.view]
-  let s, data
-  try { [s, data] = await Promise.all([call('state'), screen.read?.()]) } catch (e) {
-    if (mine !== turn) return true
-    if (screen.lost && String(e?.message ?? e).includes('error.no_deck')) { screen.lost(); return true }
-    S ? sayError(e) : failed(e)
-    return false
+  try {
+    const [s, data] = await Promise.all([call('state'), screen.read?.()])
+    return () => mine === turn ? take(s, data) : null
+  } catch (e) {
+    return () => {
+      if (mine !== turn) return
+      if (screen.lost && String(e?.message ?? e).includes('error.no_deck')) return void screen.lost()
+      S ? sayError(e) : failed(e)
+      return false
+    }
   }
-  if (mine !== turn) return true
+}
+async function take(s, data) {
   const wasReading = S?.make.state === 'reading'
   S = s
   byId('app').hidden = false
-  const to = screen.take?.(data)
+  const to = SCREENS[U.view].take?.(data)
   if (to) await go(to)
   else draw()
   if (wasReading && S.make.state !== 'reading') madeCards()
-  return true
 }
+const load = async () => await (await read())() !== false
 function failed(e) {
   byId('app').hidden = false
   show(h('div', { class: 'card' }, h('p', {}, errorText(e)), h('div', { class: 'acts' }, btn(t('make.retry'), load))))
@@ -110,7 +141,7 @@ async function peek() {
   peeking = true
   try {
     const r = await call('rev')
-    if (r.rev !== S.rev || r.today !== S.today) await load()
+    if (r.rev !== S.rev || r.today !== S.today) await refresh()
   } catch (e) { console.error(e) } finally { peeking = false }
 }
 setInterval(peek, 2000)
@@ -118,35 +149,22 @@ setInterval(readMake, 1000)
 document.addEventListener('visibilitychange', peek)
 
 // ---------- the app ----------
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    const other = lang !== (m.lang || 'en')
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    if (other) rebuildMake()
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
-    U.active = m.active !== false
-    load()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
-})
 addEventListener('keydown', (e) => {
   if (composing(e)) return
   if (G) { if (e.key === 'Escape') { e.preventDefault(); closeDialog() } return }
   if (U.view === 'study') studyKey(e)
 })
-post({ kind: 'ready' })
+/** The language the controls were made in. */
+let madeIn = null
+start({
+  init(m) {
+    if (madeIn !== lang) rebuildMake()
+    madeIn = lang
+    U.active = m.active !== false
+    placeFrom(m)
+    load()
+  },
+  reload: read,
+  route: placeFrom,
+  active(m) { U.active = m.active !== false; peek() },
+})

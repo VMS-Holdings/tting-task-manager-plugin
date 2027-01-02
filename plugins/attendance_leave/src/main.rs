@@ -3,15 +3,18 @@
 mod accrual;
 mod app;
 mod book;
+mod contract;
 mod day;
 mod db;
 mod draft;
 mod export;
 mod form;
 mod host;
+mod hr;
 mod issue;
 mod judge;
 mod leave;
+mod link;
 mod mcp;
 mod reader;
 mod record;
@@ -19,11 +22,16 @@ mod review;
 mod rpc;
 mod sample;
 mod setup;
+mod share;
 mod staff;
 mod state;
 mod table;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_others;
+#[cfg(test)]
+mod tests_tools;
 mod text;
 mod tools;
 mod words;

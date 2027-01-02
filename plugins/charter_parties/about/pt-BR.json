@@ -1,0 +1,88 @@
+{
+  "short": {
+    "title": "Não perca nem um dia dos valores e prazos do afretamento"
+  },
+  "screens": {
+    "due": {
+      "title": "As tarefas de hoje aparecem primeiro",
+      "body": "Prazos de hire, avisos, opções e nomeação de navio ficam reunidos por data. Marque ali mesmo o que já foi feito."
+    },
+    "hire": {
+      "title": "O cálculo se abre em cada parcela",
+      "body": "Cada linha mostra o hire menos comissões e deduções, mais as despesas extras."
+    },
+    "read": {
+      "title": "O texto do fechamento vira contrato",
+      "body": "Cada condição encontrada mostra a base no original. Só os campos escolhidos entram no contrato."
+    }
+  },
+  "good": {
+    "option": {
+      "title": "Para decidir sobre uma extensão",
+      "body": "Veja, de todos os contratos, qual é o prazo de declaração e quantos dias faltam."
+    },
+    "plan": {
+      "title": "Para montar vários embarques de uma vez",
+      "body": "Divide o período e a quantidade e mostra os laycans antes. Ajuste a tabela e só então crie."
+    },
+    "vessels": {
+      "title": "Para ceder um navio que você tomou",
+      "body": "Os períodos tomado e cedido de cada navio ficam lado a lado, e os dias livres aparecem."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Cole o texto em “Ler contrato”",
+      "body": "O texto colado e os arquivos são enviados ao modelo de IA. Imagens e PDFs sem texto são lidos pelo Claude instalado e conectado neste computador."
+    },
+    "check": {
+      "title": "Compare as condições com o original",
+      "body": "Se a IA não responder, o texto é lido por regras fixas. Você também pode criar o contrato preenchendo à mão."
+    },
+    "due": {
+      "title": "Acompanhe os prazos em “Tarefas”",
+      "body": "Parcelas, datas de aviso e reentrega mais tarde são calculadas pelo contrato. Esse cálculo não usa IA."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Texto do fechamento e contrato",
+        "body": "Texto colado, arquivos de texto, DOCX, PDF e imagem"
+      },
+      "terms": {
+        "title": "Condições preenchidas à mão",
+        "body": "Hire, período, laycan, comissões, combustível"
+      },
+      "others": {
+        "title": "Outros plugins",
+        "body": "Clientes da Gestão de clientes e nomes do Registro de pessoal"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Achar condições e tarefas no texto"
+      },
+      "count": {
+        "title": "Calcular parcelas, reentrega e prazos"
+      },
+      "write": {
+        "title": "Redigir avisos e repasse à operação"
+      }
+    },
+    "to": {
+      "due": {
+        "title": "Tarefas e lembretes",
+        "body": "Avisa antes do prazo enquanto o app está aberto"
+      },
+      "paper": {
+        "title": "Relatório do contrato em PDF",
+        "body": "Os contratos ficam salvos neste computador. Nenhum e-mail é enviado"
+      },
+      "share": {
+        "title": "Datas e condições do contrato",
+        "body": "Quando outro plugin pergunta, informa as datas e as condições confirmadas"
+      }
+    }
+  }
+}

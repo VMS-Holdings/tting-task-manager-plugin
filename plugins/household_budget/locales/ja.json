@@ -127,6 +127,31 @@
     "last": "先月 {amount}",
     "saved": "予算を保存しました"
   },
+  "planned": {
+    "title": "{n, plural, other {まだ書いていないサブスク料金 #件}}",
+    "left": "支払うと残り{amount}です",
+    "over": "支払うと予算を{amount}超えます",
+    "unsure": "{n, plural, other {すでに書いた記録のような#件（{amount}）は除きました。候補で確認してください}}",
+    "written": "{n, plural, other {すでに書いたサブスク料金#件は除きました}}"
+  },
+  "offers": {
+    "title": "家計簿に入れる候補",
+    "panel": "候補を記録に入れる",
+    "take": "入れる",
+    "skip": "片付ける",
+    "skip_all": "{n, plural, other {#件すべて片付ける}}",
+    "skipped": "{n, plural, other {候補#件を片付けました}}",
+    "more": "{n, plural, other {あと#件を表示}}",
+    "same": "同じです",
+    "apart": "違います",
+    "twin": "この記録と同じものですか？ {entry}",
+    "no_amount": "金額は自分で入力します",
+    "other": "{n, plural, other {{name}：通貨が違う#件は除きました}}",
+    "read_on": "{name}：今は応答がないため、{date}に読んだ内容です",
+    "from_subscriptions": "サブスク管理",
+    "from_quotes_invoices": "見積と請求",
+    "from_grocery_list": "買い物リスト"
+  },
   "cats": {
     "title": "分類別の支出"
   },
@@ -277,6 +302,15 @@
     "nothing": "保存する記録を選んでください",
     "gone": "すでに削除された記録です",
     "currency": "選べない通貨です",
-    "currency_fixed": "記録や予算があるため通貨を変更できません"
+    "currency_fixed": "記録や予算があるため通貨を変更できません",
+    "offer_taken": "すでに入れた候補です"
+  },
+  "widget": {
+    "month": "今月",
+    "budgets": "分類別の予算",
+    "left": "予算の残り",
+    "over": "予算オーバー",
+    "empty": "まだ記録がありません。押して使ったお金を書いてみてください。",
+    "no_budgets": "分類ごとに予算を決めると残りが分かります。"
   }
 }

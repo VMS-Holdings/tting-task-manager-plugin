@@ -1,0 +1,73 @@
+{
+  "short": { "title": "$t:short.title" },
+  "icon": "hand-coins",
+  "screens": [
+    {
+      "image": "home",
+      "title": "$t:screens.home.title",
+      "body": "$t:screens.home.body"
+    },
+    {
+      "image": "deposits",
+      "title": "$t:screens.deposits.title",
+      "body": "$t:screens.deposits.body"
+    },
+    {
+      "image": "gaps",
+      "title": "$t:screens.gaps.title",
+      "body": "$t:screens.gaps.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-bring",
+      "title": "$t:steps.bring.title",
+      "body": "$t:steps.bring.body"
+    },
+    {
+      "image": "step-link",
+      "title": "$t:steps.link.title",
+      "body": "$t:steps.link.body"
+    },
+    {
+      "image": "step-moves",
+      "title": "$t:steps.moves.title",
+      "body": "$t:steps.moves.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.members.title",
+        "body": "$t:flow.from.members.body"
+      },
+      {
+        "title": "$t:flow.from.bank.title",
+        "body": "$t:flow.from.bank.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.match.title"
+      },
+      {
+        "title": "$t:flow.work.suggest.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.gap.title"
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.balance.title",
+        "body": "$t:flow.to.balance.body"
+      },
+      {
+        "title": "$t:flow.to.file.title",
+        "body": "$t:flow.to.file.body"
+      }
+    ]
+  }
+}

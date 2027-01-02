@@ -1,0 +1,64 @@
+{
+  "short": { "title": "Qual versão do desenho usar, e desde quando" },
+  "screens": {
+    "home": {
+      "title": "Comece pelo que é urgente hoje",
+      "body": "Lotes em produção com a versão anterior, fornecedores que demoram a confirmar e ordens de mudança a aprovar: tudo na primeira tela."
+    },
+    "item": {
+      "title": "Qual versão vale e desde quando",
+      "body": "Uma faixa mostra o dia da troca de versão e o lote inicial. Logo abaixo estão a BOM e os desenhos."
+    },
+    "board": {
+      "title": "Os desenhos que cada fornecedor tem",
+      "body": "Veja em uma só tabela qual versão cada fornecedor recebeu e se já confirmou."
+    }
+  },
+  "steps": {
+    "add": {
+      "title": "Importe o arquivo da BOM",
+      "body": "Adicione um Excel ou CSV: a IA associa as colunas e vincula as peças que já existem. Confira e salve."
+    },
+    "change": {
+      "title": "Libere a versão nova com uma ordem de mudança",
+      "body": "Inclua os itens alterados e informe a data ou o lote inicial. Com a aprovação, a versão A passa para B."
+    },
+    "send": {
+      "title": "Envie aos fornecedores e registre a resposta",
+      "body": "Baixe o pacote de desenhos e BOM e anexe ao seu e-mail. Cole a resposta recebida e a IA anota quem confirmou o quê."
+    }
+  },
+  "flow": {
+    "from": {
+      "bom": {
+        "title": "Arquivos de BOM e desenhos",
+        "body": "Excel, CSV, PDF, DXF, imagens"
+      },
+      "mail": {
+        "title": "E-mails e notas de reunião",
+        "body": "Pedidos de mudança, respostas de fornecedores"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Encontrar e preencher itens, datas e versões"
+      },
+      "version": {
+        "title": "Subir a versão com ordens de mudança"
+      },
+      "watch": {
+        "title": "Comparar lotes e fornecedores com a versão nova"
+      }
+    },
+    "to": {
+      "todo": {
+        "title": "A verificar",
+        "body": "Os dados ficam só neste computador"
+      },
+      "pack": {
+        "title": "Pacote para o fornecedor",
+        "body": "Desenhos, BOM em Excel, aviso de mudanças"
+      }
+    }
+  }
+}

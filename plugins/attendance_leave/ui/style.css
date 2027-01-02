@@ -258,9 +258,16 @@ span.absent svg { stroke-width: 2.75; }
 .lines .day { min-width: 130px; font-variant-numeric: tabular-nums; }
 .lines .tag { margin-left: 8px; }
 
+.hr-note { justify-content: flex-start; align-items: center; flex-wrap: wrap; margin: 0 0 10px; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+#hr-likely { white-space: normal; text-align: left; }
+.hr li { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
+.hr-name { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; overflow-wrap: anywhere; }
+
 /* The panel at the side */
 .scrim { position: fixed; inset: 0; z-index: 10; background: color-mix(in srgb, var(--scrim) 60%, transparent); }
 .sheet { position: fixed; inset: 0 0 0 auto; z-index: 11; display: flex; flex-direction: column; width: min(420px, 100%); border-left: 1px solid var(--line); background: var(--panel); box-shadow: 0 0 32px var(--shadow-color); }
+.sheet > .note { margin: 0 20px 10px; }
 .sheet.wide { width: min(760px, 100%); }
 .sheet > header { display: flex; align-items: center; gap: 6px; padding: 12px 12px 10px 20px; }
 .sheet > header h2 { flex: 1; min-width: 0; font-size: 17px; overflow-wrap: anywhere; }

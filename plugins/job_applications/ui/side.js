@@ -36,6 +36,7 @@ function drawSide() {
     byId('tab-' + key).setAttribute('aria-selected', String(tab === key))
     byId('side-' + key).hidden = tab !== key
   }
+  marked()
   if (tab === 'mine') { drawMine(); if (!Mine.rows) findMine(); return }
   const d = draftOf(W.at), q = W.card.questions.find((x) => x.id === W.at), w = writers.get(W.at)
   if (!d.got || !q) return
@@ -70,7 +71,7 @@ function materials(d, picked) {
     drawSide()
   }
   const full = ['experience', 'answer'].some((type) => picked[type].size >= MOST[type])
-  const row = (type, x, name, sub) => h('label', { class: 'pick' }, h('input', { type: 'checkbox', checked: picked[type].has(x.id), disabled: !picked[type].has(x.id) && picked[type].size >= MOST[type], 'data-k': `pick-${type}-${x.id}`, onchange: (e) => set(type, x.id, e.target.checked) }), h('span', { class: 'what' }, name, h('span', { class: 'hint cut' }, sub)))
+  const row = (type, x, name, sub) => h('label', { class: 'pick', 'data-id': `${type}-${x.id}` }, h('input', { type: 'checkbox', checked: picked[type].has(x.id), disabled: !picked[type].has(x.id) && picked[type].size >= MOST[type], 'data-k': `pick-${type}-${x.id}`, onchange: (e) => set(type, x.id, e.target.checked) }), h('span', { class: 'what' }, name, h('span', { class: 'hint cut' }, sub)))
   const extra = h('input', { id: 'draft-extra', maxlength: 300, value: d.extra, autocomplete: 'off', placeholder: t('draft.extra_placeholder'), oninput: (e) => { d.extra = e.target.value } })
   return h('div', { class: 'materials' },
     d.got.experiences.length > 0 && h('fieldset', {}, h('legend', {}, t('draft.experiences')), d.got.experiences.map((x) => row('experience', x, x.title, x.body))),
@@ -121,7 +122,7 @@ function draftResult(d, draft, { has, busy }) {
     })),
     h('p', { class: 'words' }, markedWords(p)),
     [...new Set([p.check, ...p.marks.map((m) => m.check)].filter(Boolean))].map((why) => h('p', { class: 'why' }, svg('alert', 12), h('span', {}, t('check.' + why)))))
-  const answer = draft.asks.length > 0 && h('div', { class: 'asks' }, h('h3', {}, t('draft.asks')), draft.asks.map((a) => h('label', { class: 'field' }, h('span', {}, a.question), h('span', { class: 'hint' }, a.title), h('input', { maxlength: 300, autocomplete: 'off', value: d.asks[a.experience_id + a.question] ?? '', 'data-k': 'ask' + a.experience_id + a.question, oninput: (e) => { d.asks[a.experience_id + a.question] = e.target.value } }))),
+  const answer = draft.asks.length > 0 && h('div', { class: 'asks' }, h('h3', {}, t('draft.asks')), draft.asks.map((a) => h('label', { class: 'field', 'data-id': a.experience_id + a.question }, h('span', {}, a.question), h('span', { class: 'hint' }, a.title), h('input', { maxlength: 300, autocomplete: 'off', value: d.asks[a.experience_id + a.question] ?? '', 'data-k': 'ask' + a.experience_id + a.question, oninput: (e) => { d.asks[a.experience_id + a.question] = e.target.value } }))),
     h('div', { class: 'acts' }, btn(t('draft.add_again'), () => tellMore(d, draft), 'small', { id: 'draft-tell', disabled: !!busy })))
   return h('div', { id: 'draft' },
     draft.by === 'rules' && notice(t('draft.by_rules'), [[t('draft.retry'), () => askDraft(draft.kind), 'draft-retry']], { tone: 'calm' }),
@@ -206,7 +207,7 @@ async function findMine() {
 function drawMine() {
   const root = byId('side-mine')
   if (!root) return
-  if (!root.contains(Mine.q)) put(root, Mine.q, h('div', { id: 'mine' }))
+  if (!root.contains(Mine.q)) into(root, Mine.q, h('div', { id: 'mine' }))
   Mine.q.placeholder = t('mine.search')
   Mine.q.setAttribute('aria-label', t('mine.search'))
   if (!Mine.rows) return
@@ -214,7 +215,7 @@ function drawMine() {
     !S.experiences.length && h('div', { class: 'none small' }, h('p', {}, t('mine.none')), btn(t('exp.add'), () => experienceForm(), 'small', { id: 'mine-add' })),
     Mine.rows.map((x) => {
       const key = `${x.type}-${x.id}`, open = Mine.open.has(key), text = x.type === 'experience' ? x.body : x.text
-      return h('article', { class: 'mine' },
+      return h('article', { class: 'mine', 'data-id': key },
         h('button', { type: 'button', class: 'row', 'data-k': 'mine' + key, 'aria-expanded': String(open), onclick: () => { Mine.open[open ? 'delete' : 'add'](key); drawMine() } }, svg(x.type === 'experience' ? 'pencil' : 'text', 14),
           h('span', { class: 'what' }, h('b', {}, x.type === 'experience' ? x.title : x.company), h('span', { class: 'hint' + (open ? '' : ' cut') }, x.type === 'experience' ? [x.period, ...x.tags].filter(Boolean).join(' · ') : x.question), !open && h('span', { class: 'cut two' }, text))),
         open && [h('p', { class: 'words' }, text), h('div', { class: 'acts' }, btn(t('mine.insert'), () => insertText(text), 'small', { 'data-k': 'insert' + key }), btn([svg('copy', 14), t('common.copy')], () => toClipboard(text), 'small quiet'))])

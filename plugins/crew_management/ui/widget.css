@@ -1,0 +1,30 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+:root { --red: #bf261e; --amber: #855400; }
+[data-theme="dark"] { --red: #ff9188; --amber: #edbb5c; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 14px; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+button:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#widget { height: 100%; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; height: 28px; padding: 0 10px; border-radius: 6px; text-align: left; white-space: nowrap; }
+.row > span { min-width: 0; overflow: hidden; color: var(--ink2); font-size: 13px; text-overflow: ellipsis; }
+.row.two { height: 46px; }
+.row.two > span > * { display: block; overflow: hidden; text-overflow: ellipsis; }
+.row strong { color: var(--ink); font-weight: 600; }
+.row small { color: var(--ink2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.row.two > b { font-size: 13px; }
+b { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+.red { color: var(--red) !important; }
+.amber { color: var(--amber) !important; }
+@media (max-width: 199px) {
+  .row { height: auto; min-height: 28px; padding: 5px 8px; white-space: normal; }
+  .row.two { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; height: 78px; padding: 0 8px; }
+  .row.two > span { max-width: 100%; }
+  .row strong { white-space: nowrap; }
+}
+.one { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; height: 100%; padding: 0 4px; border-radius: 6px; }
+.one b { font-size: 28px; line-height: 1.1; }
+.one .days { font-size: 21px; white-space: nowrap; }
+.one span { max-width: 100%; overflow: hidden; color: var(--ink2); font-size: 12px; line-height: 1.25; text-align: center; text-overflow: ellipsis; }
+.empty { width: 100%; margin: 0; padding: 6px 10px; border-radius: 6px; color: var(--ink2); font-size: 13px; line-height: 1.35; text-align: left; overflow-wrap: anywhere; }

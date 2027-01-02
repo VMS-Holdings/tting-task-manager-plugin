@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Every stock’s rating, and the reason for it" },
   "screens": {
     "main": {
       "title": "US",
@@ -10,7 +11,7 @@
     },
     "models": {
       "title": "Paper trading",
-      "body": "Quant models buy and sell with virtual money. No real orders are placed."
+      "body": "Quant models buy and sell with virtual money. No real orders are placed. Adding a model from GitHub needs git and uv on this computer. Everything else works without them."
     },
     "investors": {
       "title": "Investors",

@@ -13,6 +13,7 @@ mod remind;
 mod review;
 mod rpc;
 mod sample;
+mod shape;
 mod subs;
 #[cfg(test)]
 mod tests;

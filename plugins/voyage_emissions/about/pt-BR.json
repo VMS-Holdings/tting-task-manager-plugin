@@ -1,0 +1,64 @@
+{
+  "short": { "title": "Quem paga quantas permissões de emissão, já calculado" },
+  "screens": {
+    "fleet": {
+      "title": "As licenças que a sua frota deve este ano",
+      "body": "Adicione os relatórios de saída, do meio-dia e de chegada e veja as licenças da UE que cada navio deve entregar este ano. As licenças do Reino Unido, o FuelEU e o CII aparecem junto. A altura da faixa é a cobertura de cada viagem."
+    },
+    "voyage": {
+      "title": "O cálculo de cada viagem à vista",
+      "body": "Veja qual fator foi aplicado ao combustível e por que a cobertura da UE é de 50%. Quem calcula os números é o programa, não a IA."
+    },
+    "statement": {
+      "title": "Demonstrativo com a parte do afretador",
+      "body": "Desconta o off-hire e aplica a participação. Os números ficam como estavam quando foi gerado. São valores calculados, que não substituem a verificação credenciada."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Cole o relatório do meio-dia em “Adicionar relatório”",
+      "body": "O texto, o nome do navio e o último relatório são enviados à IA. Confira os campos em amarelo antes de adicionar. Também dá para enviar um arquivo CSV. Na primeira vez, comece por “Explorar com exemplo”."
+    },
+    "fix": {
+      "title": "Resolva as “Pendências” uma a uma",
+      "body": "O app aponta relatórios sem combustível ou com um 0 a mais na distância. Corrija ou, se o valor estiver correto, clique em “Está certo”."
+    },
+    "settle": {
+      "title": "Escolha a viagem e a contraparte e gere o demonstrativo",
+      "body": "Informe o preço da licença para ver também o valor em dinheiro. Salve em HTML ou CSV e envie você mesmo à contraparte."
+    }
+  },
+  "flow": {
+    "from": {
+      "reports": {
+        "title": "Relatórios do navio",
+        "body": "Texto do relatório do meio-dia, arquivo CSV, relatórios preenchidos à mão"
+      },
+      "charter": {
+        "title": "Condições do afretamento",
+        "body": "Contraparte, período, participação, off-hire"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Ler hora, distância e combustível no texto"
+      },
+      "count": {
+        "title": "Montar as viagens e calcular as licenças"
+      },
+      "check": {
+        "title": "Achar relatórios que faltam ou parecem errados"
+      }
+    },
+    "to": {
+      "statement": {
+        "title": "Demonstrativos por viagem e por período",
+        "body": "A parte da contraparte e a da empresa aparecem separadas"
+      },
+      "annual": {
+        "title": "Resumo anual",
+        "body": "Reúne em tabelas os itens do IMO DCS e do EU MRV. O envio é feito por você"
+      }
+    }
+  }
+}

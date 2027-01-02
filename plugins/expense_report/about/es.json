@@ -1,0 +1,60 @@
+{
+  "short": { "title": "Pon los recibos y sale el informe de gastos" },
+  "screens": {
+    "home": {
+      "title": "Todo lo gastado, en una lista",
+      "body": "Los gastos con tarjeta, en efectivo y con recibo se reúnen aquí, y los que superan el límite o se repiten llevan un aviso."
+    },
+    "report": {
+      "title": "Una revisión que separa lo que hay que comprobar",
+      "body": "El exceso sobre el límite se calcula al momento, y la IA indica qué comprobar y por qué, con los datos en que se basa."
+    },
+    "journal": {
+      "title": "Al aprobar, el asiento queda hecho",
+      "body": "Cada gasto se reparte entre debe y haber, con su cuenta y su IVA. También se señalan las líneas sin código."
+    }
+  },
+  "steps": {
+    "in": {
+      "title": "Añade tus recibos en «Leer recibos»",
+      "body": "La IA lee el comercio y el importe y une el recibo al movimiento de tarjeta que corresponde. Para leer imágenes hace falta tener Claude Code instalado y con la sesión iniciada en este ordenador. Sin él, añade el Excel de tu banco o escríbelo a mano."
+    },
+    "review": {
+      "title": "Envía el informe de gastos y pulsa «Revisión con IA»",
+      "body": "Primero ves solo los gastos que hay que comprobar. Aprobar o devolver lo decides tú."
+    },
+    "out": {
+      "title": "Pulsa «Exportar» en «Asientos»",
+      "body": "Descarga los asientos y el libro de compras en Excel o CSV."
+    }
+  },
+  "flow": {
+    "from": {
+      "cards": {
+        "title": "Movimientos de tarjeta",
+        "body": "Excel o CSV de tu tarjeta"
+      },
+      "receipts": {
+        "title": "Recibos",
+        "body": "Fotos, PDF"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Leer recibos y sugerir categorías"
+      },
+      "rules": {
+        "title": "Calcular límites y comprobar la política"
+      },
+      "review": {
+        "title": "Reunir los gastos por comprobar y sus motivos"
+      }
+    },
+    "to": {
+      "files": {
+        "title": "Informes de gastos y asientos",
+        "body": "PDF, Excel, CSV. Los datos se guardan en este ordenador"
+      }
+    }
+  }
+}

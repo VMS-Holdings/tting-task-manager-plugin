@@ -4,7 +4,16 @@
   "menu": "입사 지원",
   "settings": {
     "model": "AI 모델",
-    "model_desc": "공고를 읽고 초안을 쓸 때 써요. 자동이면 앱이 고른 모델을 써요."
+    "model_desc": "공고를 읽고 초안을 쓸 때 써요. 자동이면 앱이 고른 모델을 써요.",
+    "widget_company": "위젯에 회사 이름 보이기",
+    "widget_company_desc": "끄면 위젯에는 무엇이 언제인지만 나와요. 바탕화면은 옆 사람도 볼 수 있어요."
+  },
+  "widget": {
+    "todo": "지원 챙길 것",
+    "stages": "지원 현황",
+    "going": "진행 중",
+    "date": "일정",
+    "empty": "지원한 회사를 넣으면 여기에 보여 드려요"
   },
   "stage": {
     "writing": "작성 중",
@@ -433,7 +442,14 @@
     "no_match": "맞는 경험이 없어요",
     "saved": "경험을 저장했어요",
     "added": "{n, plural, other {경험 #개를 넣었어요}}",
-    "deleted": "경험을 지웠어요"
+    "deleted": "경험을 지웠어요",
+    "careers": "이력서에서 가져오기",
+    "careers_hint": "이력서 플러그인에 적은 경력에서 여기에 넣을 것을 골라 주세요. 원래 있던 경험은 그대로 있어요.",
+    "careers_read": "지금은 답이 없어서 {date}에 읽은 내용을 보여 드려요.",
+    "careers_here": "가져왔어요",
+    "careers_cut": "길어서 뒷부분은 빼고 가져와요.",
+    "careers_add": "{n, plural, other {경력 #개 가져오기}}",
+    "now": "현재"
   },
   "trash": {
     "open": "휴지통",
@@ -477,6 +493,7 @@
     "delete_events": "일정 지우기",
     "delete_experiences": "경험 지우기",
     "purge_cards": "지원 완전히 지우기",
+    "drop_draft": "초안 버리기",
     "clear_sample": "예시 지우기",
     "count": "개수",
     "company": "회사",
@@ -508,6 +525,7 @@
     "no_limit": "글자 수 제한이 없는 문항이에요.",
     "storage": "이 컴퓨터에 저장하지 못했어요. 다시 해 주세요.",
     "failed": "잘되지 않았어요. 다시 해 주세요.",
-    "retry": "다시 하기"
+    "retry": "다시 하기",
+    "take": "이미 가져왔거나 없어진 내용이에요. 다시 골라 주세요."
   }
 }

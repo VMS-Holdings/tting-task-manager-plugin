@@ -1,0 +1,64 @@
+{
+  "short": { "title": "Une paie qui explique chaque montant" },
+  "screens": {
+    "basis": {
+      "title": "Cliquez sur un montant pour voir son calcul",
+      "body": "Les chiffres, la formule et le texte d’origine s’affichent. Calcul selon les règles sud-coréennes des quatre assurances sociales et de l’impôt sur le revenu."
+    },
+    "check": {
+      "title": "De la discussion d’équipe aux primes et retenues",
+      "body": "L’IA repère heures, primes et retenues, et les affiche à côté du texte d’origine. Les montants sont calculés par le programme, pas par l’IA."
+    },
+    "slip": {
+      "title": "Des bulletins qui montrent le calcul",
+      "body": "Téléchargez un fichier à imprimer ou copiez le texte. Calcul indicatif. Pour les cotisations, le montant notifié par les caisses publiques fait foi."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Dans « Ajouter des éléments », collez le texte et cliquez sur « Lire »",
+      "body": "Le texte ainsi que les noms, services et fonctions des salariés sont envoyés à l’IA. Les montants de paie ne le sont pas à cette étape. Pour commencer, cliquez sur « Essayer avec un exemple »."
+    },
+    "apply": {
+      "title": "Vérifiez les lignes trouvées et appliquez-les",
+      "body": "Complétez vous-même les lignes sans heures. Le net à payer change dès que vous appliquez, et vous pouvez annuler."
+    },
+    "slip": {
+      "title": "Validez la paie et récupérez les bulletins",
+      "body": "Choisissez les salariés dans « Bulletins » et téléchargez. Aucun virement, aucune déclaration et aucun e-mail ne sont effectués."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Messages sur le travail",
+        "body": "Discussions, e-mails, notes"
+      },
+      "people": {
+        "title": "Liste des salariés et tableau d’heures",
+        "body": "Tableaux copiés depuis Excel, CSV. Lus sans IA"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Repérer heures et montants dans le texte"
+      },
+      "count": {
+        "title": "Calculer versements, quatre assurances sociales et impôt sur le revenu"
+      },
+      "review": {
+        "title": "Rédiger les motifs des écarts avec le mois dernier"
+      }
+    },
+    "to": {
+      "ledger": {
+        "title": "Paie",
+        "body": "Données gardées seulement dans l’espace du plugin, sur cet ordinateur"
+      },
+      "slip": {
+        "title": "Bulletins de paie",
+        "body": "Fichier à imprimer ou texte copié. Vous les remettez vous-même aux salariés"
+      }
+    }
+  }
+}

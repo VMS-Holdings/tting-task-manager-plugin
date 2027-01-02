@@ -1,0 +1,31 @@
+{
+  "icon": "calculator",
+  "short": { "title": "$t:short.title" },
+  "screens": [
+    { "image": "estimate", "title": "$t:screens.estimate.title", "body": "$t:screens.estimate.body" },
+    { "image": "result", "title": "$t:screens.result.title", "body": "$t:screens.result.body" },
+    { "image": "compare", "title": "$t:screens.compare.title", "body": "$t:screens.compare.body" }
+  ],
+  "good": [],
+  "steps": [
+    { "image": "step-read", "title": "$t:steps.read.title", "body": "$t:steps.read.body" },
+    { "image": "step-speed", "title": "$t:steps.speed.title", "body": "$t:steps.speed.body" },
+    { "image": "step-voyage", "title": "$t:steps.voyage.title", "body": "$t:steps.voyage.body" }
+  ],
+  "flow": {
+    "from": [
+      { "title": "$t:flow.from.text.title", "body": "$t:flow.from.text.body" },
+      { "title": "$t:flow.from.typed.title", "body": "$t:flow.from.typed.body" },
+      { "title": "$t:flow.from.rate.title", "body": "$t:flow.from.rate.body" }
+    ],
+    "work": [
+      { "title": "$t:flow.work.read.title", "ai": true },
+      { "title": "$t:flow.work.sum.title" },
+      { "title": "$t:flow.work.why.title", "ai": true }
+    ],
+    "to": [
+      { "title": "$t:flow.to.profit.title", "body": "$t:flow.to.profit.body" },
+      { "title": "$t:flow.to.paper.title", "body": "$t:flow.to.paper.body" }
+    ]
+  }
+}

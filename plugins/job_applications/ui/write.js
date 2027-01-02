@@ -33,15 +33,15 @@ function setAnswer(w, q) {
   w.later = null
   w.theirs = null
   w.state = 'saved'
-  if (w.box.value !== w.text) w.box.value = w.text
+  writeInto(w.box, w.text)
 }
-/** A new reading of the board. Someone writing in the box keeps it as it is until the box is left. */
+/** A new reading of the board. What is not saved stays in the box, and so does a character that is not finished. */
 function takeAnswer(w, q) {
   w.q = q
   w.later = null
   if (w.state === 'trash' && !W?.card.trashed) { w.state = 'waiting'; saveAnswer(w, 'auto') }
   if (q.answer === w.base || unsaved(w) || w.state === 'saving' || w.theirs) return
-  if (typedIn(w.box)) { w.later = q; return }
+  if (typedIn(w.box) && TYPED.composing) { w.later = q; return }
   setAnswer(w, q)
 }
 
@@ -122,9 +122,14 @@ function leaveQuestion() {
   W.keep?.flush()
   saveAnswer(w, 'leave').then(() => { if (W?.at !== w.id && w.state === 'saved') writers.delete(w.id) })
 }
+const sureToLeave = async () => !W.adding?.written() || confirmAsk(t('common.discard_title'), t('common.discard_body'), t('common.discard'), true)
+/** To a question by its tab. */
+async function turnTo(id, focus) {
+  if (await sureToLeave() && W?.card.questions.some((q) => q.id === id)) await openQuestion(id, focus)
+}
 /** False: something in a form was not to be lost. */
 async function leaveWrite() {
-  if (W.adding?.written() && !await confirmAsk(t('common.discard_title'), t('common.discard_body'), t('common.discard'), true)) return false
+  if (!await sureToLeave()) return false
   leaveQuestion()
   W = null
   put('write')
@@ -144,15 +149,16 @@ function drawWrite() {
   drawTabs()
 }
 function drawTabs() {
+  marked()
   const list = W.card.questions
   const states = list.map((q) => { const w = writers.get(q.id); return w ? statusOf(w.text, q) : q.status })
   paint('questions', [list.map((q) => q.id), states, W.at, !!W.adding], () => list.length > 0 && [
     h('div', { class: 'qtabs', role: 'tablist', onkeydown: (e) => {
       const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key], n = list.findIndex((q) => q.id === W.at) + by
-      if (by && list[n]) { e.preventDefault(); openQuestion(list[n].id, false).then(() => byId('questions').querySelector('[aria-selected=true]')?.focus()) }
+      if (by && list[n]) { e.preventDefault(); turnTo(list[n].id, false).then(() => byId('questions').querySelector('[aria-selected=true]')?.focus()) }
     } }, list.map((q, n) => {
       const on = q.id === W.at && !W.adding
-      return h('span', { class: 'qtab' + (on ? ' on' : '') }, h('button', { type: 'button', role: 'tab', 'data-question': q.id, 'aria-selected': String(on), tabindex: q.id === W.at ? 0 : -1, title: q.text, onclick: () => openQuestion(q.id) }, h('b', {}, t('write.tab', { n: n + 1 })), statusMark(states[n])),
+      return h('span', { class: 'qtab' + (on ? ' on' : '') }, h('button', { type: 'button', role: 'tab', 'data-id': q.id, 'data-question': q.id, 'aria-selected': String(on), tabindex: q.id === W.at ? 0 : -1, title: q.text, onclick: () => turnTo(q.id) }, h('b', {}, t('write.tab', { n: n + 1 })), statusMark(states[n])),
         on && icoBtn('dots', t('write.menu', { n: n + 1 }), (e) => questionMenu(e.currentTarget, q, n), { id: 'question-menu', 'aria-haspopup': 'menu' }))
     })),
     !W.adding && btn([svg('plus', 14), t('panel.add_question')], () => addHere(false), 'small quiet', { id: 'add-question' })])
@@ -181,8 +187,8 @@ function addHere(many) {
   leaveQuestion()
   const before = W.at
   const back = () => openQuestion(before ?? W.card.questions[0]?.id ?? null)
-  const form = questionForm(W.id, { many, cancel: back, ongone: (gone) => { W.gone = gone; drawCardNote() }, done: async (ids) => { W.adding = null; await load(); if (W) openQuestion(ids[0]) } })
-  W.adding = form.mine
+  const form = questionForm(W.id, { many, cancel: back, ongone: (gone) => { W.gone = gone; drawCardNote() }, done: (ids) => led(async () => { W.adding = null; await load(); if (W) openQuestion(ids[0]) }, true) })
+  W.adding = { ...form.mine, many }
   W.keep = null
   put('editor', h('div', { class: 'addhere' }, h('h2', {}, t(many ? 'panel.paste_questions' : 'panel.add_question')), form))
   put('side')
@@ -312,8 +318,8 @@ const openHistory = () => once('history', async () => {
   const { rows } = await call('answer.history', { id: w.id })
   const list = h('div', { class: 'versions' }), one = h('div', { class: 'version' })
   const pick = (r) => {
-    put(list, rows.map((x) => h('button', { type: 'button', class: 'row', 'aria-pressed': String(x === r), 'data-k': 'v' + x.id, onclick: () => { pick(x); list.querySelector('[aria-pressed=true]').focus() } }, h('span', { class: 'what' }, h('b', { class: 'num' }, momentText(x.at)), h('span', { class: 'hint' }, `${t('why.' + x.why)} · ${t('count.' + w.q.unit, { n: x.count })}`)))))
-    put(one, h('div', { class: 'words' }, r.text), h('div', { class: 'acts' }, btn(t('write.restore'), () => restore(r), 'accent small', { id: 'restore-version' }), btn([svg('copy', 14), t('common.copy')], () => toClipboard(r.text), 'small')))
+    into(list, rows.map((x) => h('button', { type: 'button', class: 'row', 'aria-pressed': String(x === r), 'data-k': 'v' + x.id, onclick: () => { pick(x); list.querySelector('[aria-pressed=true]').focus() } }, h('span', { class: 'what' }, h('b', { class: 'num' }, momentText(x.at)), h('span', { class: 'hint' }, `${t('why.' + x.why)} · ${t('count.' + w.q.unit, { n: x.count })}`)))))
+    into(one, h('div', { class: 'words' }, r.text), h('div', { class: 'acts' }, btn(t('write.restore'), () => restore(r), 'accent small', { id: 'restore-version' }), btn([svg('copy', 14), t('common.copy')], () => toClipboard(r.text), 'small')))
   }
   const restore = (r) => once('restore', async () => {
     await keepMine(w)

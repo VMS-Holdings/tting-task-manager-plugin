@@ -1,5 +1,4 @@
 use crate::app::App;
-use crate::mcp::Server;
 use crate::rpc::lock;
 use crate::{amount, day, find_app_env, tools};
 use serde_json::{Value, json};
@@ -367,8 +366,12 @@ fn looks_without_the_model_and_not_at_a_few_entries() {
 
 // ---------- the assistant's tools ----------
 
+fn tool(app: &App, name: &str, args: Value) -> Result<Value, String> {
+    tools::call(app, name, &args, None, false).map(|v| v["result"].clone()).map_err(|e| e.1)
+}
+
 fn edit(app: &App, args: Value) -> Result<Value, String> {
-    tools::call(app, "household_budget_edit", &args, None, false).map(|v| v["result"].clone()).map_err(|e| e.1)
+    tool(app, tools::EDIT, args)
 }
 
 #[test]
@@ -388,14 +391,12 @@ fn adds_and_corrects_entries_for_an_assistant() {
         (json!({ "action": "add", "entries": [{ "date": TODAY, "amount": 1, "category": "coffee" }] }), "food, grocery"),
         (json!({ "action": "add", "entries": [{ "date": TODAY, "amount": 1.5 }] }), "decimals"),
         (json!({ "action": "add", "entries": [{ "date": TODAY, "amount": -1, "kind": "income" }] }), "only an expense"),
-        (json!({ "action": "set_budget", "target": "salary", "amount": 1 }), "total or one of"),
-        (json!({ "action": "set_currency", "currency": "USD" }), "clear_sample"),
         (json!({ "action": "nope" }), "must be one of"),
     ] {
         let e = edit(&app, args.clone()).unwrap_err();
         assert!(e.contains(says), "{args}: {e}");
     }
-    let r = edit(&app, json!({ "action": "set_budget", "target": "food", "amount": 100_000 })).unwrap();
+    let r = tool(&app, tools::BUDGET, json!({ "action": "set", "target": "food", "amount": 100_000 })).unwrap();
     assert_eq!(r["before"], Value::Null);
     let found = tools::call(&app, "household_budget_entries", &json!({ "text": "점심값", "kind": "expense" }), None, false).unwrap();
     assert_eq!((found["result"]["entries"].as_array().unwrap().len(), &found["result"]["more"]), (1, &json!(0)));
@@ -421,21 +422,6 @@ fn removes_only_what_the_card_showed() {
     call(&app, "entries.update", json!({ "id": bus_id, "item": bus }));
     with(&card["stamp"]).unwrap();
     assert_eq!(state(&app, "2026-12")["entries"].as_array().unwrap().len(), 2);
-}
-
-#[test]
-fn offers_everything_but_cards_outside_the_app() {
-    let app = book();
-    let server = Server(app);
-    let list = server.handle(&json!({ "id": 1, "method": "tools/list" })).unwrap();
-    let tools = list["result"]["tools"].as_array().unwrap();
-    assert!(tools.iter().all(|t| t["ask"].is_null()));
-    assert_eq!(tools[2]["inputSchema"]["properties"]["action"]["enum"], json!(["add", "update", "set_budget", "set_currency", "load_sample"]));
-    assert_eq!(server.call("household_budget_edit", &json!({ "action": "delete", "ids": [1] }))["isError"], true);
-    assert!(server.call("household_budget_month", &json!({}))["content"][1]["text"].as_str().unwrap().contains("\"spending\":65000"));
-    assert!(server.handle(&json!({ "method": "notifications/initialized" })).is_none());
-    let asking = tools::list(false)[2]["ask"].clone();
-    assert_eq!(asking, json!(["delete", "remove_budget", "clear_sample"]));
 }
 
 #[test]
@@ -496,3 +482,304 @@ fn puts_a_deleted_entry_back_as_it_was() {
         assert_eq!((&after["entries"], &after["month"], &after["sample"]), (&before["entries"], &before["month"], &before["sample"]));
     }
 }
+
+/// What a tool gives other plugins, through the call they make.
+fn total(app: &App, name: &str, args: Value) -> Value {
+    call(app, name, args)["result"].clone()
+}
+
+#[test]
+fn other_plugins_get_one_month_without_the_sample() {
+    let app = book();
+    let month = |month: &str| total(&app, "household_budget_month_total", json!({ "month": month }));
+    assert_eq!(month("2026-12"), json!({ "month": "2026-12", "currency": "KRW", "income": 3_000_000, "expense": 65_000 }));
+    assert_eq!(month("2026-11")["expense"], 50_000);
+    assert_eq!(month("2026-10"), json!({ "month": "2026-10", "currency": "KRW", "income": 0, "expense": 0 }));
+    call(&app, "sample.load", json!({}));
+    assert!(state(&app, "2026-12")["sample"]["entries"].as_i64().unwrap() > 0);
+    assert_eq!(month("2026-12")["expense"], 65_000);
+    assert!(call(&app, "household_budget_month_total", json!({ "month": "2026-12" }))["summary"].as_str().unwrap().contains("65,000"));
+}
+
+#[test]
+fn gives_other_plugins_the_sums_between_two_days() {
+    let app = book();
+    let period = |from: &str, to: &str| total(&app, "household_budget_period_total", json!({ "from": from, "to": to }));
+    let of = |from: &str, to: &str, income: i64, expense: i64, entries: i64| json!({ "from": from, "to": to, "currency": "KRW", "income": income, "expense": expense, "entries": entries });
+    assert_eq!(period("2026-11-20", "2026-12-28"), of("2026-11-20", "2026-12-28", 3_000_000, 115_000, 10));
+    assert_eq!(period("2026-11-21", "2026-12-27"), of("2026-11-21", "2026-12-27", 0, 38_500, 2), "both ends count and nothing outside them");
+    assert_eq!(period("2026-10-01", "2026-10-31"), of("2026-10-01", "2026-10-31", 0, 0, 0));
+    call(&app, "sample.load", json!({}));
+    assert_eq!(period("2026-11-20", "2026-12-28"), of("2026-11-20", "2026-12-28", 3_000_000, 115_000, 10));
+}
+
+#[test]
+fn names_what_it_gives_and_says_what_does_not_fit() {
+    let app = book();
+    let given = app.handle("activate", &json!({ "host": { "data_dir": app.env().data, "db_path": app.env().db, "lang": "ko" } })).unwrap();
+    let methods = given["methods"].as_array().unwrap();
+    for name in tools::GIVES {
+        assert!(methods.contains(&json!(name)), "{name}");
+        let tool = given["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap();
+        assert_eq!(tool["annotations"]["readOnlyHint"], true, "{name}");
+    }
+    assert!(!methods.iter().any(|m| m.as_str().unwrap().starts_with("share.")));
+    for (name, args, says) in [
+        ("household_budget_month_total", json!({ "month": "12월" }), "`month` must be YYYY-MM"),
+        ("household_budget_period_total", json!({ "from": "2026-12-01" }), "`to` is needed"),
+        ("household_budget_period_total", json!({ "from": "2026-12", "to": "2026-12-28" }), "YYYY-MM-DD"),
+        ("household_budget_period_total", json!({ "from": "2026-12-28", "to": "2026-12-01" }), "`from` is after `to`"),
+    ] {
+        let e = app.call(name, &args).unwrap_err().1;
+        assert!(e.contains(says), "{args}: {e}");
+    }
+}
+
+const SUBS: &str = "subscriptions";
+const QUOTES: &str = "quotes_invoices";
+const GROCERY: &str = "grocery_list";
+
+/// The other plugins answer with these rows. A text instead of rows is what the app refuses with.
+fn others(app: &App, of: &[(&str, Value)]) {
+    let of: Vec<(String, Value)> = of.iter().map(|(id, v)| (id.to_string(), v.clone())).collect();
+    *lock(&app.host.stand_in) = Some(Arc::new(move |p| {
+        let id = p["id"].as_str().unwrap();
+        let asked = [(SUBS, "subscriptions_month_payments"), (QUOTES, "quotes_invoices_money_received"), (GROCERY, "grocery_list_bought")];
+        assert!(asked.contains(&(id, p["method"].as_str().unwrap())), "{p}");
+        match of.iter().find(|x| x.0 == id).map(|x| &x.1) {
+            Some(Value::String(e)) => Err(e.clone()),
+            Some(rows) => Ok(json!({ "summary": "", "result": { "month": p["args"]["month"], "rows": rows } })),
+            None => Err(format!("plugin {id} is not running")),
+        }
+    }));
+}
+
+fn due(id: &str, name: &str, amount: i64) -> Value {
+    let date = id.split_once(':').unwrap().1;
+    json!({ "id": id, "name": name, "date": date, "amount": amount, "currency": "KRW" })
+}
+
+fn thing(id: i64, date: &str, name: &str) -> Value {
+    json!({ "id": format!("{id}:2026-{date}"), "name": name, "date": format!("2026-{date}") })
+}
+
+fn offers(app: &App) -> Value {
+    call(app, "offers.read", json!({ "month": "2026-12" }))
+}
+
+fn names(o: &Value) -> Vec<&str> {
+    o["rows"].as_array().unwrap().iter().map(|r| r["name"].as_str().unwrap()).collect()
+}
+
+fn offer_of(o: &Value, name: &str) -> Value {
+    o["rows"].as_array().unwrap().iter().find(|r| r["name"] == name).unwrap_or_else(|| panic!("{name} in {o}")).clone()
+}
+
+/// Saves an offer the way the panel does.
+fn put_in(app: &App, o: &Value, amount: i64) -> Value {
+    let item = json!({ "type": o["type"], "date": o["date"], "amount": amount, "category": o["category"], "method": o["method"], "memo": o["memo"], "from": o["from"] });
+    call(app, "entries.add", json!({ "items": [item] }))
+}
+
+fn everything(app: &App) {
+    others(app, &[
+        (SUBS, json!([due("1:2026-12-10", "무비나무", 17_000), due("2:2026-12-30", "소리숲", 8_900)])),
+        (QUOTES, json!([{ "id": "4-99", "name": "가나상사", "date": "2026-12-15", "amount": 500_000, "currency": "KRW" }])),
+        (GROCERY, json!([thing(1, "12-27", "우유"), thing(2, "12-27", "계란"), thing(3, "12-27", "우유")])),
+    ]);
+}
+
+#[test]
+fn offers_what_other_plugins_know_and_saves_nothing_by_itself() {
+    let app = book();
+    let before = state(&app, "2026-12");
+    everything(&app);
+    let o = offers(&app);
+    assert_eq!(names(&o), ["우유, 계란", "가나상사", "무비나무"], "a payment that is still to come is no entry yet");
+    let paid = offer_of(&o, "가나상사");
+    assert_eq!((&paid["type"], &paid["category"], &paid["amount"], &paid["method"]), (&json!("income"), &json!("side"), &json!(500_000), &json!("bank")));
+    let bought = offer_of(&o, "우유, 계란");
+    assert_eq!((&bought["type"], &bought["category"], &bought["amount"], &bought["from"]["rows"].as_array().unwrap().len()), (&json!("expense"), &json!("grocery"), &Value::Null, &3));
+    assert_eq!(o["planned"], json!({ "count": 2, "amount": 25_900, "unsure": 0, "unsure_amount": 0, "written": 0, "left": 100_000 - 65_000 - 25_900 }));
+    let after = state(&app, "2026-12");
+    assert_eq!((&after["entries"], &after["month"], &after["offers"]), (&before["entries"], &before["month"], &o));
+}
+
+#[test]
+fn an_offer_put_in_comes_back_only_when_its_entry_is_gone() {
+    let app = book();
+    everything(&app);
+    let o = offers(&app);
+    for (name, amount) in [("가나상사", 500_000), ("우유, 계란", 7_000), ("무비나무", 17_000)] {
+        let one = offer_of(&o, name);
+        let saved = put_in(&app, &one, amount);
+        assert!(!names(&offers(&app)).contains(&name), "{name} once");
+        assert_eq!(app.call("entries.add", &json!({ "items": [{ "type": "expense", "date": TODAY, "amount": 1, "category": "food", "from": one["from"] }] })).unwrap_err().1, "error.offer_taken");
+        call(&app, "entries.undo", json!({ "batch": saved["batch"] }));
+        assert!(names(&offers(&app)).contains(&name), "{name} after the undo");
+        let id = put_in(&app, &one, amount)["ids"][0].clone();
+        let gone = call(&app, "entries.delete", json!({ "ids": [id] }));
+        assert!(names(&offers(&app)).contains(&name), "{name} after deleting");
+        call(&app, "entries.restore", json!({ "removed": gone["removed"] }));
+        assert!(!names(&offers(&app)).contains(&name), "{name} after putting the entry back");
+    }
+    let o = offers(&app);
+    assert_eq!((&o["planned"]["count"], &o["planned"]["amount"], &o["planned"]["written"]), (&json!(1), &json!(8_900), &json!(1)));
+    others(&app, &[(GROCERY, json!([thing(1, "12-27", "우유"), thing(9, "12-27", "두부")]))]);
+    assert_eq!(names(&offers(&app)), ["두부"], "only what was bought after that");
+}
+
+#[test]
+fn an_offer_can_be_put_aside_and_brought_back() {
+    let app = book();
+    everything(&app);
+    let one = offer_of(&offers(&app), "무비나무");
+    let mark = |mark: &str| call(&app, "offers.mark", json!({ "offers": [one["from"]], "mark": mark }));
+    mark("done");
+    let o = offers(&app);
+    assert!(!names(&o).contains(&"무비나무"));
+    assert_eq!(o["planned"]["amount"], 8_900);
+    mark("open");
+    assert!(names(&offers(&app)).contains(&"무비나무"));
+    assert!(app.call("offers.mark", &json!({ "offers": [{ "plugin": "calendar", "rows": ["1"] }], "mark": "done" })).is_err());
+    assert!(app.call("offers.mark", &json!({ "offers": [one["from"]], "mark": "gone" })).is_err());
+}
+
+#[test]
+fn a_payment_already_written_is_not_counted_twice() {
+    let app = App::test("ko", TODAY);
+    call(&app, "budgets.save", json!({ "items": { "total": "100000" } }));
+    call(&app, "entries.add", json!({ "items": [item("12-11", "expense", 17_000, "culture", "card", "무비나무"), item("12-20", "expense", 8_900, "other", "card", "SORISUP"), item("12-02", "expense", 9_000, "culture", "card", "웹툰")] }));
+    others(&app, &[(SUBS, json!([
+        due("1:2026-12-10", "무비나무", 17_000),
+        due("2:2026-12-21", "소리숲", 8_900),
+        due("3:2026-12-30", "웹툰 정기권", 12_000),
+        due("4:2026-12-29", "구름서랍", 2_900),
+    ]))]);
+    let o = offers(&app);
+    assert_eq!(o["planned"], json!({ "count": 1, "amount": 2_900, "unsure": 2, "unsure_amount": 20_900, "written": 1, "left": 100_000 - 34_900 - 2_900 }));
+    assert_eq!(names(&o), ["웹툰 정기권", "소리숲"], "what is unsure is asked, also before its day");
+    assert_eq!(offer_of(&o, "소리숲")["twin"]["memo"], "SORISUP");
+    let mark = |name: &str, mark: &str| call(&app, "offers.mark", json!({ "offers": [offer_of(&o, name)["from"]], "mark": mark }));
+    mark("소리숲", "done");
+    mark("웹툰 정기권", "apart");
+    let o = offers(&app);
+    assert_eq!((names(&o).len(), &o["planned"]["count"], &o["planned"]["amount"], &o["planned"]["unsure"]), (0, &json!(2), &json!(14_900), &json!(0)));
+    call(&app, "entries.add", json!({ "items": [item("12-28", "expense", 2_900, "other", "card", "구름서랍")] }));
+    assert_eq!(offers(&app)["planned"]["amount"], 12_000, "written by hand");
+}
+
+#[test]
+fn one_entry_stands_for_one_payment() {
+    let app = App::test("ko", TODAY);
+    call(&app, "entries.add", json!({ "items": [item("12-07", "expense", 5_000, "other", "", "주간 과일")] }));
+    let weekly = json!([due("1:2026-12-07", "주간 과일", 5_000), due("1:2026-12-14", "주간 과일", 5_000), due("1:2026-12-21", "주간 과일", 5_000)]);
+    others(&app, &[(SUBS, weekly)]);
+    let o = offers(&app);
+    assert_eq!((&o["planned"]["written"], &o["planned"]["count"], &o["planned"]["unsure"]), (&json!(1), &json!(2), &json!(0)));
+    let id = put_in(&app, &o["rows"][1], 5_000)["ids"][0].clone();
+    others(&app, &[(SUBS, json!([due("1:2026-12-07", "주간 과일", 5_000), due("1:2026-12-15", "주간 과일", 5_000), due("1:2026-12-22", "주간 과일", 5_000)]))]);
+    let o = offers(&app);
+    assert_eq!((&o["planned"]["written"], &o["planned"]["count"]), (&json!(2), &json!(1)), "entry {id} still stands for the payment whose day was changed");
+}
+
+#[test]
+fn asks_about_income_and_shopping_that_may_be_written() {
+    let app = App::test("ko", TODAY);
+    call(&app, "entries.add", json!({ "items": [item("12-16", "income", 500_000, "side", "bank", "입금"), item("12-27", "expense", 23_500, "grocery", "card", "별마트"), item("12-14", "expense", 500_000, "home", "", "수리")] }));
+    everything(&app);
+    let o = offers(&app);
+    assert_eq!((&offer_of(&o, "가나상사")["twin"]["memo"], &offer_of(&o, "우유, 계란")["twin"]["memo"]), (&json!("입금"), &json!("별마트")));
+    call(&app, "offers.mark", json!({ "offers": [offer_of(&o, "우유, 계란")["from"]], "mark": "apart" }));
+    assert_eq!(offer_of(&offers(&app), "우유, 계란")["twin"], Value::Null);
+}
+
+#[test]
+fn the_rest_stays_when_a_plugin_is_missing_or_late() {
+    let subs = || (SUBS, json!([due("1:2026-12-10", "무비나무", 17_000)]));
+    let quotes = || (QUOTES, json!([{ "id": "4-99", "name": "가나상사", "date": "2026-12-15", "amount": 500_000, "currency": "KRW" }]));
+    for gone in ["plugin quotes_invoices is not running", "forbidden: quotes_invoices does not provide quotes_invoices_money_received", "forbidden: quotes_invoices 0.2.0 is not in range \"^0.1\"", "method not found: quotes_invoices_money_received"] {
+        let app = book();
+        others(&app, &[subs(), quotes()]);
+        assert_eq!(names(&offers(&app)), ["가나상사", "무비나무"]);
+        others(&app, &[subs(), (QUOTES, json!(gone))]);
+        let o = offers(&app);
+        assert_eq!((names(&o), &o["late"]), (vec!["무비나무"], &json!({})), "{gone}");
+        others(&app, &[subs(), (QUOTES, json!("host.plugins.call timed out"))]);
+        assert_eq!(names(&offers(&app)), ["무비나무"], "nothing is kept after {gone}");
+    }
+    let app = book();
+    others(&app, &[subs(), quotes()]);
+    offers(&app);
+    call(&app, "clock.set", json!({ "date": "2026-12-29" }));
+    for late in [json!("host.plugins.call timed out"), json!({ "not": "rows" })] {
+        others(&app, &[subs(), (QUOTES, late)]);
+        let o = offers(&app);
+        assert_eq!((names(&o), &o["late"]), (vec!["가나상사", "무비나무"], &json!({ "quotes_invoices": TODAY })));
+    }
+    others(&app, &[subs(), quotes()]);
+    assert_eq!(offers(&app)["late"], json!({}));
+    *lock(&app.host.stand_in) = None;
+    assert_eq!(names(&offers(&app)).len(), 2, "outside the app the last answer stays");
+}
+
+#[test]
+fn leaves_out_other_currencies_and_rows_that_do_not_fit() {
+    let app = book();
+    let mut dollars = due("1:2026-12-10", "Cloud", 1_700);
+    dollars["currency"] = json!("USD");
+    let bad = json!([dollars, due("2:2026-11-10", "지난달", 1_000), due("3:2026-12-10", "영원", 0), { "name": "이름만" }, 7, due("5:2026-12-10", "무비나무", 17_000)]);
+    others(&app, &[(SUBS, bad), (QUOTES, json!([{ "id": "1-1", "name": "내일", "date": "2026-12-30", "amount": 5, "currency": "KRW" }]))]);
+    let o = offers(&app);
+    assert_eq!((names(&o), &o["planned"]["amount"], &o["other"]), (vec!["무비나무"], &json!(17_000), &json!({ "subscriptions": 1 })));
+}
+
+#[test]
+fn cuts_a_long_shopping_list_between_names() {
+    let app = book();
+    let many: Vec<Value> = (1..=20).map(|n| thing(n, "12-20", &format!("아주 긴 물건 이름 {n}"))).collect();
+    others(&app, &[(GROCERY, json!(many))]);
+    let memo = offers(&app)["rows"][0]["memo"].as_str().unwrap().to_string();
+    assert!(memo.chars().count() <= 60 && memo.ends_with("이름 4 +16"), "{memo}");
+}
+
+#[test]
+fn past_and_coming_months_are_worked_out_on_their_own() {
+    let app = book();
+    others(&app, &[(SUBS, json!([due("1:2026-11-10", "무비나무", 17_000)]))]);
+    let o = call(&app, "offers.read", json!({ "month": "2026-11" }));
+    assert_eq!((names(&o), &o["planned"]), (vec!["무비나무"], &Value::Null));
+    others(&app, &[(SUBS, json!([due("1:2027-01-10", "무비나무", 17_000)]))]);
+    let o = call(&app, "offers.read", json!({ "month": "2027-01" }));
+    assert_eq!((names(&o).len(), &o["planned"]["left"]), (0, &json!(83_000)));
+}
+
+#[test]
+fn an_assistant_does_what_the_screen_does_with_offers() {
+    let app = book();
+    call(&app, "entries.add", json!({ "items": [item("12-27", "expense", 23_500, "grocery", "card", "별마트")] }));
+    everything(&app);
+    let read = || tools::call(&app, "household_budget_offers", &json!({}), None, false).unwrap()["result"].clone();
+    let settle = |args: Value| tool(&app, tools::OFFER, args);
+    let r = read();
+    let id = |name: &str| r["offers"].as_array().unwrap().iter().find(|o| o["name"] == name).unwrap()["id"].clone();
+    assert_eq!((&r["planned_subscriptions"]["amount"], id("우유, 계란")), (&json!(25_900), json!("grocery_list|2026-12-27")));
+    let paid = settle(json!({ "action": "take", "offer": id("가나상사") })).unwrap();
+    assert_eq!((&paid["entry"]["kind"], &paid["entry"]["amount"], &paid["entry"]["category"], &paid["entry"]["memo"]), (&json!("income"), &json!(500_000), &json!("side"), &json!("가나상사")));
+    let shop = json!({ "action": "take", "offer": id("우유, 계란") });
+    assert!(settle(shop.clone()).unwrap_err().contains("may be the same"));
+    let mut apart = shop.clone();
+    apart["allow_duplicate"] = json!(true);
+    assert!(settle(apart.clone()).unwrap_err().contains("no amount"));
+    apart["amount"] = json!(7_000);
+    assert_eq!(settle(apart.clone()).unwrap()["entry"]["memo"], "우유, 계란");
+    assert!(settle(apart).unwrap_err().contains("no offer"));
+    settle(json!({ "action": "mark", "offers": [id("무비나무")], "mark": "done" })).unwrap();
+    let r = read();
+    assert_eq!((&r["offers"], &r["put_aside"][0]["name"]), (&json!([]), &json!("무비나무")));
+    settle(json!({ "action": "mark", "offers": [r["put_aside"][0]["id"]], "mark": "open" })).unwrap();
+    assert_eq!(read()["offers"][0]["name"], "무비나무");
+}
+
+mod assistant;
+mod stored;

@@ -1,0 +1,103 @@
+{
+  "id": "video_scripts",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "harness": 2,
+  "apps": {
+    "tting-os": "0.1.0",
+    "tting-task-manager": "0.1.150"
+  },
+  "minAppVersion": "0.1.150",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "content",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/video_scripts",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "app": {
+    "icon": "scroll-text",
+    "tile": "teal",
+    "dock": true,
+    "window": {
+      "width": 1200,
+      "height": 780
+    },
+    "widgets": [
+      {
+        "id": "writing",
+        "title": "$t:widget.writing",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 1
+      },
+      {
+        "id": "next",
+        "title": "$t:widget.next",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 2
+      }
+    ]
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "default": "auto"
+    }
+  ],
+  "mcp": {
+    "name": "video-scripts",
+    "args": [
+      "mcp"
+    ]
+  },
+  "requires": {
+    "plugins": [
+      {
+        "id": "content_calendar",
+        "range": "^0.1",
+        "methods": [
+          "content_calendar_planned_posts"
+        ]
+      }
+    ],
+    "mcp": []
+  },
+  "provides": [
+    {
+      "method": "video_scripts_written",
+      "about": "Scripts of the person's videos that have a text, without the sample, the one changed last first. Takes nothing. In `result`: `scripts`, at most 100: id (text), title, topic (at most 200 letters), language (such as ko), seconds (how long it takes to read aloud) and updated (YYYY-MM-DD). `more`: there are others. No text of the script, no sources and no talk."
+    }
+  ],
+  "permissions": {
+    "network": [
+      "*"
+    ],
+    "filesystem": [
+      "data"
+    ],
+    "run": []
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ]
+}

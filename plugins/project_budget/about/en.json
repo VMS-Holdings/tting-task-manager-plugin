@@ -1,0 +1,66 @@
+{
+  "short": { "title": "See what each project can still spend" },
+  "screens": {
+    "report": {
+      "title": "See what’s left to spend at a glance",
+      "body": "Expenses and orders you haven’t paid yet come off the budget, so you see how much is left for each budget item. Anything short is shown in red."
+    },
+    "check": {
+      "title": "Paste your records and budget items are chosen too",
+      "body": "Paste card records as is. AI splits them into entries and chooses which budget each one comes from. Only the rows you’ve checked are saved."
+    },
+    "orders": {
+      "title": "Keep track of what you’ve ordered but not paid",
+      "body": "Add an order and it comes off what’s left to spend right away. Each time you pay, you see how much is still unpaid."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Click “Add” and paste your records",
+      "body": "You can add budgets, card records, purchase orders and approved budget changes. Excel and CSV files work too."
+    },
+    "check": {
+      "title": "Check what was read, then save",
+      "body": "Be sure to check anything with a wavy underline. You can still undo it all in one go after saving."
+    },
+    "ask": {
+      "title": "Before you buy, enter the item and the amount",
+      "body": "You see right away whether there’s enough, or how much you’re short. If you’re short, it also looks for a budget item to move money from."
+    }
+  },
+  "flow": {
+    "from": {
+      "books": {
+        "title": "Budgets and expense records",
+        "body": "Pasted text, Excel, CSV"
+      },
+      "order": {
+        "title": "Purchase orders"
+      },
+      "change": {
+        "title": "Approved budget changes"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Read the content and choose budget items"
+      },
+      "check": {
+        "title": "Check amounts and duplicates"
+      },
+      "sum": {
+        "title": "Work out what’s left to spend"
+      }
+    },
+    "to": {
+      "left": {
+        "title": "Left to spend",
+        "body": "By project, budget item and funding source"
+      },
+      "file": {
+        "title": "Excel report",
+        "body": "With a summary and the report"
+      }
+    }
+  }
+}

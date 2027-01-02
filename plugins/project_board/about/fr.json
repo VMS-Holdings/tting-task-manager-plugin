@@ -1,0 +1,60 @@
+{
+  "short": { "title": "Écrivez un objectif, le planning est prêt" },
+  "screens": {
+    "timeline": {
+      "title": "Le planning en un coup d’œil",
+      "body": "Les barres montrent qui fait quoi et quand. Faites glisser une barre pour changer ses dates : les tâches suivantes qui se chevauchent sont décalées aussi."
+    },
+    "draft": {
+      "title": "De l’objectif au plan",
+      "body": "L’IA découpe l’objectif en tâches et fixe l’ordre et les responsables. Les dates évitent les jours de repos."
+    },
+    "fix": {
+      "title": "Réajustez le planning",
+      "body": "En cas de retard, l’IA propose quoi réduire et à qui confier des tâches, en expliquant pourquoi. La date de fin est recalculée à chaque choix."
+    }
+  },
+  "steps": {
+    "goal": {
+      "title": "Décrivez un objectif et cliquez sur « Créer le plan »",
+      "body": "Indiquez la date cible et les personnes impliquées : le plan en tient compte. Vous pouvez aussi coller une liste de tâches."
+    },
+    "draft": {
+      "title": "Modifiez le brouillon et cliquez sur « Démarrer avec ce plan »",
+      "body": "Changez les responsables et les jours sur place, ou demandez une modification avec vos mots."
+    },
+    "late": {
+      "title": "En cas de retard, cliquez sur « Réajuster le planning »",
+      "body": "Seules les propositions choisies sont appliquées. Vous pouvez aussi annuler ensuite."
+    }
+  },
+  "flow": {
+    "from": {
+      "goal": {
+        "title": "Votre objectif",
+        "body": "Une phrase, une liste de tâches ou un compte rendu de réunion"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Découper en tâches et choisir les responsables"
+      },
+      "dates": {
+        "title": "Fixer les dates et repérer les retards"
+      },
+      "fix": {
+        "title": "Proposer comment tenir la date cible"
+      }
+    },
+    "to": {
+      "board": {
+        "title": "Tableau et planning",
+        "body": "Les projets sont enregistrés uniquement sur cet ordinateur"
+      },
+      "share": {
+        "title": "Suivi et tableau des tâches",
+        "body": "À coller dans une messagerie ou un tableur"
+      }
+    }
+  }
+}

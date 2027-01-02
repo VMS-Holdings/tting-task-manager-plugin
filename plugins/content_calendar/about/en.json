@@ -1,0 +1,77 @@
+{
+  "short": { "title": "Empty days fill up with posts to publish" },
+  "screens": {
+    "calendar": {
+      "title": "What goes up when, on one calendar",
+      "body": "See the schedules you kept channel by channel in one place. Drag to change the day and spot open times at a glance."
+    },
+    "compose": {
+      "title": "Write once, tweak per channel",
+      "body": "As you write, see each channel’s character limit and what’s still missing. Preview how the post will look too."
+    },
+    "ideas": {
+      "title": "Put new ideas on the board",
+      "body": "Move them through to do, in progress, review and done, then turn them into posts."
+    }
+  },
+  "steps": {
+    "ideas": {
+      "title": "In “Generate ideas”, say what you make and for whom",
+      "body": "AI suggests up to eight ideas. Keep only the ones you like."
+    },
+    "fill": {
+      "title": "Use “Fill open days” to try out open times",
+      "body": "AI places undated drafts and ideas on the calendar for you to see. Leave some out or change times, then add them as drafts."
+    },
+    "post": {
+      "title": "When it’s time, copy the text and post it yourself",
+      "body": "You get a reminder when a post is due. Choose “Mark as posted” afterward and it moves to Posted."
+    }
+  },
+  "good": {
+    "many": {
+      "title": "When you juggle several channels",
+      "body": "See drafts, scheduled posts, posts that are due and posted ones side by side."
+    },
+    "gap": {
+      "title": "When busy weeks go by without a post",
+      "body": "Open times show up between queued posts, so you can fill them ahead."
+    },
+    "notes": {
+      "title": "When ideas pile up but posts don’t",
+      "body": "Browse your ideas with their photos and turn one into a post on the spot."
+    }
+  },
+  "flow": {
+    "from": {
+      "notes": {
+        "title": "Ideas and notes",
+        "body": "Things you jotted down, articles from feeds, templates"
+      },
+      "plan": {
+        "title": "Your existing plan",
+        "body": "A CSV file or a pasted table"
+      }
+    },
+    "work": {
+      "ideas": {
+        "title": "Come up with and sort ideas"
+      },
+      "adapt": {
+        "title": "Adapt the text per channel"
+      },
+      "fill": {
+        "title": "Try posts in open times"
+      },
+      "check": {
+        "title": "Check length and what’s missing"
+      }
+    },
+    "to": {
+      "calendar": {
+        "title": "A schedule for every channel",
+        "body": "You get a reminder when it’s time, and you do the posting"
+      }
+    }
+  }
+}

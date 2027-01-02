@@ -104,7 +104,10 @@
     "replan": "Ajustar prazos",
     "late": "{n, plural, one {# meta com prazo vencido fora da conta} many {# metas com prazo vencido fora da conta} other {# metas com prazo vencido fora da conta}}",
     "saved": "Guardado até agora",
-    "bar": "Necessário por mês: {needed}. Dá para guardar por mês: {capacity}"
+    "bar": "Necessário por mês: {needed}. Dá para guardar por mês: {capacity}",
+    "budget": "No seu Orçamento da casa, {month} teve {income} de receitas e {expense} de gastos. Daria para guardar {amount} por mês.",
+    "budget_use": "Usar este valor",
+    "budget_read": "Lido em {date}"
   },
   "list": {
     "look": "Para ver primeiro",
@@ -340,6 +343,13 @@
     "move_line": "{from} → {to} {amount}",
     "goals": "Metas de exemplo",
     "records": "Registros a apagar"
+  },
+  "widget": {
+    "month": "Falta colocar neste mês",
+    "progress": "Andamento das metas",
+    "none": "Ainda não há metas",
+    "late": "{n, plural, one {# meta com prazo vencido} many {# metas com prazo vencido} other {# metas com prazo vencido}}",
+    "late_out": "{n, plural, one {Sem contar # com prazo vencido} many {Sem contar # com prazo vencido} other {Sem contar # com prazo vencido}}"
   },
   "error": {
     "nothing": "Escreva algo primeiro.",

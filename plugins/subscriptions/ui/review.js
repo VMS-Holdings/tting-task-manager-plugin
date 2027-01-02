@@ -1,8 +1,8 @@
 // Deciding what to stop: what is worth a look, what is to be cancelled, what is cancelled.
 const USAGES = ['often', 'sometimes', 'rarely']
 const subOf = (id) => S.subs.find((s) => s.id === id)
-const act = (kind, s, text, onclick, cls = 'small') => btn(text, onclick, cls, { 'data-act': kind, 'data-id': s.id })
-const opener = (s) => link(s.name, () => openSub(s), { class: 'link who', 'data-id': s.id })
+const act = (kind, text, onclick, cls = 'small') => btn(text, onclick, cls, { 'data-act': kind })
+const opener = (s) => link(s.name, () => openSub(s), { class: 'link who' })
 function drawReview() { put('at-review', lookPart(), cancelPart(), gonePart()) }
 
 function lookPart() {
@@ -21,10 +21,10 @@ function lookPart() {
 function lookCard(c, n) {
   const group = c.job != null, subs = c.subs.map((x) => ({ s: subOf(x.id), facts: x.facts })).filter((x) => x.s)
   if (!subs.length) return null
-  return h('article', { class: 'look', 'data-card': n },
+  return h('article', { class: 'look', 'data-card': n, 'data-id': `card-${subs.map(({ s }) => s.id).join('-')}` },
     h('h3', {}, group ? t('review.group', { job: c.job[0].toUpperCase() + c.job.slice(1), n: subs.length }) : opener(subs[0].s)),
     h('p', {}, c.sentence),
-    subs.map(({ s, facts }) => h('div', { class: 'pick' },
+    subs.map(({ s, facts }) => h('div', { class: 'pick', 'data-id': s.id },
       h('div', { class: 'what' },
         group && h('div', {}, opener(s)),
         facts.length > 0 && h('div', { class: 'tags' }, facts.map((f) => tag(factText(f), f.kind === 'trial_ending' || f.kind === 'long_soon' ? 'warn' : ''))),
@@ -33,10 +33,10 @@ function lookCard(c, n) {
           s.next && (s.days === 0 ? t('when.today') : t('when.both', { date: dayText(s.next), days: inDays(s.days) }))].filter(Boolean).join(' · '))),
       h('div', { class: 'answer' },
         h('div', { class: 'usage', role: 'group', 'aria-label': t('review.usage_of', { name: s.name }) }, h('span', { class: 'hint' }, t('review.usage')), h('div', { class: 'segs' }, USAGES.map((u) =>
-          h('button', { class: 'seg', type: 'button', 'aria-pressed': String(s.usage === u), 'data-usage': u, 'data-id': s.id, onclick: () => run(() => call('subs.usage', { id: s.id, usage: s.usage === u ? null : u })) }, t('usage.' + u))))),
+          h('button', { class: 'seg', type: 'button', 'aria-pressed': String(s.usage === u), 'data-usage': u, onclick: () => run(() => call('subs.usage', { id: s.id, usage: s.usage === u ? null : u })) }, t('usage.' + u))))),
         h('div', { class: 'choose' },
-          act('keep', s, t('review.keep'), () => decide(s, 'keep'), s.usage === 'often' ? 'accent' : ''),
-          act('cancel', s, t('review.cancel'), () => decide(s, 'to_cancel'), s.usage === 'rarely' ? 'accent' : ''))))),
+          act('keep', t('review.keep'), () => decide(s, 'keep'), s.usage === 'often' ? 'accent' : ''),
+          act('cancel', t('review.cancel'), () => decide(s, 'to_cancel'), s.usage === 'rarely' ? 'accent' : ''))))),
     c.cut != null && h('p', { class: 'cut' }, t(group ? 'review.cut_group' : 'review.cut', { amount: money(c.cut) })))
 }
 function factText(f) {
@@ -51,7 +51,7 @@ async function runReview() {
   const mine = U.reviewing = {}
   U.ask = false
   drawAsk()
-  redraw(drawReview)
+  drawAround(drawReview)
   byId('stop-review')?.focus()
   try { await call('review.run') } catch (e) { if (U.reviewing === mine) sayError(e) }
   if (U.reviewing !== mine) return
@@ -95,12 +95,12 @@ async function useAgain(s) {
 function cancelPart() {
   const list = S.subs.filter((s) => s.status === 'to_cancel')
   return list.length > 0 && h('section', { class: 'part' }, h('h2', {}, t('cancel.title')),
-    list.map((s) => h('div', { class: 'item' },
+    list.map((s) => h('div', { class: 'item', 'data-id': s.id },
       h('div', { class: 'what' }, opener(s), h('p', {}, cancelText(s)), s.maybe_paid && h('p', { class: 'warned' }, t('cancel.again'))),
       h('div', { class: 'choose' },
-        s.url ? [s.host && h('span', { class: 'hint host' }, s.host), act('go', s, t('cancel.go'), () => openUrl(s.url))] : act('url', s, t('cancel.add_url'), () => openSub(s, { at: 'url' }), 'small quiet'),
-        act('back', s, t('cancel.back'), () => decide(s, 'active'), 'small quiet'),
-        act('done', s, t('cancel.done'), () => decide(s, 'cancelled'))))),
+        s.url ? [s.host && h('span', { class: 'hint host' }, s.host), act('go', t('cancel.go'), () => openUrl(s.url))] : act('url', t('cancel.add_url'), () => openSub(s, { at: 'url' }), 'small quiet'),
+        act('back', t('cancel.back'), () => decide(s, 'active'), 'small quiet'),
+        act('done', t('cancel.done'), () => decide(s, 'cancelled'))))),
     h('p', { class: 'hint' }, t('cancel.by_hand')))
 }
 function cancelText(s) {
@@ -116,10 +116,10 @@ function gonePart() {
   const sum = (label, amount, note) => h('div', { class: 'stat' }, h('span', { class: 'name' }, label), h('span', { class: 'fig' }, money(amount), note && h('small', {}, note)))
   return list.length > 0 && h('section', { class: 'part' }, h('h2', { id: 'gone', tabindex: '-1' }, t('gone.title')),
     h('div', { class: 'stats' }, sum(t('gone.year'), S.saved.year), sum(t('gone.so_far'), S.saved.so_far)),
-    list.map((s) => h('div', { class: 'item' },
+    list.map((s) => h('div', { class: 'item', 'data-id': s.id },
       h('div', { class: 'what' }, opener(s), h('p', { class: 'sub2' }, [
         s.cancelled_on && t('gone.on', { date: dayText(s.cancelled_on) }),
         s.saved_year ? t('gone.row_year', { amount: money(s.saved_year) }) : null,
         s.saved_so_far ? t('gone.row_so_far', { amount: money(s.saved_so_far) }) : s.saved_year ? t('gone.from_next') : null].filter(Boolean).join(' · '))),
-      h('div', { class: 'choose' }, act('again', s, t('gone.again'), () => useAgain(s))))))
+      h('div', { class: 'choose' }, act('again', t('gone.again'), () => useAgain(s))))))
 }

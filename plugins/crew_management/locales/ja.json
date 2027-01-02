@@ -1,0 +1,131 @@
+{
+  "name": "船員管理",
+  "description": "乗下船の予定、後任、資格の期限をひとつの場所で管理できます。AIが交代計画を立て、表やメールを読み取って船員と資格を登録します。",
+  "menu": "船員管理",
+  "settings": {
+    "model": "AIモデル",
+    "model_desc": "交代計画、読み取って登録、対応リスト、通知書の文章に使います。自動ならアプリが選んだモデルを使います。",
+    "daily": "1日1回のお知らせ",
+    "daily_desc": "期限切れ、または1か月以内に期限が切れる資格や当日の交代があるとき、午前9時以降に1回お知らせします。",
+    "months": "通常の乗船期間（か月）",
+    "months_desc": "下船予定日も雇入契約もない人の下船日を見積もるときに使います。1から11までの数字を入力してください。"
+  },
+  "widget": { "now": "船員の対応事項", "next": "今後の交代", "expiring": "失効・期限間近の資格", "vacant": "空席", "rotate": "30日以内の交代", "no_change": "交代の予定なし", "empty": "船と船員を登録すると、対応が必要なことがここに表示されます。" },
+  "tab": { "today": "今日", "rotation": "交代", "certs": "資格", "people": "船員" },
+  "common": {
+    "close": "閉じる", "cancel": "キャンセル", "save": "保存", "edit": "編集", "delete": "削除", "undo": "元に戻す", "undone": "元に戻しました", "saved": "保存しました", "deleted": "削除しました",
+    "more": "その他", "see_all": "すべて見る", "excel": "Excelに書き出す", "look": "確認", "add": "追加", "remove": "外す", "none": "なし",
+    "people": "{n, plural, other {#名}}", "days": "{n, plural, other {#日}}", "downloaded": "ダウンロードフォルダーに{name}を保存しました"
+  },
+  "left": { "never": "期限なし", "today": "今日まで", "days": "{n, plural, other {残り#日}}", "past": "{n, plural, other {#日超過}}" },
+  "status": { "aboard": "乗船中", "planned": "乗船予定", "idle": "待機" },
+  "aboard": { "yes": "乗船中", "no": "下船中", "short": "乗船" },
+  "class": { "officer": "職員", "rating": "部員" },
+  "within": { "all": "全期間", "past": "期限切れ", "months": "{n, plural, other {#か月以内}}" },
+  "filter": {
+    "vessel": "船", "vessel_all": "すべての船", "rank": "職名", "year": "年", "name": "氏名", "who": "氏名、船員コード", "type": "資格名", "within": "期間", "class": "区分", "aboard": "乗船状況", "nation": "国籍", "basis": "基準日", "status": "状態",
+    "more": "絞り込み {n}", "title": "絞り込み", "reset": "すべて解除"
+  },
+  "col": {
+    "no": "No.", "vessel": "船名", "rank": "職名", "name": "氏名", "agency": "管理会社", "on": "乗船日", "due": "下船予定日", "next_on": "交代予定日", "next": "後任予定者", "next_agency": "後任管理会社",
+    "off": "下船日", "days": "乗船日数", "follower": "後任", "before": "前任", "rest": "休暇日数", "code": "船員コード", "type": "資格名", "issued": "発行日", "expires": "有効期限", "aboard": "乗船", "number": "番号", "copies": "証書", "date": "日付", "move": "乗下船", "nationality": "国籍", "status": "状態"
+  },
+  "rank": {
+    "master": "船長", "officer1": "一等航海士", "officer2": "二等航海士", "officer3": "三等航海士", "engineer_chief": "機関長", "engineer1": "一等機関士", "engineer2": "二等機関士", "engineer3": "三等機関士", "bosun": "甲板長", "ab": "甲板手", "oiler1": "操機長", "oiler": "操機手", "oiler_a": "操機員", "cook": "司厨長", "cadet": "航海実習生"
+  },
+  "type": {
+    "license": "海技免状", "radio": "無線通信士免許", "passport": "パスポート", "seaman_book": "船員手帳", "medical": "健康証明書", "contract": "雇入契約", "safety": "STCW基本訓練", "rights": "労働・人権教育", "alcohol": "薬物・酒精検査", "chemical": "化学物質検査", "appointment": "辞令"
+  },
+  "kind": { "license": "免許", "paper": "証書", "training": "教育訓練", "appointment": "辞令", "contract": "契約" },
+  "needed": { "all": "全員", "officers": "職員のみ", "none": "必須ではない" },
+  "check": { "ok": "問題なし", "none": "なし", "before": "乗船前に失効", "during": "乗船中に失効" },
+  "today": { "aboard": "乗船中", "rotate": "30日以内の交代", "vacant": "空席", "expiring": "失効済み・1か月以内", "alone": "{n, plural, other {後任なし#名}}" },
+  "todo": {
+    "title": "対応リスト", "sort": "AIで整理", "sorting": "整理中", "sorted": "{time}にAIが整理しました", "by_rules": "日付が近い順です", "no_answer": "AIから回答がないため、日付が近い順に表示しています",
+    "nothing": "今、対応が必要なことはありません。", "vacant": "{n, plural, other {空席が#つあります。乗船する人を決めましょう。}}", "vacant_new": "{n, plural, other {空席が#つあります。船員を追加して乗船を登録しましょう。}}", "done": "{name}を対応済みにする",
+    "act": { "renew_aboard": "{type}を更新するか、交代を早める", "renew_after": "下船後に{type}を更新する", "renew_before": "乗船前に{type}を更新する", "renew": "{type}を更新する", "set_next": "後任がいません。次の人を決める", "set_due": "先に下船予定日を決める" }
+  },
+  "ships": { "title": "乗下船の状況", "edit": "船と定員", "manned": "乗船{n}名 / 定員{total}名", "vacant": "{n, plural, other {空席#}}", "no_seats": "定員を設定してください", "next": "次の交代", "no_next": "交代の予定なし" },
+  "expiring": { "title": "期限のお知らせ", "nothing": "1か月以内に期限が切れる資格はありません。" },
+  "upcoming": { "title": "今後の交代", "choose": "後任を決める", "nothing": "交代の予定はありません。「交代」で計画を立ててみましょう。" },
+  "first": { "title": "誰がいつ下船し、誰が乗船するかをひと目で", "body": "船と船員を登録すると、交代と資格の期限を管理できます。", "by_hand": "手で入力" },
+  "rotation": { "list": "一覧", "chart": "バー表示", "past": "過去の交代" },
+  "board": {
+    "empty": "この船に乗船中の人はいません。", "add": "乗船を登録", "vacant": "空席", "set_next": "{rank}の後任を決める", "set_due": "{name}さんの下船予定日を決める", "gap": "{n, plural, other {#日空きます}}", "late": "{n, plural, other {下船が#日遅れ}}", "papers": "資格を確認してください",
+    "due_saved": "下船予定日を保存しました", "move_next": "交代日も一緒に動かしますか？", "move_next_body": "交代日は{date}に決まっています。下船予定日をそれより後にするには、交代日も一緒に動かす必要があります。", "move_next_yes": "一緒に動かす", "changed": "別の場所で変更されたため、現在の値に戻しました"
+  },
+  "chart": { "all": "全ポジションを表示", "no_next": "後任なし", "gap": "{n, plural, other {#日間空き}}", "span": "{from}から{to}まで", "open": "{from}から" },
+  "past": { "empty": "過去の交代はありません。", "last": "直近の交代: {date} {vessel}、{n, plural, other {#名}}" },
+  "stint": {
+    "aboard": "乗船中", "planned": "乗船予定", "done": "下船済み", "contract_end": "契約満了日", "follower": "後任", "papers": "資格の確認", "person": "船員を見る", "turn_on": "乗船処理", "turn_off": "下船処理", "clear": "予定を取り消す", "cleared": "予定を取り消しました", "date": "実際の日付", "turned_on": "乗船中に変更しました", "turned_off": "下船済みに変更しました", "off_alone": "後任なしで下船すると、このポジションは空席になります。"
+  },
+  "pick": {
+    "due_first": "下船予定日がありません。先に日付を決めてください。", "title": "{rank}の後任を決める", "title_vacant": "{rank}に乗船する人を決める", "before": "前任 {name}、{on}乗船", "any": "ほかの職名も表示", "nobody": "同じ職名で待機中の船員がいません。「ほかの職名も表示」をオンにしてみてください。", "never": "乗船歴なし", "save": "後任に決定", "save_vacant": "この人に決定", "force": "このまま決定", "saved": "後任を決めました", "gap": "{n, plural, other {前任者の下船後、#日空きます。}}", "contract": "契約満了日の{date}にする", "clear": "予定を取り消す", "now_aboard": "すでに乗船中", "seat": "ポジション"
+  },
+  "warn": {
+    "none": "{name}: {type}がありません。", "before": "{name}: {type}が乗船前に失効します（{date}）。", "during": "{name}: {type}が乗船中に失効します（{date}）。", "rank": "{name}: 職名がこのポジションと異なります（{rank}）。"
+  },
+  "plan": {
+    "open": "AIで交代計画を立てる", "title": "交代計画を立てる", "days": "{n, plural, other {今後#日}}", "span": "期間", "make": "計画を作成", "again": "作り直す", "stop": "中止", "thinking": "休暇日数と資格を比べて後任を選んでいます", "sent": "AIに送るのは船員コード、職名、日付、資格名だけです。", "by_rules": "AIから回答がないため、決まったルールで計画を立てました。",
+    "about": "まもなく下船する人と空席ごとに後任を選び、近い日の交代は同じ日にまとめます。保存する前にすべて変更できます。", "nobody": "この期間に下船する人も空席もありません。", "check": "日付と後任を確認してから入れてください。", "include": "{rank}を含める", "nobody_fits": "後任なし", "nobody_long": "条件に合う待機中の船員がいません。", "no_due": "{n, plural, =0 {下船予定日なし} other {下船予定日なし、乗船#か月}}", "open_seats": "{n, plural, other {後任が見つからない席 #つ}}", "lacking": "{name}（資格不足）", "lacks": "{n, plural, other {同じ職名の#名が待機中ですが、資格がないか乗船前に失効します：{types}}}", "save": "{n, plural, other {計画に入れる（#名）}}", "saved": "{n, plural, other {#名の交代を計画に入れました}}", "changed": "その間に変更された行があるため、何も保存していません。印の付いた行を確認してください。"
+  },
+  "why": {
+    "rested": "{n, plural, other {休暇が#日と最も長く、資格にも問題ありません。}}", "first": "乗船歴はありませんが、資格に問題はありません。", "papers": "条件に合うのはこの人だけですが、{type}が乗船中に失効します。"
+  },
+  "carry": {
+    "title": "交代を実施", "off": "下船する人", "on": "乗船する人", "date": "実際の日付", "do": "{n, plural, other {#名の交代を実施}}", "done": "{n, plural, other {#名が交代しました}}", "blocked": "まだ{vessel}に乗船中です", "include": "{rank}の交代を実施する", "nobody_off": "下船する人なし", "body": "前任者は下船済み、後任は乗船中に変わり、乗下船歴に記録されます。"
+  },
+  "certs": { "list": "一覧", "stats": "人数の集計", "empty": "この期間に期限が切れる資格はありません。", "no_match": "条件に合う資格はありません。", "widen": "期間を広げる", "first": "{total}件のうち最初の{n}件です。絞り込みをお使いください。" },
+  "stats": { "valid": "有効", "soon": "1か月以内", "past": "期限切れ", "none": "なし", "share": "{n, plural, other {全#名の内訳}}" },
+  "cert": {
+    "add": "資格を追加", "edit": "資格を編集", "renew": "更新", "renew_title": "資格の更新", "history": "過去の更新", "no_copies": "添付された写しはありません。", "person": "船員", "choose_person": "船員を選ぶ", "choose_type": "資格を選ぶ", "fill": "期間から入力", "months": "{n, plural, other {#か月}}", "years": "{n, plural, other {#年}}",
+    "from": "契約開始日", "to": "契約満了日", "attach": "写しを添付", "drop": "画像かPDFをドロップするか、クリックして選んでください。1件20MB、10件までです。", "sending": "添付中", "delete_ask": "この資格を削除しますか？", "delete_body": "{n, plural, =0 {「元に戻す」で復元できます。} other {写し#件も一緒に削除されます。「元に戻す」で復元できます。}}", "renewed": "新しい資格に更新しました", "saved": "資格を保存しました", "copy_delete": "写しを削除", "pdf_saved": "PDFをダウンロードフォルダーに保存しました。開いて確認してください"
+  },
+  "types": { "title": "資格名の管理", "name": "資格名", "kind": "種類", "needed": "必須の対象", "add": "資格名を追加", "used": "使用中のため削除できません", "delete_ask": "この資格名を削除しますか？" },
+  "alert": { "title": "期限が近い資格", "lead": "{soon, plural, other {1か月以内に失効#件}}", "lead_both": "{soon, plural, other {1か月以内に失効#件}}、{past, plural, other {期限切れ#件}}", "see": "資格の画面で見る" },
+  "person": {
+    "basic": "基本情報", "certs": "資格", "moves": "乗下船歴", "planned": "乗船予定", "copies": "証書の写し", "add": "船員を追加", "new": "新しい船員", "back": "一覧へ", "nobody": "該当する船員がいません。", "choose": "左から船員を選ぶか、新しく追加してください。", "urgent": "1か月以内に失効する資格、または期限切れの資格があります", "code_later": "船員コードは保存すると付きます。",
+    "code": "船員コード", "agency": "管理会社", "joined": "入社日", "name": "氏名", "name_en": "英字氏名", "rank": "職名", "nationality": "国籍", "born": "生年月日", "email": "メール", "phone": "電話番号", "mobile": "携帯電話", "emergency": "緊急連絡先", "address": "住所", "address_en": "英文住所", "note": "備考", "photo": "写真を変更", "photo_remove": "写真を削除",
+    "no_certs": "登録された資格はありません。", "no_moves": "乗下船の記録はありません。", "no_planned": "乗船の予定はありません。", "planned_how": "次に乗る船と日付を決めると、ここに表示されます。", "moves_how": "船に乗ると、乗船と下船の記録がここに残ります。", "used": "乗船中または乗船予定のため削除できません", "no_copies": "添付された証書の写しはありません。", "delete_ask": "{name}さんを削除しますか？", "delete_body": "{n, plural, =0 {「元に戻す」で復元できます。} other {資格#件とその写しも一緒に削除されます。「元に戻す」で復元できます。}}", "saved": "船員情報を保存しました"
+  },
+  "main": { "license": "海技免状", "radio": "無線通信士", "passport": "パスポート", "seaman_book": "船員手帳", "medical": "健康証明書", "contract": "契約期間" },
+  "move": { "on": "乗船", "off": "下船" },
+  "vessels": { "title": "船と定員", "name": "船名", "add": "船を追加", "new": "新しい船", "seats": "{n, plural, other {定員#名}}", "less": "{rank}を減らす", "more": "{rank}を増やす", "delete_ask": "{name}を削除しますか？", "delete_body": "過去の交代には船名が残ります。", "none": "登録された船はまだありません。船名を入力して保存してください。", "used": "乗船中または乗船予定の人がいるため削除できません", "saved": "船と定員を保存しました" },
+  "read": {
+    "title": "読み取って登録", "paste": "Excelの表、メール、チャットの文章をそのまま貼り付けてください", "drop": "ファイルを選ぶ", "kinds": "xlsx、csv、txt、文字データのあるpdfをドロップすることもできます。", "sent": "貼り付けた文章は、読み取りのためそのままAIモデルに送ります。表は見出しと最初の5行だけを送ります。", "go": "読み取る", "reading": "読み取り中", "meanwhile": "ほかの画面を使っていてもかまいません。読み取りが終わるとまた開きます。", "all": "すべて選択", "stop": "中止", "again": "入力し直す", "by_rules": "AIから回答がないため、日付の形式と資格名をもとに読み取りました。空欄を確認してください。", "nothing": "読み取れる船員や資格がありません。",
+    "how": "処理", "how_new": "新規船員", "how_add": "追加", "how_renew": "更新", "how_same": "登録済み", "how_twin": "番号違い", "how_choose": "該当者を選ぶ", "include": "{name}を含める", "check": "確認してください", "new_vessel": "新しい船として追加", "more": "右側の列を表示", "type_write": "別の名前を入力", "type_keep": "「{name}」を新しく追加", "new_type": "新しい資格名", "born": "生年月日",
+    "save": "船員{people}名、資格{certs}件を登録", "saved": "船員{people}名、資格{certs}件を登録しました", "left": "{n, plural, other {船を追加しなかったため、乗船#件は登録していません：{vessels}}}", "need": "赤い欄を直すと登録できます", "count": "{n, plural, other {#行を読み取りました。確認してから登録してください}}"
+  },
+  "doc": {
+    "menu": "書類", "plan": "交代計画書", "notice": "乗下船通知書", "vessel": "船", "from": "開始", "to": "終了", "lang": "書類の言語", "company": "会社名", "place": "場所", "group": "交代", "text": "案内文", "write": "AIで書く", "writing": "作成中", "written_by_rules": "AIから回答がないため、定型文を入れました。", "reset": "案内文を入れ替えますか？", "reset_body": "交代や言語を変えると、今の文は定型文に置き換わります。", "reset_yes": "入れ替える", "preview": "プレビュー", "save": "保存", "empty": "この期間に交代はありません。", "no_group": "交代の予定がありません。先に後任を決めてください。", "saved": "ダウンロードフォルダーに保存しました。ブラウザーで開いて印刷してください"
+  },
+  "paper": {
+    "plan": "船員交代計画書", "notice": "乗下船通知書", "plan_file": "交代計画書", "notice_file": "乗下船通知書", "board_file": "交代一覧", "certs_file": "資格一覧", "people_file": "船員一覧", "vessel": "船名", "span": "期間", "date": "交代日", "place": "場所", "made": "作成日", "company": "会社", "off": "下船者", "on": "乗船者", "rank": "職名", "name": "氏名", "agency": "管理会社", "on_date": "乗船日", "due": "下船予定日", "next": "後任", "check": "資格の確認", "papers": "確認が必要な資格", "papers_none": "確認が必要な資格はありません。", "sign_company": "会社担当者", "sign_master": "船長", "bars": "交代予定表", "nobody": "未定", "no_papers": "なし",
+    "text": "{vessel}の船員交代を{date}に実施いたします。\n下船者は、引き継ぎと荷物の整理を交代前日までに済ませてください。\n乗船者は、パスポート、船員手帳および資格証書の原本をご持参ください。", "text_place": "交代場所は{place}です。", "text_papers": "次の資格は乗船前に確認が必要です: {papers}。"
+  },
+  "conflict": { "title": "別の場所で変更されました", "gone": "削除されました", "gone_body": "入力した内容はコピーできます。", "now": "現在の値", "reopen": "現在の値で開き直す", "mine": "自分の変更だけ保存" },
+  "leave": { "title": "変更を破棄しますか？", "body": "保存していない内容は失われます。", "confirm": "破棄" },
+  "sample": {
+    "load": "サンプルで試す", "clear": "サンプルを消す", "clear_body": "架空の船と船員だけを消します。自分で登録したものは残ります。", "on": "架空の船と船員を表示しています。実在の船や人物ではありません。", "loaded": "サンプルを入れました", "cleared": "サンプルを消しました",
+    "vessel1": "サンプル1号", "vessel2": "サンプル2号", "agencies": "ハンギョル|マルマリン|ヌサンクルー", "copy": "サンプル証書",
+    "people": "韓道賢|徐在允|文泰梧|裴時雨|盧建厚|柳漢潔|林周元|権睿俊|ライアン・サバド|バユ・サントリオ|ジョエル・マグタンゴイ|デンディ・クスマ|ラモン・デルビソ|マーク・アバナド|ユスフ・ハキム|パオロ・レイエスト|申宇鎮|高泰慶|南基勲|車恩成|河俊瑞|閔京浩|梁世勲|表智浩|具娜彬|ヘンドラ・ウィジョヨ|ジェリック・バウティスト|アント・プラボウォ|ロメル・カスティヨノ|エコ・サントサ|ディンパ・ラハルジョ|ニロ・ガルシアノ|ベニ・スラタ|姜理安|呉世燦|卞智厚|朱夏藍|リコ・マンダラン|アグス・ウィナタ|ジェイ・ドゥマゲ|トノ・イラワン|ノエル・ビリャレアル",
+    "past": "陳瑞浩|卓敏在|陸智勲|都英宰|鮮于彬|イワン・クルニア|カルロ・ディゾン|ウィスヌ・アリ|ペドロ・サロンガ|方賢碩|吉泰成|テオ・ナンダン|モハ・リズキ|厳時賢|ダンテ・ロブレス|スギ・ハルタ|馬民赫|秋成宰|ガスパル・リント|玉正宇"
+  },
+  "notice": { "daily": "期限切れ、または1か月以内に期限が切れる資格{certs}件、今日の交代{people}名" },
+  "card": {
+    "put_aboard": "乗船中の船員を追加", "take_back": "交代を元に戻す", "remove_photo": "写真を削除", "remove_copy": "写しを削除", "of": "資格", "check": "確認事項",
+    "carry": "交代を実施", "turn_on": "乗船処理", "turn_off": "下船処理", "vessel": "船", "date": "日付", "off": "下船する人", "on": "乗船する人", "nobody": "なし",
+    "remove_person": "船員を削除", "remove_cert": "資格を削除", "remove_vessel": "船を削除", "remove_type": "資格名を削除", "remove_plan": "予定を取り消す", "clear_sample": "サンプルを消す", "which": "削除するもの", "with": "一緒に削除されるもの", "with_text": "資格{certs}件、写し{copies}件", "count": "船員{people}名、船{vessels}隻", "more": "ほか{n}件"
+  },
+  "bad": {
+    "required": "必須項目です。", "name": "氏名か英字氏名を入力してください。", "date": "日付を確認してください。", "future": "今日より後の日付にはできません。", "before_on": "乗船日より前にはできません。", "before_issued": "発行日より前にはできません。", "same_name": "同じ名前がすでにあります。", "too_long": "長すぎます。{max}文字まで入力できます。",
+    "overlap_person": "{name}さんは{from}から{to}まで{vessel}に乗船します。", "overlap_seat": "このポジションには{from}から{to}まで{name}さんが乗船します。", "open_end": "未定の日", "seat_used": "乗船中の人や予定があるポジションは減らせません。", "type_used": "使用中の資格名は削除できません。", "person_used": "乗船中または乗船予定の船員は削除できません。先に下船処理をするか、予定を取り消してください。", "vessel_used": "乗船中または乗船予定の人がいる船は削除できません。先に下船処理をするか、予定を取り消してください。", "seat": "この船にはないポジションです。", "copies": "写しは資格1件につき10件まで添付できます。", "undo_changed": "その後さらに変更されたため、元に戻しませんでした。"
+  },
+  "error": {
+    "nothing": "先に文章を貼り付けるか、ファイルを選んでください。", "too_long": "文章が長すぎます。20,000文字まで読み取れます。", "too_many": "表が長すぎます。500行まで読み取れます。", "no_text": "文字が見つかりませんでした。アプリのチャットに写真をアップロードして「船員の資格として登録して」と頼んでみてください。", "file_kind": "このファイルは読み取れません。xlsx、csv、txt、pdfを選んでください。", "copy_kind": "添付できるのは画像かPDFだけです。", "photo_kind": "写真に使えるのはpng、jpg、gif、webpの画像だけです。", "too_big": "ファイルが大きすぎます。写しは20MB、写真は5MBまでです。", "file_gone": "ファイルが見つかりません。", "gone": "すでに削除されています。", "undo_late": "元に戻せる時間を過ぎました。",
+    "storage": "このコンピューターに保存できませんでした。もう一度お試しください。", "failed": "うまくいきませんでした。もう一度お試しください。", "retry": "もう一度試す"
+  },
+  "country": {
+    "KR": "韓国", "PH": "フィリピン", "ID": "インドネシア", "MM": "ミャンマー", "VN": "ベトナム", "IN": "インド", "CN": "中国", "JP": "日本", "TW": "台湾", "BD": "バングラデシュ", "LK": "スリランカ", "PK": "パキスタン", "TH": "タイ", "MY": "マレーシア", "SG": "シンガポール", "KH": "カンボジア", "RU": "ロシア", "UA": "ウクライナ", "TR": "トルコ", "GR": "ギリシャ", "HR": "クロアチア", "RO": "ルーマニア", "BG": "ブルガリア", "PL": "ポーランド", "GE": "ジョージア", "ME": "モンテネグロ", "GB": "イギリス", "US": "アメリカ", "ES": "スペイン", "PT": "ポルトガル", "IT": "イタリア", "FR": "フランス", "NO": "ノルウェー", "NL": "オランダ", "DE": "ドイツ", "BR": "ブラジル", "PE": "ペルー", "MX": "メキシコ", "EG": "エジプト"
+  }
+}

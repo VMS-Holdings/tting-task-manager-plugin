@@ -104,7 +104,10 @@
     "replan": "기한 다시 짜기",
     "late": "{n, plural, other {기한이 지난 목표 #개는 빠져 있어요}}",
     "saved": "지금까지 모은 돈",
-    "bar": "달마다 필요한 돈 {needed}, 한 달에 모을 돈 {capacity}"
+    "bar": "달마다 필요한 돈 {needed}, 한 달에 모을 돈 {capacity}",
+    "budget": "가계부에 적힌 {month} 수입은 {income}, 지출은 {expense}이에요. 한 달에 {amount}을 모을 수 있어요.",
+    "budget_use": "이 금액으로 정하기",
+    "budget_read": "{date}에 읽은 값이에요"
   },
   "list": {
     "look": "먼저 볼 것",
@@ -340,6 +343,13 @@
     "move_line": "{from} → {to} {amount}",
     "goals": "예시 목표 수",
     "records": "지울 기록 수"
+  },
+  "widget": {
+    "month": "이번 달 더 넣을 돈",
+    "progress": "목표 달성률",
+    "none": "아직 목표가 없어요",
+    "late": "{n, plural, other {기한이 지난 목표 #개}}",
+    "late_out": "{n, plural, other {기한이 지난 목표 #개는 뺐어요}}"
   },
   "error": {
     "nothing": "먼저 글을 적어 주세요.",

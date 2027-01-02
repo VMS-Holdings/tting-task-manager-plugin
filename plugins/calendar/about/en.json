@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Paste any text and the dates land in your calendar" },
   "screens": {
     "home": {
       "title": "Scattered dates in one month",
@@ -35,7 +36,7 @@
       },
       "others": {
         "title": "Dates from other sources",
-        "body": "Tasks, subscription payments, Work notes, Timetable. Read only"
+        "body": "Tasks, subscription payments, Work notes, Timetable, applications, money owed, posts. Read only"
       }
     },
     "work": {

@@ -1,0 +1,84 @@
+{
+  "short": {
+    "title": "Calculate demurrage straight from your statement of facts"
+  },
+  "screens": {
+    "time": {
+      "title": "See the row where demurrage began",
+      "body": "Even with two ports combined there is one time sheet. Change a counting % and the times and amount update at once."
+    },
+    "check": {
+      "title": "Check what was read, then add it",
+      "body": "View it next to the original. Rows that are not in the original or have an unclear date are left unchecked."
+    },
+    "paper": {
+      "title": "A statement to send to the other side",
+      "body": "Terms, times, time sheet and amounts, saved as a PDF. Made without AI."
+    }
+  },
+  "good": {
+    "running": {
+      "title": "While the ship is still in port",
+      "body": "See when demurrage will start if there are no further stoppages after those recorded."
+    },
+    "cuts": {
+      "title": "When you only want to check deductions",
+      "body": "Time taken off for rain, breakdowns and days off, shown as ‘total − deducted = used’."
+    },
+    "estimate": {
+      "title": "For a rough figure before fixing",
+      "body": "Enter actual rates and holidays to get days saved or over, and the amount."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Paste text into ‘Add statement of facts’",
+      "body": "Pasted text and files are sent to the AI model. Photos and PDFs are read by Claude installed and signed in on this computer."
+    },
+    "check": {
+      "title": "Press ‘Read’ and check the rows",
+      "body": "If the AI does not answer, text is read by fixed rules. You can also type times in yourself."
+    },
+    "sum": {
+      "title": "Check the time sheet and amount",
+      "body": "With rate, laytime term and demurrage rate filled in, time and money are calculated without AI."
+    }
+  },
+  "flow": {
+    "from": {
+      "log": {
+        "title": "Statement of facts",
+        "body": "Pasted text, text, PDF or photo files, or typed in"
+      },
+      "terms": {
+        "title": "Contract terms",
+        "body": "Loading/discharging rate, laytime term, demurrage rate"
+      },
+      "holidays": {
+        "title": "Holidays",
+        "body": "When fetched, only the country code and year go to the holiday service (date.nager.at)"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Split out times and stoppage reasons"
+      },
+      "count": {
+        "title": "Calculate laytime and amounts"
+      },
+      "suggest": {
+        "title": "Suggest terms and counting % from the clause"
+      }
+    },
+    "to": {
+      "paper": {
+        "title": "Laytime statement PDF",
+        "body": "Calculation data stays on this computer. Text and files for the AI to read go to the AI model"
+      },
+      "share": {
+        "title": "Settlement amount",
+        "body": "If another plugin asks, it gets the vessel, party and amount"
+      }
+    }
+  }
+}

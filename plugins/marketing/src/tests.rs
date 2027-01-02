@@ -131,6 +131,15 @@ fn removes_the_tour_but_not_what_was_changed() {
     call(&app, "aim.set", json!({ "aim": "내 방향" }));
     call(&app, "sample.clear", json!({}));
     assert_eq!(state(&app)["aim"], "내 방향");
+    let app = tour();
+    call(&app, "formats.set", json!({ "add": "내 형식" }));
+    call(&app, "account.set", json!({ "followers": 90 }));
+    call(&app, "sample.clear", json!({}));
+    let s = state(&app);
+    assert_eq!((&s["aim"], s["formats"].as_array().unwrap().len(), &s["account"]["followers"]), (&json!(""), 4, &json!(90)));
+    let app = tour();
+    call(&app, "sample.clear", json!({}));
+    assert_eq!((state(&app)["formats"].clone(), state(&app)["account"]["followers"].clone()), (json!([]), Value::Null));
 }
 
 #[test]
@@ -295,8 +304,13 @@ fn gives_a_posted_reel_what_its_idea_says() {
 #[test]
 fn keeps_at_most_five_formats() {
     let app = new();
-    assert_eq!(call(&app, "formats.set", json!({ "formats": [" 자막만 ", "자막만", "", "AI", "ai"] }))["formats"], json!(["자막만", "AI"]));
-    assert_eq!(fails(&app, "formats.set", json!({ "formats": ["1", "2", "3", "4", "5", "6"] })), "error.formats");
+    edit(&app, tools::EDIT_DIRECTION, json!({ "action": "set_formats", "formats": [" 자막만 ", "자막만", "", "AI", "ai"] })).unwrap();
+    assert_eq!(call(&app, "formats.set", json!({ "add": "상황극" }))["formats"], json!(["자막만", "AI", "상황극"]));
+    assert_eq!(call(&app, "formats.set", json!({ "remove": "AI" }))["formats"], json!(["자막만", "상황극"]));
+    for name in ["3", "4", "5"] {
+        call(&app, "formats.set", json!({ "add": name }));
+    }
+    assert_eq!(fails(&app, "formats.set", json!({ "add": "6" })), "error.formats");
 }
 
 // ---------- the model ----------
@@ -532,6 +546,25 @@ fn makes_the_token_last_longer() {
 }
 
 #[test]
+fn stays_disconnected_when_a_reading_was_going_on() {
+    for step in ["/media?", "/refresh_access_token?"] {
+        let ends: Arc<Mutex<Option<Arc<App>>>> = Arc::default();
+        let now = ends.clone();
+        let (app, _, kept) = connected(move |url| {
+            if url.contains(step) && let Some(app) = lock(&now).take() {
+                insta::disconnect(&app).unwrap();
+            }
+            if url.contains("/refresh_access_token?") { (200, json!({ "access_token": "made-up-token-renewed", "expires_in": 5_184_000 })) } else { instagram(url) }
+        });
+        call(&app, "clock.set", json!({ "now": NOW + 26 * HOUR }));
+        *lock(&ends) = Some(app.clone());
+        assert_eq!(fails(&app, "insta.sync", json!({})), "error.not_connected", "{step}");
+        let s = state(&app);
+        assert_eq!((&s["insta"], &s["reels"], lock(&kept).clone()), (&Value::Null, &json!([]), None), "{step}");
+    }
+}
+
+#[test]
 fn refuses_what_is_no_token() {
     let (app, asked) = with(|_| said(190));
     safe(&app);
@@ -547,8 +580,8 @@ fn refuses_what_is_no_token() {
 
 // ---------- tools ----------
 
-fn edit(app: &App, args: Value) -> Result<Value, String> {
-    tools::call(app, tools::EDIT, &args, None, false).map(|v| v["result"].clone()).map_err(|e| e.1)
+fn edit(app: &App, tool: &str, args: Value) -> Result<Value, String> {
+    tools::call(app, tool, &args, None, false).map(|v| v["result"].clone()).map_err(|e| e.1)
 }
 
 fn read(app: &App, name: &str, args: Value) -> Value {
@@ -558,24 +591,24 @@ fn read(app: &App, name: &str, args: Value) -> Value {
 #[test]
 fn lets_an_assistant_keep_the_loop() {
     let app = new();
-    edit(&app, json!({ "action": "set_aim", "aim": "10분 저녁" })).unwrap();
-    edit(&app, json!({ "action": "set_formats", "formats": ["자막만", "AI 영상"] })).unwrap();
-    edit(&app, json!({ "action": "set_account", "professional": true })).unwrap();
-    assert_eq!(edit(&app, json!({ "action": "set_account", "followers": 250 })).unwrap()["trial"], true);
-    let r = edit(&app, json!({ "action": "add_reference", "reference": { "creator": "밤열시", "views": 1_200_000, "usual": 40_000, "hook": "두부 한 모뿐이라면" } })).unwrap();
+    edit(&app, tools::EDIT_DIRECTION, json!({ "action": "set_aim", "aim": "10분 저녁" })).unwrap();
+    edit(&app, tools::EDIT_DIRECTION, json!({ "action": "set_formats", "formats": ["자막만", "AI 영상"] })).unwrap();
+    edit(&app, tools::EDIT_DIRECTION, json!({ "action": "set_account", "professional": true })).unwrap();
+    assert_eq!(edit(&app, tools::EDIT_DIRECTION, json!({ "action": "set_account", "followers": 250 })).unwrap()["trial"], true);
+    let r = edit(&app, tools::EDIT_REFERENCE, json!({ "action": "add", "reference": { "creator": "밤열시", "views": 1_200_000, "usual": 40_000, "hook": "두부 한 모뿐이라면" } })).unwrap();
     assert_eq!((r["times"].as_f64(), r["hit"].as_bool()), (Some(30.0), Some(true)));
-    edit(&app, json!({ "action": "update_reference", "id": r["id"], "reference": { "place": "부엌" } })).unwrap();
-    edit(&app, json!({ "action": "add_ideas", "ideas": [{ "title": "찬밥 저녁" }, { "title": "가위 저녁" }], "reference_id": r["id"] })).unwrap();
+    edit(&app, tools::EDIT_REFERENCE, json!({ "action": "update", "id": r["id"], "reference": { "place": "부엌" } })).unwrap();
+    edit(&app, tools::EDIT_IDEA, json!({ "action": "add", "ideas": [{ "title": "찬밥 저녁" }, { "title": "가위 저녁" }], "reference_id": r["id"] })).unwrap();
     let ideas = read(&app, "marketing_ideas", json!({ "state": "to_film" }));
     assert_eq!(ideas["rows"].as_array().unwrap().iter().map(|i| i["credit"].as_str().unwrap()).collect::<Vec<_>>(), ["밤열시", "밤열시"]);
     let id = ideas["rows"][0]["id"].clone();
-    edit(&app, json!({ "action": "update_idea", "id": id, "idea": { "hook": "칼은 안 꺼냅니다" } })).unwrap();
-    let reel = edit(&app, json!({ "action": "add_reel", "reel": { "posted_at": ago(3 * DAY), "views": 9_000, "shares": 20, "saves": 60, "title": "가위 저녁" }, "idea_id": id })).unwrap();
+    edit(&app, tools::EDIT_IDEA, json!({ "action": "update", "id": id, "idea": { "hook": "칼은 안 꺼냅니다" } })).unwrap();
+    let reel = edit(&app, tools::EDIT_REEL, json!({ "action": "add", "reel": { "posted_at": ago(3 * DAY), "views": 9_000, "shares": 20, "saves": 60, "title": "가위 저녁" }, "idea_id": id })).unwrap();
     assert_eq!((reel["score"].as_i64(), reel["rate"].as_f64(), reel["hook"].as_str()), (Some(80), Some(8.9), Some("칼은 안 꺼냅니다")));
-    let v = edit(&app, json!({ "action": "add_version", "reel_id": reel["id"], "part": "hook", "text": "칼 없는 저녁" })).unwrap();
-    let other = edit(&app, json!({ "action": "add_reel", "reel": { "posted_at": ago(2 * DAY), "title": "새 판" } })).unwrap();
-    assert_eq!(edit(&app, json!({ "action": "link_reel", "idea_id": v["id"], "reel_id": other["id"], "trial": true })).unwrap()["reel_id"], other["id"]);
-    edit(&app, json!({ "action": "link_reel", "idea_id": v["id"], "reel_id": null })).unwrap();
+    let v = edit(&app, tools::EDIT_IDEA, json!({ "action": "add_version", "reel_id": reel["id"], "part": "hook", "text": "칼 없는 저녁" })).unwrap();
+    let other = edit(&app, tools::EDIT_REEL, json!({ "action": "add", "reel": { "posted_at": ago(2 * DAY), "title": "새 판" } })).unwrap();
+    assert_eq!(edit(&app, tools::EDIT_IDEA, json!({ "action": "link", "id": v["id"], "reel_id": other["id"], "trial": true })).unwrap()["reel_id"], other["id"]);
+    edit(&app, tools::EDIT_IDEA, json!({ "action": "link", "id": v["id"], "reel_id": null })).unwrap();
     let o = read(&app, "marketing_overview", json!({}));
     assert_eq!((o["aim"].as_str(), o["trials"][0]["verdict"].as_str(), o["instagram"]["connected"].as_bool()), (Some("10분 저녁"), Some("todo"), Some(false)));
     assert_eq!(read(&app, "marketing_reels", json!({ "text": "새 판" }))["rows"].as_array().unwrap().len(), 1);
@@ -585,76 +618,179 @@ fn lets_an_assistant_keep_the_loop() {
 #[test]
 fn tells_an_assistant_what_is_wrong() {
     let app = new();
-    let wrong = |args: Value| edit(&app, args).unwrap_err();
-    assert!(wrong(json!({ "action": "post" })).starts_with("`action` must be one of"));
-    assert_eq!(wrong(json!({ "action": "set_aim", "aim": " " })), "`set_aim` needs `aim`");
-    assert!(wrong(json!({ "action": "set_aim", "aim": "x", "ids": [1] })).contains("does not take `ids`"));
-    assert!(wrong(json!({ "action": "add_reel", "reel": { "plays": 3 } })).contains("does not take `plays`"));
-    assert!(wrong(json!({ "action": "add_reel", "reel": { "title": "제목" } })).contains("Ask the user"));
-    assert_eq!(wrong(json!({ "action": "update_idea", "id": 9, "idea": { "title": "x" } })), "No such idea. Take ids from the list tools. Nothing was changed.");
-    assert!(wrong(json!({ "action": "add_ideas", "ideas": [{ "title": "하나" }, { "title": " " }] })).starts_with("Idea 2: "));
+    let wrong = |tool: &str, args: Value| edit(&app, tool, args).unwrap_err();
+    use tools::{EDIT_DIRECTION as DIRECTION, EDIT_IDEA as IDEA, EDIT_REEL as REEL, EDIT_REFERENCE as REFERENCE, INSTAGRAM};
+    assert!(wrong(REEL, json!({ "action": "post" })).starts_with("`action` must be one of: add, update, delete"));
+    assert_eq!(wrong("marketing_edit", json!({ "action": "set_aim", "aim": "x" })), "unknown tool: marketing_edit");
+    assert_eq!(wrong(DIRECTION, json!({ "action": "set_aim", "aim": " " })), "`set_aim` needs `aim`");
+    assert!(wrong(DIRECTION, json!({ "action": "set_aim", "aim": "x", "ids": [1] })).contains("does not take `ids`"));
+    assert!(wrong(DIRECTION, json!({ "action": "set_aim", "aim": 10 })).contains("`aim` must be text, not 10"));
+    assert!(wrong(DIRECTION, json!({ "action": "set_account", "professional": "yes" })).contains("true or false"));
+    assert!(wrong(REEL, json!({ "action": "add", "reel": { "plays": 3 } })).contains("`reel` does not take `plays`"));
+    assert!(wrong(REEL, json!({ "action": "add", "reel": { "title": "제목" } })).contains("Ask the user"));
+    assert!(wrong(REEL, json!({ "action": "add", "reel": { "title": "제목", "views": "" } })).contains("`views` must be a whole number"));
+    assert!(wrong(REFERENCE, json!({ "action": "add", "reference": "@someone" })).contains("must be an object"));
+    assert!(wrong(IDEA, json!({ "action": "add_version", "reel_id": 1, "part": "music", "text": "x" })).contains("must be one of hook, place, flow, format"));
+    assert_eq!(wrong(IDEA, json!({ "action": "update", "id": 9, "idea": { "title": "x" } })), "No such idea. Take ids from the list tools. Nothing was changed.");
+    assert!(wrong(IDEA, json!({ "action": "add", "ideas": [{ "title": "하나" }, { "title": " " }] })).starts_with("Idea 2: "));
     assert_eq!(state(&app)["ideas"], json!([]), "all of them or none");
-    assert_eq!(wrong(json!({ "action": "sync" })), "Instagram is not connected.");
+    assert_eq!(wrong(INSTAGRAM, json!({ "action": "sync" })), "Instagram is not connected.");
+    assert_eq!(wrong(INSTAGRAM, json!({ "action": "disconnect" })), "Instagram is not connected.");
+    for (tool, args) in [("marketing_reels", json!({ "month": 3 })), ("marketing_references", json!({ "hits_only": "yes" })), ("marketing_ideas", json!({ "state": "done" })), ("marketing_overview", json!({ "text": "x" }))] {
+        assert!(tools::call(&app, tool, &args, None, false).is_err(), "{tool}");
+    }
+    tools::call(&app, "marketing_reels", &json!({ "won_only": null, "text": null }), None, false).unwrap();
+}
+
+/// Some assistants send null for every argument they do not mean.
+#[test]
+fn leaves_what_is_null() {
+    let app = new();
+    edit(&app, tools::EDIT_DIRECTION, json!({ "action": "set_account", "professional": true, "followers": 250, "aim": null })).unwrap();
+    edit(&app, tools::EDIT_DIRECTION, json!({ "action": "set_account", "professional": false, "followers": null })).unwrap();
+    assert_eq!(state(&app)["account"]["followers"], 250);
+    edit(&app, tools::EDIT_DIRECTION, json!({ "action": "set_account", "unknown": ["followers"] })).unwrap();
+    assert_eq!([&state(&app)["account"]["followers"], &state(&app)["account"]["professional"]], [&Value::Null, &json!(false)]);
+    let r = edit(&app, tools::EDIT_REFERENCE, json!({ "action": "add", "id": null, "reference": { "creator": "밤열시", "views": 900, "usual": 100, "note": "메모" } })).unwrap();
+    let r = edit(&app, tools::EDIT_REFERENCE, json!({ "action": "update", "id": r["id"], "ids": null, "reference": { "creator": null, "views": null, "note": null, "hook": "훅", "unknown": ["usual"] } })).unwrap();
+    assert_eq!([&r["creator"], &r["views"], &r["note"], &r["hook"], &r["usual"]], [&json!("밤열시"), &json!(900), &json!("메모"), &json!("훅"), &Value::Null]);
+    let reel = edit(&app, tools::EDIT_REEL, json!({ "action": "add", "reel": { "title": "릴스", "posted_at": ago(3 * DAY), "views": 900, "saves": 9, "why": "까닭", "trial": true } })).unwrap();
+    let reel = edit(&app, tools::EDIT_REEL, json!({ "action": "update", "id": reel["id"], "idea_id": null, "reel": { "title": "새 제목", "posted_at": null, "views": null, "why": null, "trial": null, "unknown": ["saves"] } })).unwrap();
+    assert_eq!([&reel["title"], &reel["views"], &reel["saves"], &reel["why"], &reel["trial"]], [&json!("새 제목"), &json!(900), &Value::Null, &json!("까닭"), &json!(true)]);
+    let idea = edit(&app, tools::EDIT_IDEA, json!({ "action": "add", "ideas": [{ "title": "하나", "hook": null }], "reel_id": null, "reference_id": null })).unwrap()["ids"][0].clone();
+    edit(&app, tools::EDIT_IDEA, json!({ "action": "link", "id": idea, "reel_id": reel["id"], "trial": null })).unwrap();
+    assert!(edit(&app, tools::EDIT_IDEA, json!({ "action": "link", "id": idea })).unwrap_err().contains("needs `reel_id`"));
+    assert_eq!(edit(&app, tools::EDIT_IDEA, json!({ "action": "link", "id": idea, "reel_id": null })).unwrap()["reel_id"], Value::Null, "here null takes the link back");
+    assert_eq!(edit(&app, tools::EDIT_REFERENCE, json!({ "action": "update", "id": r["id"], "reference": { "views": null } })).unwrap_err(), "`update` needs `reference`");
+}
+
+#[test]
+fn keeps_the_link_when_the_reel_is_no_number() {
+    let app = new();
+    let id = edit(&app, tools::EDIT_IDEA, json!({ "action": "add", "ideas": [{ "title": "하나" }] })).unwrap()["ids"][0].clone();
+    let reel = edit(&app, tools::EDIT_REEL, json!({ "action": "add", "reel": { "title": "릴스", "posted_at": ago(3 * DAY) } })).unwrap()["id"].clone();
+    let link = |to: Value| edit(&app, tools::EDIT_IDEA, json!({ "action": "link", "id": id, "reel_id": to }));
+    link(reel.clone()).unwrap();
+    for no in [json!("그 릴스"), json!(true), json!([reel]), json!(1.5)] {
+        assert!(link(no.clone()).unwrap_err().contains("`reel_id` must be a whole number or null"), "{no}");
+        assert_eq!(state(&app)["ideas"][0]["reel_id"], reel, "{no}");
+    }
+    assert_eq!(link(json!(reel.to_string())).unwrap()["reel_id"], reel);
+}
+
+#[test]
+fn clears_the_tour_after_its_reel_was_changed() {
+    let app = tour();
+    let tofu = state(&app)["winners"][0].clone();
+    call(&app, "reel.save", json!({ "id": tofu, "item": { "title": "내 두부" } }));
+    let card = approve(&app, tools::SAMPLES, &json!({ "action": "clear" }));
+    assert_eq!(card["rows"].as_array().unwrap().len(), 1, "no version of the user goes with it: {card}");
+    assert_eq!(state(&app)["reels"].as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn counts_all_when_a_list_is_cut() {
+    let app = new();
+    let ideas: Vec<Value> = (0..10).map(|n| json!({ "title": format!("아이디어 {n}") })).collect();
+    for _ in 0..11 {
+        edit(&app, tools::EDIT_IDEA, json!({ "action": "add", "ideas": ideas })).unwrap();
+    }
+    let v = tools::call(&app, "marketing_ideas", &json!({}), None, false).unwrap();
+    assert!(v["summary"].as_str().unwrap().starts_with("110 found. The first 100"), "{}", v["summary"]);
+    assert_eq!((v["result"]["rows"].as_array().unwrap().len(), &v["result"]["total"], &v["result"]["more"]), (100, &json!(110), &json!(10)));
+}
+
+fn approve(app: &App, tool: &str, args: &Value) -> Value {
+    let card = tools::card(app, tool, args, "ko").unwrap();
+    tools::call(app, tool, args, Some(&card["stamp"]), false).unwrap();
+    card
 }
 
 #[test]
 fn removes_only_what_the_card_showed() {
     let app = tour();
     let ids: Vec<Value> = state(&app)["refs"].as_array().unwrap().iter().take(2).map(|r| r["id"].clone()).collect();
-    let args = json!({ "action": "delete_references", "ids": ids });
-    assert!(edit(&app, args.clone()).unwrap_err().contains("approval"));
-    let card = tools::card(&app, tools::EDIT, &args, "ko").unwrap();
+    let args = json!({ "action": "delete", "ids": ids });
+    assert!(edit(&app, tools::EDIT_REFERENCE, args.clone()).unwrap_err().contains("approval"));
+    let card = tools::card(&app, tools::EDIT_REFERENCE, &args, "ko").unwrap();
     assert_eq!((card["title"].as_str(), card["rows"].as_array().unwrap().len(), card["rows"][1]["value"].as_str()), (Some("모은 영상 지우기"), 3, Some("밤열시식탁")));
     call(&app, "ref.save", json!({ "id": ids[0], "item": { "creator": "다른 이름" } }));
-    assert!(tools::call(&app, tools::EDIT, &args, Some(&card["stamp"]), false).unwrap_err().1.contains("changed after"));
-    let card = tools::card(&app, tools::EDIT, &args, "ko").unwrap();
-    tools::call(&app, tools::EDIT, &args, Some(&card["stamp"]), false).unwrap();
+    assert!(tools::call(&app, tools::EDIT_REFERENCE, &args, Some(&card["stamp"]), false).unwrap_err().1.contains("changed after"));
+    approve(&app, tools::EDIT_REFERENCE, &args);
     assert_eq!(state(&app)["refs"].as_array().unwrap().len(), 2);
-    for (action, title) in [("delete_ideas", "아이디어 지우기"), ("delete_reels", "내 릴스를 목록에서 지우기"), ("clear_sample", "예시 지우기")] {
-        let list = state(&app)[if action == "delete_ideas" { "ideas" } else { "reels" }][0]["id"].clone();
-        let args = if action == "clear_sample" { json!({ "action": action }) } else { json!({ "action": action, "ids": [list] }) };
-        let card = tools::card(&app, tools::EDIT, &args, "ko").unwrap();
-        assert_eq!(card["title"], title);
-        tools::call(&app, tools::EDIT, &args, Some(&card["stamp"]), false).unwrap();
+    for (tool, list, title) in [(tools::EDIT_IDEA, "ideas", "아이디어 지우기"), (tools::EDIT_REEL, "reels", "내 릴스를 목록에서 지우기")] {
+        assert_eq!(approve(&app, tool, &json!({ "action": "delete", "ids": [state(&app)[list][0]["id"]] }))["title"], title);
     }
-    assert_eq!(state(&app)["sample"], 0);
+    // What was made from a reel goes with it, so the card counts it.
+    let tofu = state(&app)["winners"][0].clone();
+    let before = state(&app)["ideas"].as_array().unwrap().iter().filter(|i| i["from_id"] == tofu).count();
+    let args = json!({ "action": "delete", "ids": [tofu] });
+    let card = tools::card(&app, tools::EDIT_REEL, &args, "ko").unwrap();
+    assert_eq!(card["rows"][2], json!({ "label": "함께 지울 아이디어와 버전", "value": before.to_string() }));
+    let mine = version(&app, tofu.as_i64().unwrap(), "내가 더한 것", None);
+    edit(&app, tools::EDIT_IDEA, json!({ "action": "add", "ideas": [{ "title": "다시 찍을 것" }], "reel_id": tofu })).unwrap();
+    assert!(tools::call(&app, tools::EDIT_REEL, &args, Some(&card["stamp"]), false).unwrap_err().1.contains("changed after"));
+    let card = approve(&app, tools::SAMPLES, &json!({ "action": "clear" }));
+    assert_eq!((card["title"].as_str(), &card["rows"][1]["value"]), (Some("예시 지우기"), &json!("2")), "{mine}");
+    assert_eq!((&state(&app)["sample"], &state(&app)["ideas"]), (&json!(0), &json!([])));
+}
+
+#[test]
+fn ends_the_connection_only_on_a_card() {
+    let (app, asked, kept) = connected(instagram);
+    let args = json!({ "action": "disconnect" });
+    assert!(edit(&app, tools::INSTAGRAM, args.clone()).unwrap_err().contains("approval"));
+    assert!(lock(&kept).is_some());
+    let before = lock(&asked).len();
+    let card = approve(&app, tools::INSTAGRAM, &args);
+    assert_eq!((card["title"].as_str(), card["rows"][0]["value"].as_str()), (Some("인스타그램 연결을 끊을까요?"), Some("@my.table")));
+    assert_eq!((state(&app)["insta"].clone(), lock(&kept).clone(), lock(&asked).len()), (Value::Null, None, before));
 }
 
 #[test]
 fn offers_nothing_that_needs_the_app_outside_it() {
     let app = new();
-    let edit = tools::list(true).pop().unwrap();
-    let actions: Vec<&str> = edit["inputSchema"]["properties"]["action"]["enum"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
-    assert_eq!(actions, ["set_aim", "set_formats", "set_account", "add_reference", "update_reference", "add_ideas", "update_idea", "keep_ideas", "add_version", "add_reel", "update_reel", "link_reel", "load_sample"]);
-    assert!(edit["ask"].is_null());
-    assert!(tools::call(&app, tools::EDIT, &json!({ "action": "sync" }), None, true).unwrap_err().1.contains("inside the app"));
+    let all = tools::list(true);
+    let acts = |name: &str| all.iter().find(|t| t["name"] == name).map(|t| t["inputSchema"]["properties"]["action"]["enum"].clone());
+    assert_eq!(acts(tools::EDIT_DIRECTION), Some(json!(["set_aim", "set_formats", "set_account"])));
+    assert_eq!(acts(tools::EDIT_REFERENCE), Some(json!(["add", "update"])));
+    assert_eq!(acts(tools::EDIT_IDEA), Some(json!(["add", "add_version", "update", "keep", "link"])));
+    assert_eq!(acts(tools::EDIT_REEL), Some(json!(["add", "update"])));
+    assert_eq!(acts(tools::SAMPLES), Some(json!(["load"])));
+    assert_eq!(acts(tools::INSTAGRAM), None);
+    assert!(all.iter().all(|t| t["ask"].is_null() && t["covers"].is_null()));
+    for (tool, action) in [(tools::INSTAGRAM, "sync"), (tools::INSTAGRAM, "disconnect"), (tools::SAMPLES, "clear")] {
+        assert!(tools::call(&app, tool, &json!({ "action": action }), None, true).unwrap_err().1.contains("inside the app"));
+    }
     let server = crate::mcp::Server(app);
-    let r = server.handle(&json!({ "id": 1, "method": "tools/call", "params": { "name": tools::EDIT, "arguments": { "action": "set_aim", "aim": "밖에서" } } })).unwrap();
+    let r = server.handle(&json!({ "id": 1, "method": "tools/call", "params": { "name": tools::EDIT_DIRECTION, "arguments": { "action": "set_aim", "aim": "밖에서" } } })).unwrap();
     assert!(r["result"]["isError"].is_null(), "{r}");
     assert_eq!(state(&server.0)["aim"], "밖에서");
 }
 
-/// What the screen can do, an assistant can do too, or here is why not.
+/// What the screen can do, an assistant can do too, or the answer to `activate` says why not.
 #[test]
 fn covers_the_screen_with_tools() {
-    const COVERED: [&str; 14] = ["state", "aim.set", "formats.set", "account.set", "insta.sync", "ref.save", "ref.delete", "idea.save", "idea.keep", "idea.delete", "idea.link", "reel.save", "reel.delete", "sample.load"];
-    const LEFT_OUT: [(&str, &str); 9] = [
-        ("rev", "the screen's own look for changes"),
-        ("clock.set", "for pictures and checks"),
-        ("insta.connect", "a person pastes the token, no assistant sees it"),
-        ("insta.disconnect", "goes with the token"),
-        ("ref.read", "the assistant sorts a note itself"),
-        ("ideas.draft", "the assistant writes ideas itself with add_ideas"),
-        ("version.suggest", "the assistant writes versions itself with add_version"),
-        ("reel.why", "the assistant gives the reason itself with update_reel"),
-        ("sample.clear", "clear_sample"),
-    ];
+    let (all, left_out, asks) = (tools::list(false), tools::left_out(), tools::asking());
+    let covered: Vec<&str> = all.iter().flat_map(|t| t["covers"].as_array().unwrap()).map(|m| m.as_str().unwrap()).collect();
     for m in METHODS {
-        assert_ne!(COVERED.contains(&m), LEFT_OUT.iter().any(|x| x.0 == m), "{m}");
+        assert!(covered.contains(&m) != left_out[m].is_string(), "{m}");
         let known = App::test("en", NOW, Box::new(crate::net::Real)).call(m, &json!({}));
         assert!(m == "insta.connect" || known.map_or_else(|e| e.0 != crate::rpc::NOT_FOUND, |_| true), "{m} is not answered");
     }
-    assert_eq!(COVERED.len() + LEFT_OUT.len(), METHODS.len());
+    assert!(covered.iter().chain(&asks).all(|m| METHODS.contains(m)));
+    assert_eq!(asks, ["ref.delete", "idea.delete", "reel.delete", "insta.disconnect", "sample.clear", "insta.connect"]);
+    // Every table, and only tools there are.
+    let names: Vec<&Value> = all.iter().map(|t| &t["name"]).collect();
+    let data = tools::data();
+    let c = new().db().unwrap();
+    let tables = crate::db::all(&c, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'", [], |r| r.get::<_, String>(0)).unwrap();
+    assert_eq!(tables.len(), data.as_object().unwrap().len());
+    for t in tables {
+        for tool in ["reads", "changes"].iter().flat_map(|k| data[&t][k].as_array().unwrap()) {
+            assert!(names.contains(&tool), "{t} {tool}");
+        }
+    }
 }
 
 // ---------- languages ----------

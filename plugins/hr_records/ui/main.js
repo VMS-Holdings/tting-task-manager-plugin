@@ -13,7 +13,7 @@ const TABS = ['chart', 'people', 'moves', 'settings']
 const VIEWS = {
   chart: { shell: chartShell, draw: drawChartTab, load: () => loadOrg() },
   people: { shell: peopleShell, draw: drawPeople },
-  moves: { shell: movesShell, draw: drawMoves, load: () => loadMoves() },
+  moves: { shell: movesShell, draw: drawMoves, load: (how) => loadMoves(how) },
   settings: { shell: () => [h('div', { id: 'settings' })], draw: drawSettings },
   first: { shell: () => [h('div', { id: 'first' })], draw: drawFirst },
 }
@@ -79,7 +79,7 @@ painters.when = () => {
     h('label', { class: 'whenbox', for: 'date' }, h('span', {}, t('date.label')), dateBox),
     h('div', { class: 'chips', role: 'group', 'aria-label': t('date.planned') },
       jump(S.today, t('common.today'), { id: 'date-today' }),
-      (U.allDates ? S.dates : S.dates.slice(0, DATES)).map((d) => jump(d.date, t('date.jump', { date: dayText(d.date), n: d.n }), { 'data-jump': d.date })),
+      (U.allDates ? S.dates : S.dates.slice(0, DATES)).map((d) => jump(d.date, t('date.jump', { date: dayText(d.date), n: d.n }), { 'data-id': d.date })),
       more > 0 && h('button', { type: 'button', class: 'chip quiet', id: 'dates-more', 'aria-expanded': String(U.allDates), onclick: () => { U.allDates = !U.allDates; paint('when') } }, U.allDates ? t('common.less') : t('date.rest', { n: more }))),
     h('span', { class: 'gap' }),
     U.tab === 'chart' && [
@@ -130,7 +130,7 @@ async function clearSample() {
     await call('sample.clear')
     Object.assign(U, { panel: null, org: null, orgForm: null, date: null, folded: null })
     W.done = null
-    await load()
+    await load({ gone: false })
     setMemo(S.input?.text ?? '', S.input?.date)
     say(t('sample.cleared'))
   })
@@ -154,8 +154,8 @@ const leave = (go) => async () => { if (await mayLeave()) go() }
 // ---------- the panel at the side ----------
 const PANELS = {
   write: { title: () => t(W.hand ? 'hand.title' : 'write.title'), body: writeBody, foot: writeFoot, load: () => loadDraft(), wide: () => U.wide, first: () => W.hand ? '#hand-kind' : W.done ? '#done button.accent' : hasDraft() ? D?.rows.length === 0 ? '#draft-title' : '#register' : '#text' },
-  person: { title: () => t('field.person'), body: personBody, foot: personFoot, load: () => loadPerson(), first: () => '#panel-close' },
-  notice: { title: () => t('notice.title'), body: noticeBody, foot: noticeFoot, wide: () => true, first: () => '#notice-write' },
+  person: { title: () => t('field.person'), body: personBody, foot: personFoot, load: (how) => loadPerson(null, how), first: () => '#panel-close' },
+  notice: { title: () => t('notice.title'), body: noticeBody, foot: noticeFoot, load: (how) => followNotice(how), wide: () => true, first: () => '#notice-write' },
 }
 const DOCK = 1080
 /** Over the page: when there is no room beside it, or when it was asked to be wide. */
@@ -172,7 +172,7 @@ painters.panel = () => {
   root.setAttribute('role', 'dialog')
   root.setAttribute('aria-labelledby', 'panel-title')
   over ? root.setAttribute('aria-modal', 'true') : root.removeAttribute('aria-modal')
-  if (!byId('panel-body')) root.replaceChildren(h('header', { id: 'panel-head' }), h('div', { id: 'panel-body', 'data-scroll': 'panel' }), h('footer', { id: 'panel-foot' }))
+  if (!byId('panel-body')) root.replaceChildren(h('header', { id: 'panel-head' }), h('div', { id: 'panel-body' }), h('footer', { id: 'panel-foot' }))
   const back = p.prev || (p.kind === 'write' && W.hand && !W.hand.only)
   put('panel-head',
     back && icoBtn('back', t('common.back'), leave(goBack), { id: 'panel-back' }),
@@ -186,6 +186,8 @@ painters.panel = () => {
 }
 /** `over`: the panel that is open now is kept behind it. */
 function openPanel(p, { over = false, first } = {}) {
+  letGo()
+  if (!over && E?.inPanel) E = null
   U.panel = { ...p, back: U.panel?.back ?? spot(document.activeElement) ?? clicked, prev: over ? U.panel : null }
   paint('panel', 'top', 'view')
   whenDrawn(() => {
@@ -195,94 +197,189 @@ function openPanel(p, { over = false, first } = {}) {
   })
 }
 function goBack() {
+  letGo()
   if (U.panel.kind === 'write' && W.hand && !W.hand.only) W.hand = null
   else U.panel = U.panel.prev
   paint('panel', 'top', 'view')
   whenDrawn(() => byId('panel-close')?.focus({ preventScroll: true }))
   PANELS[U.panel.kind].load?.()
 }
-function closePanel() {
+/** What this panel shows is not there any more. */
+function dropPanel() {
+  const at = document.activeElement
+  if ('kept' in at) at.kept = at.value
+  if (E?.inPanel) E = null
+  U.panel.prev ? goBack() : closePanel({ keep: true })
+}
+/** `keep`: nobody was asked, so a move that is being changed in the tab stays. */
+function closePanel({ keep = false } = {}) {
+  letGo()
   const back = U.panel?.back
-  W.hand = E = null
+  W.hand = null
+  if (!keep) E = null
   U.panel = null
   paint('panel', 'top', 'view')
   whenDrawn(() => (back && document.querySelector(back) || byId('write')).focus({ preventScroll: true }))
 }
 
+// ---------- where the person is, for the app's back and forward ----------
+/** The panels from the first opened to the one that is seen. A form by hand is one of its own, also inside the panel to write in. */
+function panelsOpen() {
+  const all = []
+  let hand = W.hand
+  for (let p = U.panel; p; p = p.prev) {
+    if (p.kind !== 'write') all.unshift(p.place ?? `${p.kind}-${p.id}`)
+    else { all.unshift(...(hand ? [!hand.only && 'write', hand.place].filter(Boolean) : ['write'])); hand = null }
+  }
+  return all
+}
+/** `chart/org-5/person-12`, `moves/write/hand-exit-12`: the tab, the org beside the chart, the panels. */
+const placeOf = () => [U.tab, U.tab === 'chart' && U.org && `org-${U.org}`, ...panelsOpen()].filter(Boolean).join('/')
+const OPENS = {
+  write: () => openWrite(), person: (id) => openPerson(Number(id)), hand: (kind, ids) => KINDS.includes(kind) && openHand({ kind, people: ids ? ids.split('.').map(Number) : [] }),
+  // The id of a move is a text.
+  notice: (of = '') => openNotice(of.startsWith('b') ? { batch: Number(of.slice(1)) } : { ids: of.split('.') }),
+}
+/** So many places the app led to are still being opened. Only where that ends is told, not what is passed on the way. */
+let ahead = 0
+const mark = () => { if (S && !ahead) markPlace(placeOf()) }
+let known, way = new Promise((done) => { known = done })
+onPlace((at) => {
+  ahead++
+  way = way.then(() => lead(at)).catch(sayError).then(() => { ahead--; mark() })
+})
+async function lead(at) {
+  letGo()
+  const [to, ...panels] = at.split('/'), tab = TABS.includes(to) ? to : 'chart'
+  const id = Number(/^org-(\d+)$/.exec(panels[0])?.[1]) || null
+  if (id) panels.shift()
+  const shown = tab !== 'chart' ? U.org : org(id) ? id : null, open = panelsOpen()
+  const kept = [...open, null].findIndex((p, n) => !p || p !== panels[n])
+  if ((kept < open.length || shown !== U.org) && !await mayLeave()) return
+  for (let n = kept; n < open.length; n++) {
+    E = null
+    const { only } = W.hand ?? {}, hand = U.panel.kind === 'write' && W.hand
+    if (hand) W.hand = null
+    if (!hand || only) U.panel = U.panel.prev
+  }
+  if (shown !== U.org) Object.assign(U, { org: shown, orgForm: null })
+  if (tab !== U.tab) byId('page').scrollTop = 0
+  U.tab = tab
+  paint('panel', 'top', 'when', 'view')
+  VIEWS[viewName()].load?.()
+  if (U.panel) PANELS[U.panel.kind].load?.()
+  for (const [name, ...of] of panels.slice(kept).map((p) => p.split('-'))) {
+    const had = panelsOpen().length
+    await OPENS[name]?.(...of)
+    if (panelsOpen().length <= had) return
+  }
+}
+
 // ---------- the state ----------
-async function load() {
+/** Work the person began here. Until it is over nothing is read for changes from outside, so what they delete is not told as gone. */
+let ownWork = 0, failures = 0
+/** `gone`: what is no longer there is told. Not after the person took it away themselves. */
+async function load({ gone = true } = {}) {
+  const show = await fresh({ gone })
+  while (TYPED.composing) await TYPED.composing
+  show?.()
+}
+/** Reads the state and gives what puts it on the screen: also where it cannot be read. Nothing when a newer question is out. */
+async function fresh(how) {
   const mine = ++turn
-  let s
-  try { s = await call('state', U.date ? { date: U.date } : {}) } catch (e) { return S ? sayError(e) : failed(e) }
-  if (mine !== turn) return
+  let s, wrong
+  try { s = await call('state', U.date ? { date: U.date } : {}) } catch (e) { wrong = e }
+  return () => { if (mine === turn) wrong ? failed(wrong) : take(s, how) }
+}
+function take(s, { gone }) {
   const begin = !S
   S = s
+  toldFailure = false
   U.day = localDay()
-  if (U.org && !org(U.org)) U.org = null
+  const lost = followOrg()
   if (begin) {
     setMemo(S.input?.text ?? '', S.input?.date)
     if (S.reading) W.reading = 'away'
   }
   if (W.reading === 'away' && !S.reading) W.reading = null
+  const hand = W.hand, still = hand?.people.filter(person)
+  const fewer = !!hand && still.length < hand.people.length
+  if (hand) hand.people = still
   if (byId('failed')) byId('failed').remove()
   byId('app').hidden = false
   paintAll()
-  VIEWS[viewName()].load?.()
-  if (U.panel) PANELS[U.panel.kind].load?.()
+  if ((lost || fewer) && gone) sayError(new Error('error.gone'))
+  if (hand) loadNow()
+  VIEWS[viewName()].load?.({ gone })
+  if (U.panel) PANELS[U.panel.kind].load?.({ gone })
   else if (S.draft.left) loadDraft()
+  if (begin) known()
 }
+/** The org that is open beside the chart, and its form. True when it is not there any more. */
+function followOrg() {
+  const f = U.orgForm, lost = !!(U.org && !org(U.org)) || !!(f?.id && !org(f.id))
+  if (U.org && !org(U.org)) U.org = null
+  if (!f) return lost
+  if (f.id && !org(f.id)) { U.orgForm = null; return true }
+  if (f.id) f.clash = follow(f.was, f.v, orgBoxes(org(f.id))) || f.clash
+  // The one to put it under is gone: under the company, as when none is chosen.
+  if (f.v.parent && !org(f.v.parent)) { f.v.parent = 1; return true }
+  return lost
+}
+/** What was changed elsewhere comes into an open form, but never over what the person changed in it. True when both changed the same. */
+function follow(was, v, now) {
+  let both = false
+  for (const k of Object.keys(now)) {
+    if (now[k] === was[k]) continue
+    if (v[k] === was[k]) {
+      // Typed and put back: the box may take the new value too.
+      if (TYPED.field?.value === String(was[k] ?? '')) TYPED.field = null
+      v[k] = now[k]
+    }
+    else if (v[k] !== now[k]) both = true
+    was[k] = now[k]
+  }
+  return both
+}
+const mayWriteOver = (clash) => !clash || confirmAsk(t('common.both_title'), t('common.both_body'), t('common.save'))
+let toldFailure = false
+/** What is on the screen stays, and it is told once that it could not be read again. `peek` tries on. */
 function failed(e) {
-  byId('failed')?.remove()
-  document.body.append(h('div', { id: 'failed' }, h('p', {}, errorText(e)), btn(t('error.retry'), load, 'accent')))
+  if (S) {
+    if (!toldFailure) sayError(e)
+    toldFailure = true
+    U.date = S.date === S.today ? null : S.date
+    return
+  }
+  if (byId('failed')) return byId('failed').querySelector('p').replaceChildren(errorText(e))
+  document.body.append(h('div', { id: 'failed' }, h('p', {}, errorText(e)), btn(t('error.retry'), () => load(), 'accent', { id: 'retry' })))
 }
 /** Says what went wrong. Something that is gone means the screen is old. */
 async function guard(work) {
+  ownWork++
   try { return await work() } catch (e) {
+    failures++
     sayError(e)
-    if (/error\.gone/.test(String(e?.message))) await load()
-  }
+    if (/error\.gone/.test(String(e?.message))) await load({ gone: false })
+  } finally { ownWork-- }
 }
 
 /** What the assistant changes, and a new day, show up by themselves. */
 let peeking = false
 async function peek() {
-  if (!S || !U.active || document.hidden || peeking) return
+  if (!S || !U.active || document.hidden || peeking || ownWork) return
   peeking = true
   try {
     const r = await call('rev')
-    if (r.rev !== S.rev || U.day !== localDay() || (W.reading === 'away' && !r.reading)) await load()
-  } catch (e) { console.error(e) } finally { peeking = false }
+    if (ownWork) return
+    if (r.rev !== S.rev || U.day !== localDay() || (W.reading === 'away' && !r.reading)) await refresh()
+    else toldFailure = false
+  } catch (e) { failed(e) } finally { peeking = false }
 }
 setInterval(peek, 2000)
 document.addEventListener('visibilitychange', peek)
 
 // ---------- the app ----------
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
-    U.active = m.active !== false
-    load()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'files' && S && m.items?.[0]) readDropped(m.items[0])
-  if (m.kind === 'tick') peek()
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
-})
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.isComposing || !S) return
   if (U.panel) return U.panel.prev || (U.panel.kind === 'write' && W.hand && !W.hand.only) ? leave(goBack)() : leave(closePanel)()
@@ -292,4 +389,23 @@ addEventListener('dragover', (e) => e.preventDefault())
 addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer?.files[0]; if (f && S) leave(() => { openWrite(); readFile(f) })() })
 let sizeTimer
 addEventListener('resize', () => { clearTimeout(sizeTimer); sizeTimer = setTimeout(() => S && paint('panel', 'view'), 80) })
-post({ kind: 'ready' })
+start({
+  init(m) {
+    U.active = m.active !== false
+    // The language may be another one. What was read stays on the screen in it, also when it cannot be read again.
+    byId('failed')?.remove()
+    if (S) paintAll()
+    load()
+    placeFrom(m)
+  },
+  // While the person's own work goes on it is left to `peek`, which looks again after it.
+  async reload() {
+    if (!S || !U.active || ownWork) return
+    const show = await fresh({ gone: true })
+    return ownWork ? null : show
+  },
+  route: placeFrom,
+  tick: peek,
+  active(m) { U.active = m.active !== false; peek() },
+  files(m) { if (S && m.items?.[0]) readDropped(m.items[0]) },
+})

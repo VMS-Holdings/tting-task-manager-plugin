@@ -1,0 +1,78 @@
+{
+  "short": { "title": "La prochaine maintenance de chaque navire, déjà calculée" },
+  "screens": {
+    "home": {
+      "title": "Voyez les retards de chaque navire",
+      "body": "Chaque navire affiche ses tâches en retard et celles qui sont critiques. Cliquez sur un nombre pour ouvrir ses tâches."
+    },
+    "parts": {
+      "title": "Trouvez les tâches par composant",
+      "body": "Choisissez le moteur principal dans l’arborescence : les retards de ses cylindres et pistons s’affichent aussi."
+    },
+    "year": {
+      "title": "Voyez le plan de toute l’année",
+      "body": "Par navire et par mois : le nombre de tâches, leur coût et les dates de cale sèche et d’escale."
+    }
+  },
+  "good": {
+    "fleet": {
+      "title": "Une tâche commune se note une seule fois",
+      "body": "Notez-la dans « Tâches communes » et choisissez les navires : elle est créée sur le bon composant de chacun."
+    },
+    "move": {
+      "title": "Le motif du report reste noté",
+      "body": "Pour reporter une tâche, il faut indiquer le motif et obtenir une approbation. Le nombre de reports est visible."
+    }
+  },
+  "steps": {
+    "start": {
+      "title": "Parcourez l’exemple ou importez votre plan",
+      "body": "Collez le texte ou choisissez un fichier Excel : l’IA sépare composants, tâches et périodicités. Seules les lignes que vous vérifiez et cochez sont ajoutées."
+    },
+    "cycle": {
+      "title": "Notez la périodicité, la prochaine date se fixe",
+      "body": "Vous pouvez combiner dates, heures de marche et escales. L’échéance est la première date atteinte."
+    },
+    "log": {
+      "title": "Une fois la tâche faite, cliquez sur « Terminer » ou collez le journal",
+      "body": "Collez le texte dans « Saisir le journal » : l’IA retrouve les tâches faites. Vérifiez, enregistrez, et la prochaine date est recalculée."
+    }
+  },
+  "flow": {
+    "from": {
+      "sheet": {
+        "title": "Plan de maintenance",
+        "body": "Texte collé, CSV ou Excel"
+      },
+      "log": {
+        "title": "Journal de travail",
+        "body": "Texte sur ce qui a été fait"
+      },
+      "hours": {
+        "title": "Heures de marche",
+        "body": "Heures cumulées du compteur"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Repérer composants, périodicités et tâches faites"
+      },
+      "count": {
+        "title": "Calculer la prochaine date"
+      },
+      "order": {
+        "title": "Décider quoi faire d’abord"
+      }
+    },
+    "to": {
+      "jobs": {
+        "title": "Tâches et plan annuel",
+        "body": "Les données restent sur cet ordinateur"
+      },
+      "history": {
+        "title": "Historique et rapports",
+        "body": "Exportables vers Excel"
+      }
+    }
+  }
+}

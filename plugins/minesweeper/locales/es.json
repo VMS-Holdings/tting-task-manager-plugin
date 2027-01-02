@@ -1,0 +1,67 @@
+{
+  "name": "Buscaminas",
+  "description": "Abre todas las casillas sin mina, en tres tamaños. Guarda tus mejores tiempos y la partida que dejaste, y el asistente puede darte una pista.",
+  "menu": "Buscaminas",
+  "level": {
+    "label": "Dificultad",
+    "easy": "Fácil",
+    "medium": "Medio",
+    "hard": "Difícil"
+  },
+  "mode": {
+    "flags": "Poner banderas",
+    "about": "Mientras está activo, un clic pone una bandera en lugar de abrir la casilla."
+  },
+  "setup": {
+    "title": "Ajustes",
+    "skin": "Aspecto",
+    "close": "Cerrar"
+  },
+  "skin": {
+    "sea": "Mar",
+    "sky": "Cielo nocturno",
+    "jelly": "Gelatina",
+    "classic": "Clásico"
+  },
+  "bar": {
+    "left": "Minas sin bandera: {n}",
+    "time": "Tiempo",
+    "paused": "Tiempo, en pausa mientras no estás",
+    "new": "Nueva partida",
+    "back": "Volver a la partida anterior"
+  },
+  "board": {
+    "label": "Tablero de {wide} por {high}"
+  },
+  "how": {
+    "start": "Haz clic en cualquier casilla para empezar. La primera nunca es una mina.",
+    "play": "Clic derecho o tecla F para poner una bandera. Con todas las banderas puestas, haz clic en el número para abrir lo que lo rodea."
+  },
+  "end": {
+    "won": "Ganaste en {time}",
+    "best": "Nuevo récord",
+    "helped": "Ganaste con ayuda del asistente. Esta partida no cuenta en tus récords.",
+    "lost": "Era una mina",
+    "wrong": "{n, plural, one {Bandera equivocada, se abrió una mina} other {# banderas equivocadas, se abrió una mina}}",
+    "left": "{n, plural, one {Quedaba # casilla segura} other {Quedaban # casillas seguras}}"
+  },
+  "record": {
+    "best": "Mejor tiempo",
+    "games": "Partidas ganadas",
+    "won_of": "{won} de {played}"
+  },
+  "cell": {
+    "covered": "Fila {row}, columna {col}, sin abrir",
+    "flag": "Fila {row}, columna {col}, bandera",
+    "empty": "Fila {row}, columna {col}, sin minas alrededor",
+    "number": "Fila {row}, columna {col}, {n, plural, one {# mina} other {# minas}} alrededor",
+    "mine": "Fila {row}, columna {col}, mina",
+    "boom": "Fila {row}, columna {col}, la mina que explotó",
+    "wrong": "Fila {row}, columna {col}, bandera sin mina"
+  },
+  "error": {
+    "failed": "Algo salió mal. Inténtalo de nuevo.",
+    "storage": "No se pudo guardar en este equipo. Inténtalo de nuevo.",
+    "retry": "Reintentar"
+  }
+}

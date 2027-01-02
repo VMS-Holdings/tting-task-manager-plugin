@@ -1,0 +1,78 @@
+{
+  "short": { "title": "A próxima manutenção de cada navio, já calculada" },
+  "screens": {
+    "home": {
+      "title": "Veja o que está atrasado em cada navio",
+      "body": "Cada navio mostra quantos serviços estão atrasados e quantos são críticos. Clique em um número para abrir os serviços."
+    },
+    "parts": {
+      "title": "Encontre serviços pelo componente",
+      "body": "Escolha o motor principal na árvore e veja também os serviços atrasados dos cilindros e pistões."
+    },
+    "year": {
+      "title": "Veja o plano do ano inteiro",
+      "body": "Por navio e por mês: quantos serviços há, quanto custam e quando são as docagens e escalas."
+    }
+  },
+  "good": {
+    "fleet": {
+      "title": "O que se repete é anotado uma só vez",
+      "body": "Anote em “Serviços comuns” e escolha os navios: o serviço é criado no componente certo de cada um."
+    },
+    "move": {
+      "title": "O motivo do adiamento fica registrado",
+      "body": "Para mudar uma data, é preciso informar o motivo e pedir aprovação. Também aparece quantas vezes ela já mudou."
+    }
+  },
+  "steps": {
+    "start": {
+      "title": "Veja o exemplo ou importe seu plano",
+      "body": "Cole o texto ou escolha um arquivo do Excel e a IA separa componentes, serviços e intervalos. Só entram as linhas que você conferir e escolher."
+    },
+    "cycle": {
+      "title": "Anote o intervalo e a próxima data é definida",
+      "body": "Dá para combinar datas, horas de operação e escalas. Vale a data que chegar primeiro."
+    },
+    "log": {
+      "title": "Ao terminar, clique em “Concluir” ou cole o diário",
+      "body": "Cole o texto em “Lançar do diário” e a IA encontra os serviços feitos. Confira, salve e a próxima data é recalculada."
+    }
+  },
+  "flow": {
+    "from": {
+      "sheet": {
+        "title": "Plano de manutenção",
+        "body": "Texto colado, CSV ou Excel"
+      },
+      "log": {
+        "title": "Diário de serviço",
+        "body": "Texto com o que foi feito"
+      },
+      "hours": {
+        "title": "Horas de operação",
+        "body": "Horas acumuladas do horímetro"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Encontrar componentes, intervalos e serviços feitos"
+      },
+      "count": {
+        "title": "Calcular a próxima data"
+      },
+      "order": {
+        "title": "Decidir o que vem primeiro"
+      }
+    },
+    "to": {
+      "jobs": {
+        "title": "Serviços e plano anual",
+        "body": "Os dados ficam só neste computador"
+      },
+      "history": {
+        "title": "Histórico e relatórios",
+        "body": "Dá para exportar para Excel"
+      }
+    }
+  }
+}

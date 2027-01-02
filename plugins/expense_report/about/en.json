@@ -1,0 +1,60 @@
+{
+  "short": { "title": "Drop in receipts, get an expense report" },
+  "screens": {
+    "home": {
+      "title": "All your spending in one list",
+      "body": "Card, cash and receipt spending comes together, and expenses that are over a limit or duplicated get a flag."
+    },
+    "report": {
+      "title": "A review that shows only what to check",
+      "body": "Amounts over the limit are calculated right away, and AI explains what to check and why."
+    },
+    "journal": {
+      "title": "From approval to journal entries",
+      "body": "Each expense is split into debit and credit with its account and VAT. Lines with no code are shown too."
+    }
+  },
+  "steps": {
+    "in": {
+      "title": "Add receipts in “Read receipts”",
+      "body": "AI reads the merchant and amount and attaches the receipt to the matching card transaction. Reading pictures needs Claude Code installed and signed in on this computer. Without it, add your card issuer’s Excel file or type it in."
+    },
+    "review": {
+      "title": "Add them to an expense report, submit it, and select “AI review”",
+      "body": "Expenses to check are shown first. You decide what to approve or return."
+    },
+    "out": {
+      "title": "Select “Export” in “Journal”",
+      "body": "Get the journal entries and purchase ledger as Excel or CSV."
+    }
+  },
+  "flow": {
+    "from": {
+      "cards": {
+        "title": "Card activity",
+        "body": "Excel or CSV from your card issuer"
+      },
+      "receipts": {
+        "title": "Receipts",
+        "body": "Photos, PDF"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Read receipts and suggest categories"
+      },
+      "rules": {
+        "title": "Check against limits and policy"
+      },
+      "review": {
+        "title": "List what to check and why"
+      }
+    },
+    "to": {
+      "files": {
+        "title": "Expense reports and journal entries",
+        "body": "PDF, Excel, CSV. Your data stays on this computer"
+      }
+    }
+  }
+}

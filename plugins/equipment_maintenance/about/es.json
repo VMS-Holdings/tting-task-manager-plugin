@@ -1,0 +1,66 @@
+{
+  "short": {
+    "title": "De la avería a la reparación, sin olvidar ninguna máquina"
+  },
+  "screens": {
+    "home": {
+      "title": "De la solicitud a la reparación",
+      "body": "Revise las solicitudes que llegan y apruébelas para crear trabajos. Compare las similares lado a lado y únalas en una."
+    },
+    "forecast": {
+      "title": "El día en que se agota un repuesto",
+      "body": "Con los trabajos previstos y el uso habitual, vea cuándo se agota y cuál es el último día para pedirlo."
+    },
+    "alert": {
+      "title": "Valores fuera de lo habitual",
+      "body": "Si la temperatura o la corriente sale de su rango habitual, recibe una alerta y la IA escribe qué revisar."
+    }
+  },
+  "steps": {
+    "tell": {
+      "title": "Cuente lo que ocurre con sus palabras",
+      "body": "Pulse “Completar formulario” y la IA rellena la máquina, la ubicación y la prioridad. También puede escribirlo usted."
+    },
+    "approve": {
+      "title": "Apruebe la solicitud para crear un trabajo",
+      "body": "Indique los responsables y el vencimiento, y añada los repuestos necesarios."
+    },
+    "finish": {
+      "title": "Cuando esté reparado, pulse “Completar”",
+      "body": "Los repuestos usados salen de las existencias y la reparación queda en el historial de la máquina."
+    }
+  },
+  "flow": {
+    "from": {
+      "request": {
+        "title": "Solicitud por avería",
+        "body": "Sus palabras, fotos, manuales"
+      },
+      "reading": {
+        "title": "Lecturas",
+        "body": "Temperatura, corriente, tiempo de uso"
+      }
+    },
+    "work": {
+      "fill": {
+        "title": "Completa el formulario de solicitud"
+      },
+      "count": {
+        "title": "Calcula cuándo se agotan los repuestos y el tiempo entre averías"
+      },
+      "past": {
+        "title": "Busca pistas en reparaciones anteriores"
+      }
+    },
+    "to": {
+      "history": {
+        "title": "Un historial por máquina",
+        "body": "Tiempo de parada, reparaciones, causas"
+      },
+      "order": {
+        "title": "Pedidos a tiempo",
+        "body": "Último día para pedir y cantidad"
+      }
+    }
+  }
+}

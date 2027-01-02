@@ -1,0 +1,66 @@
+{
+  "short": { "title": "Veja quanto cada projeto ainda pode gastar" },
+  "screens": {
+    "report": {
+      "title": "O disponível em um só olhar",
+      "body": "As despesas e os pedidos ainda não pagos são descontados do orçamento, e você vê quanto resta disponível em cada rubrica. O que falta aparece em vermelho."
+    },
+    "check": {
+      "title": "Cole o extrato e a rubrica já vem escolhida",
+      "body": "Cole o extrato do cartão do jeito que está. A IA separa cada despesa e escolhe de qual orçamento ela sai. Só são salvas as linhas que você confirmar."
+    },
+    "orders": {
+      "title": "O que foi pedido e não foi pago também conta",
+      "body": "Ao adicionar um pedido, o valor já sai do disponível. A cada pagamento, você vê quanto ainda falta pagar."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Clique em “Adicionar” e cole os dados",
+      "body": "Você pode colar um orçamento, um extrato do cartão, um pedido ou uma alteração aprovada. Arquivos Excel e CSV também servem."
+    },
+    "check": {
+      "title": "Confira o que foi lido e salve",
+      "body": "Preste atenção no que tem sublinhado ondulado. Mesmo depois de salvar, dá para desfazer tudo de uma vez."
+    },
+    "ask": {
+      "title": "Antes de comprar, escreva o item e o valor",
+      "body": "Você vê na hora se dá para comprar ou quanto falta. Se faltar, também aparece de qual rubrica remanejar."
+    }
+  },
+  "flow": {
+    "from": {
+      "books": {
+        "title": "Orçamento e despesas",
+        "body": "Texto colado, Excel ou CSV"
+      },
+      "order": {
+        "title": "Pedidos"
+      },
+      "change": {
+        "title": "Alterações aprovadas"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Ler e escolher a rubrica"
+      },
+      "check": {
+        "title": "Conferir valores e repetições"
+      },
+      "sum": {
+        "title": "Calcular o disponível"
+      }
+    },
+    "to": {
+      "left": {
+        "title": "Disponível",
+        "body": "Por projeto, rubrica e fonte"
+      },
+      "file": {
+        "title": "Relatório em Excel",
+        "body": "Com texto explicativo e tabelas"
+      }
+    }
+  }
+}

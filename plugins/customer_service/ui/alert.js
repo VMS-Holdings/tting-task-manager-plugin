@@ -3,7 +3,7 @@ const alerts = (() => {
   const { t, errorText, call } = scope('alert')
   const render = () => app.render('alert')
   const S = {
-    ov: null, busy: false, list: null, fresh: [], range: '30',
+    ov: null, busy: false, list: null, fresh: [], read: null, range: '30',
     rules: false, kind: 'all', edit: null, editError: '', filterOpts: null, preview: null, previewError: '', previewTimer: null, projects: null,
   }
   const KINDS = ['scheduled', 'anomaly', 'threshold', 'report', 'angry', 'keyword_spike', 'combo']
@@ -14,14 +14,21 @@ const alerts = (() => {
   }
 
   // ---------- data ----------
-  async function refresh() {
+  /** `quiet`: a tool changed something, and the app draws once when every part is read. */
+  async function refresh(quiet) {
     try {
       const [ov] = await Promise.all([call('overview'), loadAlerts()])
       S.ov = ov
+      if (S.edit?.id) {
+        const was = S.edit, now = ov.rules.find((r) => r.id === was.id)
+        if (now) follow(S, 'edit', now)
+        else Object.assign(S, { edit: null, preview: null })
+        if (S.edit && !same(S.edit, was)) schedulePreview(0)
+      }
     } catch (err) {
       toast(errorText(err))
     }
-    render()
+    if (!quiet) render()
   }
   async function act(fn, after) {
     if (S.busy) return
@@ -110,9 +117,9 @@ const alerts = (() => {
     const rows = shown.map((r) => {
       const ftext = filterText(r.filters)
       const mtext = r.metrics.length > 1 ? t('ui.metric_more', { name: metricName(r.metrics[0]), n: r.metrics.length - 1 }) : metricName(r.metrics[0])
-      return h('tr', { class: 'click', onclick: () => openEdit(r) },
-        h('td', { style: 'width:64px' }, sw(r.enabled, (ev) => { ev.stopPropagation(); toggleRule(r) })),
-        h('td', {}, h('b', {}, r.name)),
+      return h('tr', { class: 'click', 'data-id': r.id },
+        h('td', { style: 'width:64px' }, sw(`${r.name} ${t('ui.col_on')}`, r.enabled, () => toggleRule(r))),
+        h('td', {}, rowBtn(r.name, () => openEdit(r))),
         h('td', {}, kindBadge(r.kind)),
         h('td', {}, h('div', { class: 'cell' }, mtext), ftext ? h('div', { class: 'sub' }, ftext) : null),
         h('td', {}, condText(r)),
@@ -126,8 +133,14 @@ const alerts = (() => {
         rows)))
   }
 
+  /** The rule as it is saved now: a tool may have changed it since the screen was drawn. */
+  async function ruleNow(id) {
+    const now = (await call('overview')).rules.find((r) => r.id === id)
+    if (!now) throw new Error('error.not_found')
+    return now
+  }
   function toggleRule(r) {
-    act(() => call('save_rule', { rule: { ...r, enabled: !r.enabled } }))
+    act(async () => call('save_rule', { rule: { ...await ruleNow(r.id), enabled: !r.enabled } }))
   }
 
   // ---------- edit ----------
@@ -141,7 +154,9 @@ const alerts = (() => {
     }
   }
   function openEdit(r, metric) {
-    S.edit = r ? JSON.parse(JSON.stringify(r)) : blankRule(metric)
+    S.edit = null
+    if (r) follow(S, 'edit', r)
+    else S.edit = blankRule(metric)
     S.editError = ''
     S.preview = null
     S.filterOpts = null
@@ -227,7 +242,7 @@ const alerts = (() => {
   function viewEdit() {
     const e = S.edit
     const mOpts = metrics().map((m) => [m.id, m.name])
-    const kinds = h('div', { class: 'kindpick' }, KINDS.map((k) => h('button', { type: 'button', class: e.kind === k ? 'on' : '', onclick: () => change((x) => setKind(x, k), { filters: true }) }, h('span', { class: 'radio' + (e.kind === k ? ' on' : '') }), t('kind.' + k))))
+    const kinds = h('div', { class: 'kindpick' }, KINDS.map((k) => h('button', { type: 'button', class: e.kind === k ? 'on' : '', 'aria-pressed': e.kind === k, onclick: () => change((x) => setKind(x, k), { filters: true }) }, h('span', { class: 'radio' + (e.kind === k ? ' on' : '') }), t('kind.' + k))))
     let metricRow, condRow
     if (e.kind === 'angry' || e.kind === 'keyword_spike') {
       metricRow = null
@@ -245,10 +260,10 @@ const alerts = (() => {
     } else {
       const left = mOpts.filter(([id]) => !e.metrics.includes(id))
       metricRow = field(t('ui.metrics'), h('div', { class: 'chips', style: 'min-height:32px' },
-        e.metrics.map((id, i) => h('span', { class: 'chip' }, metricName(id), h('button', { class: 'x', type: 'button', 'aria-label': t('ui.remove'), onclick: () => change((x) => x.metrics.splice(i, 1)) }, '×'))),
-        left.length ? h('select', { class: 'chip add', onchange: (ev) => { const v = ev.target.value; if (v) change((x) => x.metrics.push(v)) } }, h('option', { value: '' }, t('ui.add_metric')), left.map(([id, name]) => h('option', { value: id }, name))) : null))
+        e.metrics.map((id) => h('span', { class: 'chip' }, metricName(id), removeX(`${t('ui.remove')} ${metricName(id)}`, () => change((x) => { x.metrics = x.metrics.filter((y) => y !== id) })))),
+        left.length ? select('', [['', t('ui.add_metric')], ...left], (v) => { if (v) change((x) => x.metrics.push(v)) }, { class: 'chip add', 'aria-label': t('ui.add_metric') }) : null))
     }
-    const valueInput = () => input(e.value, (v) => { const n = Number(v); if (v.trim() !== '' && isFinite(n)) { e.value = n; schedulePreview() } }, { type: 'number', step: 'any', 'data-k': 'value', class: 'num' })
+    const valueInput = () => input(e.value, (v) => { const n = Number(v); if (v.trim() !== '' && isFinite(n)) { e.value = n; schedulePreview() } }, { type: 'number', step: 'any', id: `rule-value-${e.id}`, class: 'num' })
     if (e.kind === 'anomaly') {
       const bases = BASES.slice()
       if (!bases.some(([g, n]) => g === e.grain && n === e.baseline)) bases.push([e.grain, e.baseline])
@@ -267,9 +282,9 @@ const alerts = (() => {
       condRow = null
     } else if (e.kind === 'keyword_spike' || e.kind === 'combo') {
       const kwRow = h('div', { class: 'g3' },
-        field(t('ui.keyword'), input(e.keyword, (v) => { e.keyword = v; schedulePreview() }, { 'data-k': 'kw', maxlength: 40, placeholder: t('ui.any_keyword') })),
-        field(t('ui.kw_pct'), input(e.kw_pct, (v) => { const n = Number(v); if (isFinite(n) && n > 0) { e.kw_pct = n; schedulePreview() } }, { type: 'number', 'data-k': 'kwp', class: 'num' })),
-        field(t('ui.kw_min'), input(e.kw_min, (v) => { const n = Number(v); if (isFinite(n) && n >= 1) { e.kw_min = Math.round(n); schedulePreview() } }, { type: 'number', 'data-k': 'kwm', class: 'num' })))
+        field(t('ui.keyword'), input(e.keyword, (v) => { e.keyword = v; schedulePreview() }, { id: `rule-kw-${e.id}`, maxlength: 40, placeholder: t('ui.any_keyword') })),
+        field(t('ui.kw_pct'), input(e.kw_pct, (v) => { const n = Number(v); if (isFinite(n) && n > 0) { e.kw_pct = n; schedulePreview() } }, { type: 'number', id: `rule-kwp-${e.id}`, class: 'num' })),
+        field(t('ui.kw_min'), input(e.kw_min, (v) => { const n = Number(v); if (isFinite(n) && n >= 1) { e.kw_min = Math.round(n); schedulePreview() } }, { type: 'number', id: `rule-kwm-${e.id}`, class: 'num' })))
       const grainRow = field(t('ui.compare'), select(e.grain, [['day', t('compare.day')], ['week', t('compare.week')]], (v) => change((x) => { x.grain = v })))
       condRow = e.kind === 'combo'
         ? h('div', { class: 'stack g12' }, h('div', { class: 'g3' }, grainRow,
@@ -285,7 +300,7 @@ const alerts = (() => {
         }))) : null)
     }
     const main = h('div', { class: 'card stack g16' },
-      field(t('ui.name'), input(e.name, (v) => { e.name = v; S.editError = '' }, { 'data-k': 'name', maxlength: 120 })),
+      field(t('ui.name'), input(e.name, (v) => { e.name = v; S.editError = '' }, { id: `rule-name-${e.id}`, maxlength: 120 })),
       field(t('ui.kind'), kinds), metricRow, condRow)
 
     // schedule
@@ -299,7 +314,7 @@ const alerts = (() => {
     if (!windows.some(([k]) => k === wkey)) windows.push([wkey, `${e.window_from}~${e.window_to}`])
     const timeField = e.check === 'instant' ? null : e.check === 'hourly'
       ? field(t('ui.window'), select(wkey, windows, (v) => change((x) => { const [a, b] = v.split('-'); x.window_from = a; x.window_to = b })))
-      : field(t('ui.time'), input(e.time, (v) => { if (/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) change((x) => { x.time = v }) }, { type: 'time', 'data-k': 'time' }))
+      : field(t('ui.time'), input(e.time, (v) => { if (/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) change((x) => { x.time = v }) }, { type: 'time', id: `rule-time-${e.id}` }))
     const sched = h('div', { class: 'card stack g16' }, h('h3', {}, t('ui.schedule')),
       h('div', { class: 'cols2' },
         field(t('ui.check'), select(e.check, checks.map((c) => [c, t('check.' + c)]), (v) => change((x) => { x.check = v; if (v === 'hourly' && x.grain === 'week') x.grain = 'day'; if (['monthly', 'quarterly'].includes(v)) x.grain = 'month'; else if (x.grain === 'month') x.grain = 'week' }))),
@@ -321,16 +336,16 @@ const alerts = (() => {
     const projects = S.projects ?? []
     return h('div', { class: 'card' }, h('h3', {}, t('ui.dest')),
       h('div', { class: 'list dest mt8' },
-        h('div', { class: 'li' }, sw(true, null, 'fixed'), h('span', { class: 'grow' }, t('dest.app_full')), badge(t('ui.always'))),
+        h('div', { class: 'li' }, h('span', { class: 'switch on fixed', 'aria-hidden': 'true' }), h('span', { class: 'grow' }, t('dest.app_full')), badge(t('ui.always'))),
         h('div', { class: 'li sub-row' },
-          sw(e.dest.slack, () => change((x) => { x.dest.slack = !x.dest.slack })), h('span', { class: 'grow' }, t('dest.slack_full')), slackBadge,
+          sw(t('dest.slack_full'), e.dest.slack, () => change((x) => { x.dest.slack = !x.dest.slack })), h('span', { class: 'grow' }, t('dest.slack_full')), slackBadge,
           e.dest.slack ? h('div', { class: 'sub' },
-            h('input', { class: 'mono grow', readonly: true, value: sl.masked || '', placeholder: t('ui.webhook_placeholder'), style: 'font-size:12px' }),
+            h('input', { class: 'mono grow', readOnly: true, 'data-tting-private': true, value: sl.masked || '', placeholder: t('ui.webhook_placeholder'), 'aria-label': t('ui.webhook_placeholder'), style: 'font-size:12px' }),
             btn('sm outline', t('ui.test_send'), testSlack, { disabled: !sl.set || !sl.valid })) : null,
           e.dest.slack && !sl.set ? h('div', { class: 'meta', style: 'width:100%' }, t('ui.slack_setup')) : null),
         h('div', { class: 'li sub-row' },
-          sw(e.dest.task, () => change((x) => { x.dest.task = !x.dest.task })), h('span', { class: 'grow' }, t('dest.task_full')),
-          e.dest.task && projects.length ? h('div', { class: 'sub' }, select(e.dest.project, [['', t('ui.default_list')], ...projects.map((p) => [p.id, t('ui.list_name', { name: p.name })])], (v) => change((x) => { x.dest.project = v }))) : null)))
+          sw(t('dest.task_full'), e.dest.task, () => change((x) => { x.dest.task = !x.dest.task })), h('span', { class: 'grow' }, t('dest.task_full')),
+          e.dest.task && projects.length ? h('div', { class: 'sub' }, select(e.dest.project, [['', t('ui.default_list')], ...projects.map((p) => [p.id, t('ui.list_name', { name: p.name })])], (v) => change((x) => { x.dest.project = v }), { 'aria-label': t('ui.default_list') })) : null)))
   }
 
   function viewPreview(e) {
@@ -366,11 +381,17 @@ const alerts = (() => {
         h('div', { class: 'meta' }, s.at)) : h('div', { class: 'meta mt12' }, S.previewError ? '-' : t('ui.loading')))
   }
 
+  /** Saves what the person changed over what is saved now. */
+  async function keepRule() {
+    const rule = structuredClone(S.edit.id ? follow(S, 'edit', await ruleNow(S.edit.id)) : S.edit)
+    const saved = await call('save_rule', { rule })
+    if (S.edit && (S.edit.id || '') === rule.id) settled(S, 'edit', rule, saved)
+    return saved
+  }
   async function saveRule() {
     S.editError = ''
     try {
-      const r = await call('save_rule', { rule: S.edit })
-      S.edit = r
+      await keepRule()
       await refresh()
       toast(t('ui.saved'), 'ok')
     } catch (err) {
@@ -383,9 +404,8 @@ const alerts = (() => {
     S.busy = true
     render()
     try {
-      const saved = await call('save_rule', { rule: S.edit })
+      const saved = await keepRule()
       const r = await call('run_rule', { id: saved.id })
-      S.edit = r.rule ?? saved
       if (r.outcome === 'error') toast(errorText({ message: r.error }))
       else toast(t('run.' + r.outcome), r.outcome === 'alert' || r.outcome === 'sent' ? 'ok' : 'info')
     } catch (err) {
@@ -396,7 +416,7 @@ const alerts = (() => {
   }
   async function deleteRule() {
     const e = S.edit
-    if (!(await confirmAsk(t('ui.delete_q', { name: e.name }), t('ui.delete')))) return
+    if (!(await sure(t('ui.delete_q', { name: e.name }), t('ui.delete')))) return
     await act(() => call('delete_rule', { id: e.id }), () => { S.edit = null; S.preview = null })
   }
   async function testSlack() {
@@ -409,24 +429,26 @@ const alerts = (() => {
   }
 
   // ---------- history ----------
+  const alertsRead = readings()
   async function loadAlerts() {
+    const latest = alertsRead()
     const since = S.range === 'all' ? undefined : new Date(Date.now() - Number(S.range) * 864e5).toISOString().slice(0, 19) + 'Z'
     try {
       const [shown, fresh] = await Promise.all([call('alerts', { since }), call('alerts', { status: 'new' })])
+      if (!latest()) return
       S.list = shown.alerts
       S.fresh = fresh.alerts
+      const id = assist.S.alertId
+      if (id && !listed(id)) S.read = await call('alert', { id }).catch(() => null)
     } catch (err) {
       toast(errorText(err))
     }
   }
-  /** The alert with this id, read from the server when the list does not hold it. */
-  async function find(id) {
-    const known = [...(S.list ?? []), ...S.fresh].find((a) => a.id === id)
-    if (known) return known
-    const a = await call('alert', { id })
-    S.list = [a, ...(S.list ?? [])]
-    return a
-  }
+  const listed = (id) => [...(S.list ?? []), ...S.fresh].find((a) => a.id === id)
+  /** The alert with this id when it was read: from the lists, or alone because they do not go back to it. */
+  const known = (id) => listed(id) ?? (S.read?.id === id ? S.read : null)
+  /** The same, read from the server when needed. */
+  const find = async (id) => known(id) ?? (S.read = await call('alert', { id }))
   function viewDeliveries(a) {
     const label = (d) => d.kind === 'app' ? t('dest.app_full') : d.kind === 'slack' ? t('dest.slack') : t('dest.task_named', { title: t('ui.task_title', { rule: a.title }) })
     return h('div', { class: 'list' }, a.deliveries.map((d) => h('div', { class: 'li' },
@@ -466,12 +488,22 @@ const alerts = (() => {
 
   // ---------- rules, shown over the second tab ----------
   function openRules(on = true) { S.rules = on; S.edit = null; render() }
-  async function newRule(metric) {
+  const newRule = (metric) => app.step(async () => {
     app.open('act', 'alerts')
     if (!S.ov) await refresh()
     S.rules = true
     if (metrics().length) openEdit(null, metric)
     else render()
+  })
+  /** The rules, or the one that is open, as the end of the tab's place. */
+  const place = () => ['rules', S.edit && (S.edit.id ? itemPlace('rule', S.edit.id) : 'new')]
+  /** Opens what such a place names. What is being written stays. */
+  function lead(parts) {
+    const id = itemIn(parts, 'rule'), rule = S.ov?.rules.find((r) => r.id === id), blank = parts.includes('new') && metrics().length
+    S.rules = true
+    if (S.edit && (rule || blank) && (S.edit.id || '') === id) return
+    if (rule || blank) openEdit(rule ?? null)
+    else openRules()
   }
   function viewRulesTab() {
     const back = (label, onclick) => btn('ghost sm', '← ' + label, onclick)
@@ -489,5 +521,5 @@ const alerts = (() => {
     if (S.edit) return closeEdit()
     if (S.rules) openRules(false)
   }
-  return { S, refresh, loadAlerts, find, watches, brief, viewAlert, viewRulesTab, openRules, newRule, ackAll, metrics, metricName, escape }
+  return { S, refresh, loadAlerts, known, find, watches, brief, viewAlert, viewRulesTab, openRules, newRule, ackAll, metrics, metricName, escape, place, lead }
 })()

@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 /// A vault folder (`kind = "vault"`) or one added file (`kind = "file"`).
-#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+#[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
 pub struct Scope {
     pub id: String,
     pub kind: String,
@@ -19,7 +19,7 @@ pub struct Scope {
     pub added_at: String,
 }
 
-#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+#[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
 pub struct Doc {
     pub id: i64,
     pub scope: String,
@@ -41,7 +41,7 @@ pub struct Para {
 }
 
 /// A paragraph found by a search.
-#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+#[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
 pub struct Hit {
     pub id: i64,
     pub doc: i64,
@@ -69,7 +69,7 @@ pub struct Step {
 }
 
 /// A numbered source of an answer. `kind` is `doc` or `memory` (app knowledge).
-#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+#[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
 pub struct Cite {
     pub n: usize,
     pub kind: String,
@@ -79,7 +79,7 @@ pub struct Cite {
     pub text: String,
 }
 
-#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+#[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
 pub struct KmsItem {
     pub id: String,
     pub kind: String,

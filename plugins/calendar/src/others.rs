@@ -1,13 +1,14 @@
 //! Dates of the app and of other plugins. They are only read, and only remembered while the plugin runs.
 //! A new place is one row of `SOURCES`, its id in `requires.plugins`, and a function that reads its answer.
-use crate::host::Host;
+use crate::app::App;
 use crate::rpc::{Out, lock};
 use crate::{day, db};
-use chrono::NaiveDate;
+use chrono::{Local, NaiveDate};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -29,11 +30,14 @@ pub struct Source {
 }
 
 /// In the order of the screen.
-pub const SOURCES: [Source; 4] = [
+pub const SOURCES: [Source; 7] = [
     Source { id: "tasks", deadlines: true, home: "the app's own task list", by_month: false, read: tasks },
     Source { id: "subscriptions", deadlines: false, home: "the Subscriptions plugin", by_month: true, read: subscriptions },
     Source { id: "work_notes", deadlines: true, home: "the Work notes plugin", by_month: false, read: work_notes },
     Source { id: "class_timetable", deadlines: true, home: "the Class timetable plugin", by_month: false, read: class_timetable },
+    Source { id: "job_applications", deadlines: true, home: "the Job applications plugin", by_month: false, read: job_applications },
+    Source { id: "quotes_invoices", deadlines: false, home: "the Quotes and Invoices plugin", by_month: false, read: quotes_invoices },
+    Source { id: "content_calendar", deadlines: false, home: "the Content calendar plugin", by_month: true, read: content_calendar },
 ];
 
 pub fn source(id: &str) -> Option<&'static Source> {
@@ -53,7 +57,7 @@ pub struct Dated {
     pub title: String,
     pub date: NaiveDate,
     pub time: Option<(i64, i64)>,
-    /// The time of day when there is only one.
+    /// The time of day when there is only one: when it starts for the kind `start`, else until when.
     pub at: Option<i64>,
     pub kind: &'static str,
     pub deadline: bool,
@@ -99,11 +103,19 @@ struct Kept {
 }
 
 #[derive(Default)]
-pub struct Memory(Mutex<HashMap<&'static str, Kept>>);
+pub struct Memory {
+    kept: Mutex<HashMap<&'static str, Kept>>,
+    /// Counts what came back different, so a widget sees what the window read.
+    news: AtomicU64,
+}
 
 impl Memory {
+    pub fn news(&self) -> u64 {
+        self.news.load(Ordering::Relaxed)
+    }
+
     pub fn status(&self, id: &str) -> &'static str {
-        match lock(&self.0).get(id).map(|k| k.status) {
+        match lock(&self.kept).get(id).map(|k| k.status) {
             None => "waiting",
             Some(Status::Ok) => "ok",
             Some(Status::None) => "none",
@@ -112,23 +124,23 @@ impl Memory {
     }
 
     pub fn partial(&self, id: &str) -> bool {
-        lock(&self.0).get(id).is_some_and(|k| k.partial)
+        lock(&self.kept).get(id).is_some_and(|k| k.partial)
     }
 
     /// Has it never given an answer since the plugin started?
     pub fn unread(&self, id: &str) -> bool {
-        lock(&self.0).get(id).is_none_or(|k| k.status == Status::Failed && k.parts.is_empty())
+        lock(&self.kept).get(id).is_none_or(|k| k.status == Status::Failed && k.parts.is_empty())
     }
 
     pub fn between(&self, id: &str, from: NaiveDate, to: NaiveDate) -> Vec<Dated> {
-        let memory = lock(&self.0);
+        let memory = lock(&self.kept);
         let all = memory.get(id).into_iter().flat_map(|k| k.parts.values().flatten());
         all.filter(|d| (from..=to).contains(&d.date)).cloned().collect()
     }
 
     /// Reads one place again. Whether anything differs from before.
-    pub fn read(&self, host: &Host, source: &'static Source, ranges: &[(NaiveDate, NaiveDate)]) -> bool {
-        let ask = Asker { host, until: Instant::now() + LIMIT };
+    pub fn read(&self, app: &App, source: &'static Source, ranges: &[(NaiveDate, NaiveDate)]) -> bool {
+        let ask = Asker { app, until: Instant::now() + LIMIT };
         let mut parts: Vec<String> = vec![String::new()];
         if source.by_month {
             parts = ranges.iter().flat_map(|(from, to)| day::months(*from, day::plus(*from, MONTHS).min(*to))).collect();
@@ -140,7 +152,7 @@ impl Memory {
             runs.into_iter().map(|r| r.join().unwrap_or_else(|_| Err("stopped".into()))).collect()
         });
         let found = answers.into_iter().collect::<Result<Vec<Found>, String>>();
-        let mut memory = lock(&self.0);
+        let mut memory = lock(&self.kept);
         let was = memory.get(source.id).cloned();
         let mut now = was.clone().unwrap_or(Kept { status: Status::Ok, partial: false, parts: BTreeMap::new() });
         match found {
@@ -160,22 +172,27 @@ impl Memory {
         }
         let changed = was.as_ref() != Some(&now);
         memory.insert(source.id, now);
+        if changed {
+            self.news.fetch_add(1, Ordering::Relaxed);
+        }
         changed
     }
 
     /// Reads every place that is on, at the same time.
-    pub fn read_all(&self, host: &Host, off: &[&str], from: NaiveDate, to: NaiveDate) {
+    pub fn read_all(&self, app: &App, off: &[&str], from: NaiveDate, to: NaiveDate) {
         thread::scope(|scope| {
             for source in SOURCES.iter().filter(|x| !off.contains(&x.id)) {
-                scope.spawn(move || self.read(host, source, &[(from, to)]));
+                scope.spawn(move || self.read(app, source, &[(from, to)]));
             }
         });
     }
 }
 
-/// Not installed, turned off, or an app that cannot ask other plugins.
+/// The words of a refusal when a place is not installed, turned off or too old, or when the app cannot ask other plugins.
+const NOT_THERE: [&str; 6] = ["is not running", "not in the app", "requires.plugins", "is not in range", "does not provide", "method not found"];
+
 fn not_there(e: &str) -> bool {
-    e.contains("is not running") || e.contains("not in the app") || e.trim_end().ends_with("host.plugins.call")
+    NOT_THERE.iter().any(|w| e.contains(w))
 }
 
 /// The places the person turned off.
@@ -185,7 +202,7 @@ pub fn off(c: &Connection) -> Out<Vec<&'static str>> {
 }
 
 struct Asker<'a> {
-    host: &'a Host,
+    app: &'a App,
     until: Instant,
 }
 
@@ -195,11 +212,21 @@ impl Asker<'_> {
     }
 
     fn app(&self, method: &str, args: Value) -> Result<Value, String> {
-        self.host.call(method, args, self.left())
+        self.app.host.call(method, args, self.left())
     }
 
-    fn plugin(&self, id: &str, args: Value) -> Result<Value, String> {
-        self.host.plugin(id, "state", args, self.left())
+    fn plugin(&self, id: &str, method: &str, args: Value) -> Result<Value, String> {
+        self.app.host.plugin(id, method, args, self.left())
+    }
+
+    /// A tool of another plugin answers with a sentence and, in `result`, what was asked for.
+    fn tool(&self, id: &str, name: &str, args: Value) -> Result<Value, String> {
+        Ok(self.plugin(id, name, args)?["result"].take())
+    }
+
+    fn title(&self, key: &str, name: String) -> String {
+        let e = self.app.env();
+        e.texts.t(&e.lang, key, &[("name", name)])
     }
 }
 
@@ -224,6 +251,11 @@ fn date(v: &Value) -> Option<NaiveDate> {
 /// None: not a time at all. Some(None): no time.
 fn time(v: &Value) -> Option<Option<i64>> {
     if v.is_null() { Some(None) } else { day::read_time(v.as_str()?).map(Some) }
+}
+
+fn money(v: &Value) -> Option<(i64, String)> {
+    let currency = v["currency"].as_str().filter(|c| c.len() == 3 && c.bytes().all(|b| b.is_ascii_uppercase()))?;
+    Some((v["amount"].as_i64().filter(|n| *n >= 0)?, currency.into()))
 }
 
 fn tasks(ask: &Asker, _: &str) -> Result<Found, String> {
@@ -253,45 +285,71 @@ fn tasks(ask: &Asker, _: &str) -> Result<Found, String> {
 }
 
 fn subscriptions(ask: &Asker, month: &str) -> Result<Found, String> {
-    let answer = ask.plugin("subscriptions", json!({ "month": month }))?;
+    let answer = ask.tool("subscriptions", "subscriptions_month_payments", json!({ "month": month }))?;
+    let today = ask.app.now().date();
     let row = |v: &Value| {
-        let date = date(&v["date"])?;
-        // One subscription can be paid several times in a month.
-        let key = format!("{}:{}", id(&v["id"])?, day::write(date));
-        let amount = v["amount"].as_i64().filter(|n| *n >= 0)?;
-        let currency = v["currency"].as_str().filter(|c| c.len() == 3 && c.bytes().all(|b| b.is_ascii_uppercase()))?;
-        Some(Dated { amount: Some(amount), currency: Some(currency.into()), ..Dated::new(source("subscriptions")?, key, words(&v["name"])?, date, None, None) })
+        let (amount, currency) = money(v)?;
+        Some(Dated { amount: Some(amount), currency: Some(currency), ..Dated::new(source("subscriptions")?, id(&v["id"])?, words(&v["name"])?, date(&v["date"])?, None, None) })
     };
-    let dates = list(&answer["due"]["list"], "due.list")?.iter().filter_map(row).filter(|d| day::write(d.date).starts_with(month)).collect();
+    let dates = list(&answer["rows"], "rows")?.iter().filter_map(row).filter(|d| d.date >= today && day::write(d.date).starts_with(month)).collect();
     Ok(Found { dates, partial: false })
 }
 
-fn work_notes(ask: &Asker, _: &str) -> Result<Found, String> {
-    let answer = ask.plugin("work_notes", json!({}))?;
-    let rows = list(&answer["tasks"]["rows"], "tasks.rows")?;
+fn quotes_invoices(ask: &Asker, _: &str) -> Result<Found, String> {
+    let answer = ask.tool("quotes_invoices", "quotes_invoices_money_due", json!({}))?;
     let row = |v: &Value| {
-        let open = v["status"].as_str().is_some_and(|s| s != "done");
-        let made = Dated::new(source("work_notes")?, id(&v["id"])?, words(&v["text"])?, date(&v["due"])?, None, None);
-        open.then_some(made)
+        let (amount, currency) = money(v)?;
+        let title = ask.title("from.owes", words(&v["name"])?);
+        Some(Dated { amount: Some(amount), currency: Some(currency), ..Dated::new(source("quotes_invoices")?, id(&v["id"])?, title, date(&v["date"])?, None, None) })
     };
-    let partial = answer["tasks"]["all"].as_u64().is_some_and(|all| (rows.len() as u64) < all);
-    Ok(Found { dates: rows.iter().filter_map(row).collect(), partial })
+    Ok(Found { dates: list(&answer["rows"], "rows")?.iter().filter_map(row).collect(), partial: false })
+}
+
+fn job_applications(ask: &Asker, _: &str) -> Result<Found, String> {
+    let answer = ask.tool("job_applications", "job_applications_open_dates", json!({}))?;
+    let row = |v: &Value| {
+        let company = words(&v["company"])?;
+        let made = |title| Some(Dated::new(source("job_applications")?, id(&v["id"])?, title, date(&v["date"])?, time(&v["time"])?, None));
+        match v["kind"].as_str()? {
+            "deadline" => made(ask.title("from.apply", company)),
+            kind => Some(Dated { kind: "start", deadline: ["test", "interview"].contains(&kind), ..made(format!("{company} · {}", words(&v["title"])?))? }),
+        }
+    };
+    Ok(Found { dates: list(&answer["dates"], "dates")?.iter().filter_map(row).collect(), partial: false })
+}
+
+fn content_calendar(ask: &Asker, month: &str) -> Result<Found, String> {
+    let first = day::read(&format!("{month}-01")).ok_or("not a month")?;
+    let next = day::in_month(day::month_index(first) + 1, 1).ok_or("not a month")?;
+    // A day more on each side holds the month in every time zone.
+    let edge = |d: NaiveDate, by: i64| format!("{}T00:00:00Z", day::write(day::plus(d, by)));
+    let answer = ask.tool("content_calendar", "content_calendar_planned_posts", json!({ "from": edge(first, -1), "to": edge(next, 1) }))?;
+    let row = |v: &Value| {
+        let at = day::wall(v["at"].as_str()?, &Local)?;
+        let name = words(&v["title"]).unwrap_or_else(|| ask.title("from.untitled", String::new()));
+        let title = if v["draft"] == true { ask.title("from.draft", name) } else { name };
+        let place = v["channels"].as_array().into_iter().flatten().filter_map(words).collect::<Vec<_>>().join(", ");
+        Some(Dated { kind: "start", place, ..Dated::new(source("content_calendar")?, id(&v["id"])?, title, at.date(), Some(day::minutes(at)), None) })
+    };
+    let dates = list(&answer["dates"], "dates")?.iter().filter_map(row).filter(|d| day::write(d.date).starts_with(month)).collect();
+    Ok(Found { dates, partial: answer["more"] == true })
+}
+
+fn work_notes(ask: &Asker, _: &str) -> Result<Found, String> {
+    let answer = ask.tool("work_notes", "work_notes_due_tasks", json!({}))?;
+    let row = |v: &Value| Some(Dated::new(source("work_notes")?, id(&v["id"])?, words(&v["text"])?, date(&v["due"])?, None, None));
+    Ok(Found { dates: list(&answer["tasks"], "tasks")?.iter().filter_map(row).collect(), partial: false })
 }
 
 fn class_timetable(ask: &Asker, _: &str) -> Result<Found, String> {
-    let answer = ask.plugin("class_timetable", json!({}))?;
-    let courses = answer["courses"].as_array().map(Vec::as_slice).unwrap_or_default();
+    let answer = ask.tool("class_timetable", "class_timetable_open_dates", json!({}))?;
     let row = |v: &Value| {
         let kind = v["kind"].as_str().filter(|k| ["exam", "task", "prep"].contains(k))?;
-        if !v["done"].is_null() && v["done"] != false {
-            return None;
-        }
-        let course = courses.iter().find(|c| !c["id"].is_null() && c["id"] == v["course"]).and_then(|c| words(&c["name"]));
-        let title = [course, words(&v["title"])].into_iter().flatten().collect::<Vec<_>>().join(" · ");
+        let title = [words(&v["course"]), words(&v["title"])].into_iter().flatten().collect::<Vec<_>>().join(" · ");
         let made = Dated::new(source("class_timetable")?, id(&v["id"])?, title, date(&v["date"])?, time(&v["time"])?, time(&v["end_time"])?);
         let prep = kind == "prep";
         let made = Dated { kind: if prep { "class" } else { made.kind }, deadline: !prep, place: words(&v["place"]).unwrap_or_default(), ..made };
         (!made.title.is_empty()).then_some(made)
     };
-    Ok(Found { dates: list(&answer["items"], "items")?.iter().filter_map(row).collect(), partial: false })
+    Ok(Found { dates: list(&answer["dates"], "dates")?.iter().filter_map(row).collect(), partial: false })
 }

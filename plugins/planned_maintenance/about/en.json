@@ -1,0 +1,78 @@
+{
+  "short": { "title": "Every ship’s next maintenance day, counted for you" },
+  "screens": {
+    "home": {
+      "title": "See what is overdue on each vessel",
+      "body": "Overdue and critical counts for every vessel. Click a count to open its jobs."
+    },
+    "parts": {
+      "title": "Find jobs by part",
+      "body": "Pick the main engine in the parts tree and overdue jobs on its cylinders and pistons show up too."
+    },
+    "year": {
+      "title": "See the plan for a whole year",
+      "body": "Jobs and cost per month, with dry docks and port calls, for each vessel."
+    }
+  },
+  "good": {
+    "fleet": {
+      "title": "Enter the same maintenance only once",
+      "body": "Write it under “Fleet jobs” and choose the vessels. Each gets the job on the matching part."
+    },
+    "move": {
+      "title": "Every delay has a reason on record",
+      "body": "Rescheduling takes a reason and an approval. You also see how many times a job has been moved."
+    }
+  },
+  "steps": {
+    "start": {
+      "title": "Look around with examples or import your schedule",
+      "body": "Add text or an Excel file and AI sorts it into parts, jobs and intervals. Only the rows you check and pick are added."
+    },
+    "cycle": {
+      "title": "Set an interval and the next due date is worked out",
+      "body": "Combine dates, running hours and port calls. Whichever comes first is the due date."
+    },
+    "log": {
+      "title": "Click “Complete” or paste your work log",
+      "body": "Paste text into “Add from log” and AI finds the finished jobs. Check and save, and the next due date is set."
+    }
+  },
+  "flow": {
+    "from": {
+      "sheet": {
+        "title": "Maintenance schedule",
+        "body": "Pasted text, CSV or Excel"
+      },
+      "log": {
+        "title": "Work log",
+        "body": "Notes on finished maintenance"
+      },
+      "hours": {
+        "title": "Running hours",
+        "body": "Total hours on the counter"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Find parts, intervals and finished jobs"
+      },
+      "count": {
+        "title": "Work out the next due date"
+      },
+      "order": {
+        "title": "Decide what to do first"
+      }
+    },
+    "to": {
+      "jobs": {
+        "title": "Jobs to do and the year plan",
+        "body": "Your data is stored only on this computer"
+      },
+      "history": {
+        "title": "Maintenance history and reports",
+        "body": "Export them as Excel files"
+      }
+    }
+  }
+}

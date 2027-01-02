@@ -1,0 +1,27 @@
+/* What only the reports and their paper need on top of style.css. */
+.screen.reports { padding: 0; }
+.reports .find { flex: 1 0 150px; max-width: 200px; }
+.reports .kids { display: flex; flex-direction: column; gap: 10px; }
+.reports .kids .blank { border: 1px dashed var(--edge); border-radius: 12px; }
+.reports .tools { flex-wrap: wrap; }
+.reports .tools .progress { flex: 0 1 130px; }
+.reports .tools .hint { white-space: nowrap; }
+.reports .tools .tools { flex: 0 1 auto; flex-wrap: nowrap; }
+.reports .form > .back { display: none; align-self: flex-start; }
+.reports .form > :empty { display: none; }
+.reports .summary { height: 200px; }
+.reports .opinion .field { field-sizing: content; max-height: 320px; }
+.reports .kid .who { flex: 1; min-width: 0; }
+.reports .kid .who b { display: block; }
+.reports .phrase svg { flex: none; }
+.reports .said-done { font-size: 13px; }
+.said > span { white-space: pre-line; }
+.sheet:focus { outline: 0; }
+.paper .attached { min-height: 40px; padding: 0 8px; margin: 0 -8px; width: calc(100% + 16px); border: 0; border-radius: 8px; background: none; display: flex; align-items: center; gap: 8px; text-align: left; }
+.paper .attached:hover { background: var(--soft); }
+.paper .more { display: flex; justify-content: center; padding-top: 10px; }
+.paper .exam .gap { overflow: hidden; }
+@media (max-width: 899px) { .reports .form > .back { display: inline-flex; } }
+.paper .days th:first-child { width: 43%; }
+.reports .form > .back { margin: -8px 0 -14px -8px; }
+.paper .part > header + .sign { padding-top: 0; border-top: 0; }

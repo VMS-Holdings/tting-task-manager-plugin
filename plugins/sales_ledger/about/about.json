@@ -1,0 +1,71 @@
+{
+  "short": { "title": "$t:short.title" },
+  "icon": "store",
+  "screens": [
+    {
+      "image": "draft",
+      "title": "$t:screens.draft.title",
+      "body": "$t:screens.draft.body"
+    },
+    {
+      "image": "statement",
+      "title": "$t:screens.statement.title",
+      "body": "$t:screens.statement.body"
+    },
+    {
+      "image": "owed",
+      "title": "$t:screens.owed.title",
+      "body": "$t:screens.owed.body"
+    },
+    {
+      "image": "report",
+      "title": "$t:screens.report.title",
+      "body": "$t:screens.report.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-write",
+      "title": "$t:steps.write.title",
+      "body": "$t:steps.write.body"
+    },
+    {
+      "image": "step-put",
+      "title": "$t:steps.put.title",
+      "body": "$t:steps.put.body"
+    },
+    {
+      "image": "step-chase",
+      "title": "$t:steps.chase.title",
+      "body": "$t:steps.chase.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.text.title",
+        "body": "$t:flow.from.text.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.find.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.sum.title"
+      },
+      {
+        "title": "$t:flow.work.chase.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.ledger.title",
+        "body": "$t:flow.to.ledger.body"
+      }
+    ]
+  }
+}

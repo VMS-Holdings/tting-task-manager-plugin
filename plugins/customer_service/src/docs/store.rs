@@ -110,6 +110,21 @@ impl Store {
         .map_err(err)
     }
 
+    /// How far reading a folder or file got. It touches nothing the person set and brings back nothing they removed.
+    pub fn put_scope_state(&self, s: &Scope) -> Result<bool, String> {
+        let sql = "UPDATE scopes SET status = ?2, error = ?3, changed = ?4, scanned_at = ?5, indexed_at = ?6 WHERE id = ?1";
+        let all = params![
+            s.id,
+            s.status,
+            s.error,
+            s.changed,
+            s.scanned_at,
+            s.indexed_at
+        ];
+        let n = self.conn()?.execute(sql, all);
+        n.map(|n| n > 0).map_err(err)
+    }
+
     pub fn set_scope_status(&self, id: &str, status: &str, error: Option<&str>) {
         if let Ok(conn) = self.conn() {
             let _ = conn.execute(
@@ -121,13 +136,13 @@ impl Store {
 
     /// Deletes the scope with its files and paragraphs.
     pub fn delete_scope(&self, id: &str) -> Result<(), String> {
+        // First the scope: a file being read now is then not written after the others are gone.
+        let sql = "DELETE FROM scopes WHERE id = ?1";
+        self.conn()?.execute(sql, [id]).map_err(err)?;
         for d in self.docs(id) {
             self.delete_doc(d.id)?;
         }
-        let conn = self.conn()?;
-        conn.execute("DELETE FROM scopes WHERE id = ?1", [id])
-            .map(|_| ())
-            .map_err(err)
+        Ok(())
     }
 
     // ---------- files and paragraphs ----------
@@ -150,6 +165,11 @@ impl Store {
         let tx = conn
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(err)?;
+        let sql = "SELECT 1 FROM scopes WHERE id = ?1";
+        let there = tx.query_row(sql, [&doc.scope], |_| Ok(())).optional();
+        if there.map_err(err)?.is_none() {
+            return Err("its folder was removed".into());
+        }
         let id: i64 = match tx
             .query_row(
                 "SELECT id FROM docs WHERE scope = ?1 AND path = ?2",
@@ -400,6 +420,13 @@ impl Store {
         )
         .map(|_| ())
         .map_err(err)
+    }
+
+    pub fn put_kms_back(&self, item: &KmsItem) -> Result<bool, String> {
+        let text = serde_json::to_string(item).map_err(err)?;
+        let sql = "UPDATE kms_items SET data = ?2 WHERE id = ?1";
+        let n = self.conn()?.execute(sql, params![item.id, text]);
+        n.map(|n| n > 0).map_err(err)
     }
 
     pub fn delete_kms(&self, id: &str) -> Result<(), String> {

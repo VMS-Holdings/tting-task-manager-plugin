@@ -183,7 +183,7 @@ impl App {
             env.lang = h["lang"]
                 .as_str()
                 .map(String::from)
-                .or_else(|| std::env::var("TTING_TASK_MANAGER_LANG").ok())
+                .or_else(|| crate::util::app_env("LANG"))
                 .unwrap_or_else(|| "en".into());
             env.config = h["config"].clone();
             Self::set_vaults(&mut env, &h["vaults"]);
@@ -495,14 +495,14 @@ impl App {
                     sc.scanned_at = Some(now());
                     sc.status = "indexing".into();
                     sc.error = None;
-                    let _ = store.put_scope(&sc);
+                    let _ = store.put_scope_state(&sc);
                     plans.push((sc, p));
                 }
                 Err(e) => {
                     sc.status = "error".into();
                     sc.error = Some(e);
                     sc.changed = 0;
-                    let _ = store.put_scope(&sc);
+                    let _ = store.put_scope_state(&sc);
                 }
             }
         }
@@ -518,6 +518,9 @@ impl App {
             let mut last = "ok".to_string();
             let mut left = p.count();
             for c in &p.changes {
+                if store.scope(&sc.id).is_none() {
+                    break;
+                }
                 last = index::index_file(&store, &sc, c);
                 if c.changed {
                     left -= 1;
@@ -546,7 +549,7 @@ impl App {
             fresh.changed = 0;
             fresh.indexed_at = Some(now());
             sc = fresh;
-            let _ = store.put_scope(&sc);
+            let _ = store.put_scope_state(&sc);
         }
     }
 
@@ -558,7 +561,7 @@ impl App {
             if let Ok(p) = index::plan(&store, &sc, &vaults) {
                 sc.changed = p.count();
                 sc.scanned_at = Some(now());
-                let _ = store.put_scope(&sc);
+                let _ = store.put_scope_state(&sc);
             }
         }
     }

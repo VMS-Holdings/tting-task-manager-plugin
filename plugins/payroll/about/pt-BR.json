@@ -1,0 +1,64 @@
+{
+  "short": { "title": "Uma folha de pagamento que explica cada valor" },
+  "screens": {
+    "basis": {
+      "title": "Clique e veja o cálculo",
+      "body": "Cada valor mostra os números, a fórmula e o texto original. O cálculo segue os quatro seguros sociais e o imposto de renda da Coreia do Sul."
+    },
+    "check": {
+      "title": "Da conversa a proventos e descontos",
+      "body": "A IA encontra horas, prêmios e descontos e mostra tudo ao lado do texto original. Quem calcula os valores é o programa, não a IA."
+    },
+    "slip": {
+      "title": "Holerite com o cálculo explicado",
+      "body": "Baixe para imprimir ou copie como texto. O cálculo serve de referência: para os seguros, vale o valor cobrado pelos órgãos coreanos."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Cole o texto em “Adicionar registros” e clique em “Ler”",
+      "body": "O texto e os nomes, áreas e cargos dos funcionários são enviados à IA. Os salários não são enviados. Na primeira vez, comece por “Testar com um exemplo”."
+    },
+    "apply": {
+      "title": "Confira as linhas encontradas e aplique",
+      "body": "Preencha as linhas que vieram sem horas. Ao aplicar, o líquido muda na hora, e dá para desfazer."
+    },
+    "slip": {
+      "title": "Feche a folha e baixe os holerites",
+      "body": "Em “Holerites”, escolha os funcionários e baixe. O plugin não faz transferências, declarações nem envio de e-mails."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Mensagens sobre horas",
+        "body": "Conversas em grupo, e-mails, anotações"
+      },
+      "people": {
+        "title": "Lista de funcionários e tabela de horas",
+        "body": "Tabela copiada do Excel ou CSV. Lida sem IA"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Encontrar horas e valores no texto"
+      },
+      "count": {
+        "title": "Calcular proventos, seguros sociais e imposto de renda"
+      },
+      "review": {
+        "title": "Escrever o que mudou desde o mês passado"
+      }
+    },
+    "to": {
+      "ledger": {
+        "title": "Folha de pagamento",
+        "body": "Os dados ficam só no armazenamento do plugin neste computador"
+      },
+      "slip": {
+        "title": "Holerite",
+        "body": "Arquivo para imprimir ou texto copiado. Quem envia aos funcionários é você"
+      }
+    }
+  }
+}

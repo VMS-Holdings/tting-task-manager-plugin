@@ -1,0 +1,24 @@
+{
+  "id": "seller_manager",
+  "version": "0.1.11",
+  "manifestVersion": 1,
+  "minAppVersion": "0.1.0",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "store",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": { "bin": "bin/seller_manager", "args": [] },
+  "ui": "ui/index.html",
+  "menu": { "section": "tools", "label": "$t:menu", "header": "own" },
+  "app": { "icon": "chart-column", "tile": "green", "dock": true, "window": { "width": 1080, "height": 720 } },
+  "slots": [],
+  "settings": [],
+  "requires": { "plugins": [], "mcp": [] },
+  "permissions": {
+    "network": ["*"],
+    "filesystem": ["data"],
+    "run": ["claude"]
+  },
+  "platforms": ["windows-x64", "macos-arm64", "macos-x64", "linux-x64", "linux-arm64"]
+}

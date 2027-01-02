@@ -1,0 +1,21 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 13px; }
+#widget { height: 100%; }
+.all { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 2px 12px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow: hidden; }
+.all:hover { background: var(--hover); }
+.all:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.today { font-size: 24px; font-weight: 650; line-height: 32px; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.row { display: flex; align-items: center; gap: 6px; height: 22px; line-height: 22px; }
+.what { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row b { flex: none; margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* A sentence may take two lines where the card is narrow. */
+.alone { height: auto; max-height: 44px; }
+.alone .what { white-space: normal; }
+.live { flex: none; display: flex; margin: 0 -2px 0 -3px; color: var(--c); }
+.live .ico { display: flex; }
+.hint { color: var(--ink2); }
+.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.compact { align-items: center; justify-content: center; padding: 0 6px; text-align: center; }
+.compact .today { font-size: 20px; line-height: 1.25; }
+@media (max-width: 160px) { .all { padding: 2px 8px; } .today { font-size: 18px; } .row { gap: 4px; font-size: 12px; } }

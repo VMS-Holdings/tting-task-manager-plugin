@@ -1,14 +1,15 @@
 use crate::app::App;
 use crate::cal::Month;
 use crate::goals::{Calc, Reach};
-use crate::mcp::Server;
 use crate::rpc::lock;
 use crate::{find_app_env, tools};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
+mod assistant;
+mod stored;
+
 const TODAY: &str = "2026-12-29";
-const EDIT: &str = "savings_goals_edit";
 
 fn call(app: &App, method: &str, args: Value) -> Value {
     app.call(method, &args).unwrap_or_else(|e| panic!("{method}: {e:?}"))
@@ -107,7 +108,7 @@ fn asks_for_no_new_months_when_enough_went_in_already() {
     let (bill, desk) = (add(&app, "보험", 300_000, json!("2027-05"), 0), add(&app, "책상", 600_000, json!("2027-11"), 0));
     call(&app, "split.save", json!({ "token": call(&app, "split.plan", json!({}))["token"], "fresh": 1_600_000,
         "rows": [{ "id": trip, "amount": 1_500_000 }, { "id": bill, "amount": 50_000 }, { "id": desk, "amount": 50_000 }] }));
-    assert_eq!(state(&app)["needed"], 100_000);
+    assert_eq!((&state(&app)["needed"], &state(&app)["more"]), (&json!(100_000), &json!(0)));
     assert_eq!(call(&app, "spend.preview", json!({ "id": trip, "amount": 560_000 }))["need"], 70_000);
     call(&app, "money.spend", json!({ "id": trip, "amount": 560_000, "then": "stay" }));
     call(&app, "capacity.set", json!({ "amount": 200_000 }));
@@ -150,7 +151,7 @@ fn splits_the_soonest_first() {
     assert_eq!((&hand["over"], &hand["sum"]), (&json!(200_000), &json!(1_200_000)));
     let saved = call(&app, "split.save", json!({ "token": plan["token"], "fresh": 0, "rows": plan["rows"] }));
     assert_eq!((&saved["count"], &state(&app)["pool"], &state(&app)["needed"]), (&json!(5), &json!(0), &json!(1_053_890)));
-    assert_eq!(goal(&app, "이사 보증금")["more"], 53_890);
+    assert_eq!((&goal(&app, "이사 보증금")["more"], &state(&app)["more"]), (&json!(53_890), &json!(153_890)));
     assert_eq!(call(&app, "split.save", json!({ "token": plan["token"], "fresh": 0, "rows": [] }))["stale"], true);
     call(&app, "undo", json!({ "token": saved["undo"] }));
     assert_eq!((&state(&app)["pool"], &goal(&app, "가족 여행")["held"]), (&json!(900_000), &json!(900_000)));
@@ -184,7 +185,7 @@ fn counts_an_overdue_goal_from_this_month() {
     let late = add(&app, "카메라", 1_000_000, json!("2026-10"), 400_000);
     add(&app, "보험료", 1_200_000, json!("2027-05"), 0);
     app.set_today(TODAY);
-    assert_eq!((&state(&app)["late"], &state(&app)["needed"]), (&json!(1), &json!(200_000)));
+    assert_eq!((&state(&app)["late"], &state(&app)["needed"], &state(&app)["more"]), (&json!(1), &json!(200_000), &json!(200_000)));
     let p = replan(&app, 300_000, json!([["카메라"]]));
     assert_eq!((planned(&p, "카메라"), &p["after"], &p["late"]), ((json!("2027-05"), 100_000), &json!(300_000), &json!(true)));
     // The month that has passed may stay while something else is changed.
@@ -372,79 +373,6 @@ fn drops_the_answer_of_a_reading_that_was_stopped() {
 }
 
 #[test]
-fn gives_an_assistant_the_same_numbers_and_checks() {
-    let app = sample();
-    let edit = |args: Value| tools::call(&app, EDIT, &args, None, false);
-    let all = tools::call(&app, "savings_goals_overview", &json!({}), None, false).unwrap();
-    assert_eq!((&all["result"]["needed_monthly"], &all["result"]["short"], &all["result"]["sample"]), (&json!(1_053_890), &json!(153_890), &json!(true)));
-    let split = tools::call(&app, "savings_goals_plan", &json!({ "action": "split", "amount": 0 }), None, false).unwrap();
-    assert_eq!(split["result"]["goals"][4]["amount"], 271_110);
-    let ids = |names: &[&str]| names.iter().map(|n| id(&app, n)).collect::<Vec<_>>();
-    let plan = tools::call(&app, "savings_goals_plan", &json!({ "action": "replan", "move_first": ids(&["새 노트북", "비상금"]) }), None, false).unwrap();
-    assert_eq!((&plan["result"]["needed_after"], plan["result"]["changes"].as_array().unwrap().len()), (&json!(894_800), 2));
-    let travel = id(&app, "가족 여행");
-    let moved = edit(json!({ "action": "money", "transfers": [{ "from": "outside", "to": "unassigned", "amount": 100_000 }, { "from": "unassigned", "to": travel, "amount": 1_000_000 }] })).unwrap();
-    assert_eq!((&moved["result"]["unassigned"], &goal(&app, "가족 여행")["held"]), (&json!(0), &json!(1_900_000)));
-    let rev = state(&app)["rev"].clone();
-    assert!(edit(json!({ "action": "money", "transfers": [{ "from": "outside", "to": travel, "amount": 5 }, { "from": "unassigned", "to": travel, "amount": 1 }] })).is_err());
-    assert!(edit(json!({ "action": "add", "goals": [{ "name": "카메라", "target": 10 }, { "name": "가족여행", "target": 10 }] })).unwrap_err().1.contains("allow_duplicate"));
-    assert!(edit(json!({ "action": "update", "goals": [{ "id": travel, "due": "2020-01" }] })).is_err());
-    assert_eq!(state(&app)["rev"], rev);
-    let changed = edit(json!({ "action": "update", "goals": [{ "id": travel, "due": "2027-08", "paused": true }] })).unwrap();
-    assert_eq!((&changed["result"]["before"][0]["due"], &changed["result"]["after"][0]["state"]), (&json!("2027-06"), &json!("paused")));
-    edit(json!({ "action": "undo", "undo": changed["result"]["undo"] })).unwrap();
-    assert_eq!(goal(&app, "가족 여행")["due"], "2027-06");
-    edit(json!({ "action": "set_capacity", "amount": null })).unwrap();
-    assert!(edit(json!({ "action": "set_capacity" })).is_err());
-}
-
-#[test]
-fn removes_only_what_the_card_showed() {
-    let app = sample();
-    let travel = id(&app, "가족 여행");
-    let args = json!({ "action": "delete", "ids": [travel] });
-    assert!(tools::call(&app, EDIT, &args, None, false).unwrap_err().1.contains("approval"));
-    let card = tools::card(&app, EDIT, &args, "ko").unwrap();
-    assert!(card["rows"][0]["value"].as_str().unwrap().contains("가족 여행"));
-    call(&app, "money.move", json!({ "from": "pool", "to": travel, "amount": 1 }));
-    assert!(tools::call(&app, EDIT, &args, Some(&card["stamp"]), false).unwrap_err().1.contains("changed"));
-    let card = tools::card(&app, EDIT, &args, "ko").unwrap();
-    let out = tools::call(&app, EDIT, &args, Some(&card["stamp"]), false).unwrap();
-    assert!(out["result"]["undo"].is_null() && out["undo"].is_null());
-    assert_eq!(state(&app)["pool"], 1_800_000);
-    let args = json!({ "action": "clear_sample" });
-    let card = tools::card(&app, EDIT, &args, "ko").unwrap();
-    tools::call(&app, EDIT, &args, Some(&card["stamp"]), false).unwrap();
-    assert_eq!(state(&app)["empty"], true);
-}
-
-#[test]
-fn cancels_a_record_from_a_card() {
-    let app = sample();
-    call(&app, "money.move", json!({ "from": "pool", "to": id(&app, "비상금"), "amount": 5_000 }));
-    let all = tools::call(&app, "savings_goals_history", &json!({ "from": TODAY }), None, false).unwrap();
-    let args = json!({ "action": "cancel_record", "record": all["result"]["records"][0]["record"] });
-    let card = tools::card(&app, EDIT, &args, "ko").unwrap();
-    assert_eq!(card["rows"][1]["value"], "안 나눈 돈 → 비상금 5,000원");
-    tools::call(&app, EDIT, &args, Some(&card["stamp"]), false).unwrap();
-    assert_eq!(state(&app)["pool"], 900_000);
-}
-
-#[test]
-fn offers_everything_but_cards_outside_the_app() {
-    let app = App::test("en", TODAY);
-    let server = Server(app.clone());
-    let init = server.handle(&json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2024-11-05" } })).unwrap();
-    assert_eq!(init["result"]["protocolVersion"], "2024-11-05");
-    assert!(server.handle(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).is_none());
-    assert!(tools::list(true).iter().all(|t| t["ask"].is_null()));
-    assert_eq!(tools::list(false)[3]["ask"], json!(["delete", "cancel_record", "clear_sample"]));
-    assert!(server.call(EDIT, &json!({ "action": "load_sample" }))["isError"].is_null());
-    assert_eq!(server.call(EDIT, &json!({ "action": "clear_sample" }))["isError"], true);
-    assert_eq!(server.call("savings_goals_nothing", &json!({}))["isError"], true);
-}
-
-#[test]
 fn reads_the_variables_of_either_app() {
     for prefix in ["TTING_TASK_MANAGER_", "TTING_OS_"] {
         let read = |key: &str| (key == format!("{prefix}PLUGIN_DB")).then(|| prefix.into());
@@ -453,4 +381,44 @@ fn reads_the_variables_of_either_app() {
     let empty_first = |key: &str| Some(if key.starts_with("TTING_OS_") { "os" } else { "" }.to_string());
     assert_eq!(find_app_env("PLUGIN_DB", empty_first).as_deref(), Some("os"));
     assert_eq!(find_app_env("PLUGIN_DB", |_| None), None);
+}
+
+/// The app answers with this for the other plugin.
+fn household(app: &App, answer: Result<Value, String>) -> Value {
+    *lock(&app.host.stand_in) = Some(Arc::new(move |p| {
+        assert_eq!(*p, json!({ "id": "household_budget", "method": "household_budget_month_total", "args": { "month": "2026-11" } }));
+        answer.clone()
+    }));
+    call(app, "budget.read", json!({}))
+}
+
+#[test]
+fn last_month_of_the_household_budget_is_only_suggested() {
+    let app = sample();
+    let before = state(&app)["capacity"].clone();
+    let month = |income: i64, expense: i64, cur: &str| Ok(json!({ "summary": "", "result": { "month": "2026-11", "currency": cur, "income": income, "expense": expense } }));
+    let seen = household(&app, month(3_200_000, 2_450_000, "KRW"));
+    assert_eq!(seen, json!({ "month": "2026-11", "income": 3_200_000, "expense": 2_450_000, "amount": 750_000, "read_on": null }));
+    assert_eq!(state(&app)["capacity"], before, "reading saves nothing");
+    let out = tools::call(&app, "savings_goals_overview", &json!({}), None, false).unwrap();
+    assert_eq!(out["result"]["from_household_budget"]["left"], json!(750_000));
+    for nothing in [month(2_000_000, 2_450_000, "KRW"), month(0, 0, "KRW"), month(3_200_000, 0, "KRW"), month(3_200, 2_450, "USD"), Ok(json!({ "value": 1 }))] {
+        assert_eq!(household(&app, nothing.clone()), Value::Null, "{nothing:?}");
+    }
+}
+
+#[test]
+fn an_earlier_answer_stands_in_only_while_the_plugin_is_there() {
+    let app = sample();
+    let good = || Ok(json!({ "summary": "", "result": { "month": "2026-11", "currency": "KRW", "income": 3_200_000, "expense": 2_450_000 } }));
+    let late = || Err("host.plugins.call timed out".to_string());
+    assert_eq!(household(&app, late()), Value::Null);
+    household(&app, good());
+    let seen = household(&app, late());
+    assert_eq!((&seen["amount"], &seen["read_on"]), (&json!(750_000), &json!(TODAY)));
+    for gone in ["plugin household_budget is not running", "forbidden: household_budget does not provide household_budget_month_total", "forbidden: household_budget 0.2.0 is not in range \"^0.1\"", "method not found: household_budget_month_total"] {
+        household(&app, good());
+        assert_eq!(household(&app, Err(gone.into())), Value::Null, "{gone}");
+        assert_eq!(household(&app, late()), Value::Null, "nothing is kept after {gone}");
+    }
 }

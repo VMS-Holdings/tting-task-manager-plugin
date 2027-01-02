@@ -12,6 +12,7 @@ async function openCard(id, back = null, focus = null) {
   if (!ok) return
   K = mine
   buildCard(focus)
+  marked()
 }
 async function leaveCard() {
   const k = K
@@ -31,7 +32,7 @@ function buildCard(focus) {
   const live = (name, box, from) => { const f = keep.field(name, box, from); return [box.el, f.note] }
   const deadline = deadlineBox(cardDeadline(c), { id: 'card-deadline' })
   const stage = h('span', { id: 'card-stage' })
-  put(byId('card'), h('div', { id: 'card-note' }),
+  into(byId('card'), h('div', { id: 'card-note' }),
     live('company', textBox(c.company, { label: t('field.company'), max: 60, class: 'title', id: 'card-company', needed: 'panel.company_needed' }), (x) => x.company),
     live('role', textBox(c.role, { label: t('field.role'), max: 60, class: 'subtitle', placeholder: t('field.role') }), (x) => x.role ?? ''),
     h('div', { class: 'props' },
@@ -57,12 +58,12 @@ function drawCard() {
   if (form?.kind !== 'event') put('event-form')
   paint('card-questions', [c.questions, form?.kind === 'question'], () => [
     h('header', {}, h('h3', {}, t('field.questions')), c.progress && h('span', { class: 'hint num' }, `${c.progress.done}/${c.progress.total}`), h('span', { class: 'gap' }), c.questions.length > 0 && btn([svg('pencil', 14), t('panel.write')], () => writeCard(), 'small accent', { id: 'write-card' })),
-    c.questions.length ? h('div', { class: 'rows' }, c.questions.map((q) => h('button', { type: 'button', class: 'row', 'data-k': 'q' + q.id, onclick: () => writeCard(q.id) }, h('span', { class: 'n num' }, comma(q.n)),
+    c.questions.length ? h('div', { class: 'rows' }, c.questions.map((q) => h('button', { type: 'button', class: 'row', 'data-id': 'q' + q.id, 'data-k': 'q' + q.id, onclick: () => writeCard(q.id) }, h('span', { class: 'n num' }, comma(q.n)),
       h('span', { class: 'what' }, h('span', { class: 'cut' }, q.text), h('span', { class: 'line' }, statusMark(q.status), h('span', { class: 'hint num' }, countText(q.count, q) + (q.limit ? spacesText(q) : ''))))))) : !form && h('p', { class: 'hint' }, t('panel.no_questions')),
     form?.kind !== 'question' && h('div', { class: 'acts' }, addButtons(addQuestion))])
   paint('card-events', [c.events, form?.kind === 'event' && form.id], () => [
     h('header', {}, h('h3', {}, t('field.events'))),
-    c.events.length ? h('div', { class: 'rows' }, c.events.map((x) => h('button', { type: 'button', class: 'row' + (x.past ? ' past' : ''), hidden: form?.id === x.id, 'data-k': 'e' + x.id, onclick: () => editEvent(x) }, svg('calendar', 15),
+    c.events.length ? h('div', { class: 'rows' }, c.events.map((x) => h('button', { type: 'button', class: 'row' + (x.past ? ' past' : ''), hidden: form?.id === x.id, 'data-id': 'e' + x.id, 'data-k': 'e' + x.id, onclick: () => editEvent(x) }, svg('calendar', 15),
       h('span', { class: 'what' }, h('span', { class: 'line' }, h('b', {}, x.title), dueMark(x.past ? { ...x.due, hot: false } : x.due, true)), h('span', { class: 'hint' }, [t('kind.' + x.kind), whenText(x.date, x.time), x.note].filter(Boolean).join(' · ')))))) : h('p', { class: 'hint' }, t('panel.no_events')),
     form?.kind !== 'event' && h('div', { class: 'acts' }, btn([svg('plus', 14), t('panel.add_event')], () => editEvent(null), 'small', { id: 'add-event' }))])
   paint('card-source', [c.source, K.source], () => c.source && h('section', {}, btn([t(K.source ? 'panel.hide_source' : 'panel.show_source'), svg('chevron', 14)], () => { K.source = !K.source; drawCard() }, 'small quiet show', { id: 'show-source', 'aria-expanded': String(K.source) }), K.source && h('div', { class: 'words' }, c.source)))

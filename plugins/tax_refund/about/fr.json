@@ -1,0 +1,56 @@
+{
+  "short": { "title": "Voyez dès maintenant votre remboursement d’impôt" },
+  "screens": {
+    "home": {
+      "title": "Voir l’impôt à vous rembourser",
+      "body": "Calcule votre remboursement avec ce que vous avez gagné et dépensé en Corée en 2026. C’est une estimation, qui ne remplace pas votre déclaration."
+    },
+    "check": {
+      "title": "Coller et trier",
+      "body": "L’IA répartit votre bulletin de paie ou vos notes de dépenses par déduction. Avant d’enregistrer, vous voyez ce que deviendrait votre remboursement."
+    },
+    "find": {
+      "title": "Trouver les déductions oubliées",
+      "body": "L’IA lit ce qui s’est passé cette année et signale les déductions peut-être oubliées, avec la baisse d’impôt possible."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Collez vos notes de dépenses et cliquez sur « Trier »",
+      "body": "Un bulletin de paie ou un fichier TXT ou CSV convient aussi. Le texte n’est envoyé à un modèle d’IA que lorsque vous cliquez sur « Trier » ou « Trouver les déductions oubliées »."
+    },
+    "save": {
+      "title": "Vérifiez les lignes et enregistrez-les",
+      "body": "Les cases que l’IA a supposées sont signalées. Les dépenses non déductibles sont mises de côté, avec la raison."
+    },
+    "find": {
+      "title": "Cliquez sur « Trouver les déductions oubliées » et choisissez celles qui vous concernent",
+      "body": "Elles ne comptent qu’après un clic sur « C’est mon cas » et votre réponse à la question. Les documents à préparer sont aussi indiqués."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Texte collé",
+        "body": "Bulletins de paie, notes de dépenses, ce qui s’est passé cette année"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Répartir par déduction"
+      },
+      "sum": {
+        "title": "Appliquer les taux de 2026"
+      },
+      "find": {
+        "title": "Trouver les déductions oubliées"
+      }
+    },
+    "to": {
+      "refund": {
+        "title": "Remboursement estimé et tâches",
+        "body": "Vos données restent sur cet ordinateur"
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 13px; word-break: keep-all; overflow-wrap: anywhere; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; text-align: left; }
+b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#widget { height: 100%; }
+.all { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 0 12px; border-radius: 6px; overflow: hidden; }
+.all:hover { background: var(--hover); }
+.sums { display: flex; gap: 20px; flex: none; height: 40px; }
+.sum { display: grid; align-content: start; min-width: 0; }
+.sum b { font-size: 18px; line-height: 22px; }
+.soft { color: var(--ink2); font-size: 12px; line-height: 16px; }
+.row { display: flex; align-items: center; gap: 8px; flex: none; height: 22px; }
+.name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compact { align-items: center; justify-content: center; padding: 0 8px; text-align: center; }
+.compact .sum b { font-size: 26px; line-height: 32px; }
+.none { justify-content: center; }
+.none span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-height: 18px; font-size: 13px; overflow: hidden; }
+.compact.none { align-items: stretch; }
+@media (min-height: 150px) { .none span { -webkit-line-clamp: 11; } }
+@media (max-width: 160px) { .sums { gap: 8px; } }

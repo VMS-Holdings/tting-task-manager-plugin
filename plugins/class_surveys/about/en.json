@@ -1,0 +1,67 @@
+{
+  "short": { "title": "See at once which ship’s survey is due" },
+  "screens": {
+    "home": {
+      "title": "See at a glance which ship is urgent",
+      "body": "Ships are split into overdue, due soon and in window, with the most urgent surveys at the top."
+    },
+    "plan": {
+      "title": "Surveys to combine and where",
+      "body": "Surveys with overlapping windows are grouped, and each port ahead is compared by what can be done and what would be missed. AI writes the reason for its pick."
+    },
+    "schedule": {
+      "title": "Survey schedule for the whole fleet",
+      "body": "Bars show the survey windows of each ship. Look ahead anywhere from 3 to 60 months."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Paste certificate text into “Read and fill” and click “Read”",
+      "body": "PDF, Excel and CSV files work too. For photos of certificates, attach them in the app’s chat and ask to add them."
+    },
+    "check": {
+      "title": "Compare the rows with the original text and save",
+      "body": "Rows marked “Check” come first. Fix any wrong field right there."
+    },
+    "letter": {
+      "title": "In a ship’s “Combine surveys”, click “Create request” and write the letter",
+      "body": "Click “Write with AI” to get a letter for the survey office. You send it yourself."
+    }
+  },
+  "flow": {
+    "from": {
+      "certs": {
+        "title": "Certificates and class status reports",
+        "body": "Pasted text, PDF, Excel, CSV"
+      },
+      "ports": {
+        "title": "Port calls",
+        "body": "The agent’s email as it is"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Read certificates and schedules"
+      },
+      "dates": {
+        "title": "Work out the window for each survey"
+      },
+      "choose": {
+        "title": "Choose the port for combined surveys"
+      },
+      "write": {
+        "title": "Write the request letter and preparation list"
+      }
+    },
+    "to": {
+      "schedule": {
+        "title": "Survey schedule and notifications",
+        "body": "Records are saved on this computer"
+      },
+      "letter": {
+        "title": "A letter for the survey office",
+        "body": "Edit it, copy it and send it"
+      }
+    }
+  }
+}

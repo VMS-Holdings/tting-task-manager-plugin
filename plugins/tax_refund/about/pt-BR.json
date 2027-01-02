@@ -1,0 +1,56 @@
+{
+  "short": { "title": "Veja antes quanto imposto você recebe de volta" },
+  "screens": {
+    "home": {
+      "title": "Veja antes quanto você vai receber de volta",
+      "body": "Calcula sua restituição com o que você ganhou e gastou na Coreia em 2026. É uma estimativa e não substitui a declaração."
+    },
+    "check": {
+      "title": "Cole e organize",
+      "body": "A IA separa seu holerite ou suas anotações de gastos por dedução. Antes de salvar, você já vê como fica a restituição estimada."
+    },
+    "find": {
+      "title": "Busque deduções esquecidas",
+      "body": "A IA lê o que aconteceu no seu ano e aponta deduções que talvez tenham faltado. Você também vê quanto o imposto diminui."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Cole suas anotações de gastos e toque em “Organizar”",
+      "body": "Também aceita holerites e arquivos TXT ou CSV. O texto só vai para um modelo de IA quando você toca em “Organizar” ou “Buscar deduções esquecidas”."
+    },
+    "save": {
+      "title": "Confira as linhas separadas e salve",
+      "body": "Os campos que a IA supôs ficam marcados. Gastos que não dão dedução ficam à parte, com o motivo."
+    },
+    "find": {
+      "title": "Toque em “Buscar deduções esquecidas” e escolha as que valem para você",
+      "body": "Só entra na conta depois que você toca em “É isso” e responde às perguntas. Também mostra os documentos a separar."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Texto colado",
+        "body": "Holerite, anotações de gastos, o que aconteceu no ano"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Separar por dedução"
+      },
+      "sum": {
+        "title": "Calcular com as alíquotas de 2026"
+      },
+      "find": {
+        "title": "Buscar deduções esquecidas"
+      }
+    },
+    "to": {
+      "refund": {
+        "title": "Restituição estimada e tarefas",
+        "body": "Os dados ficam só neste computador"
+      }
+    }
+  }
+}

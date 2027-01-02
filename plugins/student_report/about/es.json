@@ -1,0 +1,56 @@
+{
+  "short": { "title": "Añade las notas y sale un informe por alumno" },
+  "screens": {
+    "paper": {
+      "title": "Un informe por alumno",
+      "body": "Un mes de asistencia, notas y tus comentarios en una sola página. Guárdala como imagen y envíala a las familias."
+    },
+    "write": {
+      "title": "Escribe los comentarios",
+      "body": "La IA redacta un borrador para cada alumno a partir de su asistencia y sus notas. Tú solo lees y das tu toque."
+    },
+    "check": {
+      "title": "Usa la lista que ya tienes",
+      "body": "Cada academia usa sus propias marcas, como ○, △ y ×. La IA sugiere qué significan; tú confirmas e importas."
+    }
+  },
+  "steps": {
+    "file": {
+      "title": "Suelta el archivo de asistencia o notas en ‘Importar’",
+      "body": "Lee archivos de Excel y CSV. También puedes copiar una tabla y pegarla."
+    },
+    "check": {
+      "title": "Confirma lo que sugiere la IA e importa",
+      "body": "Las marcas dudosas llevan ‘Confirmar’. Si el significado no es correcto, cámbialo ahí mismo."
+    },
+    "finish": {
+      "title": "Da tu toque a los comentarios y pulsa ‘Terminar’",
+      "body": "Luego pulsa ‘Guardar todos’ y tendrás una imagen por alumno en un solo archivo zip."
+    }
+  },
+  "flow": {
+    "from": {
+      "files": {
+        "title": "Listas de asistencia y notas",
+        "body": "Excel, CSV o una tabla copiada"
+      }
+    },
+    "work": {
+      "match": {
+        "title": "Reconocer columnas y marcas"
+      },
+      "count": {
+        "title": "Calcular asistencia y medias del grupo"
+      },
+      "draft": {
+        "title": "Redactar un comentario por alumno"
+      }
+    },
+    "to": {
+      "paper": {
+        "title": "Una página por alumno",
+        "body": "Los registros se quedan en este equipo"
+      }
+    }
+  }
+}

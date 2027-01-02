@@ -1,0 +1,108 @@
+{
+  "id": "design_bom",
+  "version": "0.2.2",
+  "manifestVersion": 1,
+  "harness": 2,
+  "apps": {
+    "tting-os": "0.1.0",
+    "tting-task-manager": "0.1.150"
+  },
+  "minAppVersion": "0.1.150",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "manufacturing",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/design_bom",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "app": {
+    "icon": "layers",
+    "tile": "teal",
+    "dock": true,
+    "window": {
+      "width": 1200,
+      "height": 780
+    },
+    "widgets": [
+      {
+        "id": "todo",
+        "title": "$t:widget.todo",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 2
+      },
+      {
+        "id": "soon",
+        "title": "$t:home.soon",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 1
+      }
+    ]
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "default": "auto"
+    }
+  ],
+  "mcp": {
+    "name": "design-bom",
+    "args": [
+      "mcp"
+    ]
+  },
+  "requires": {
+    "plugins": [
+      {
+        "id": "inventory",
+        "range": "^0.1",
+        "methods": [
+          "inventory_own_items"
+        ]
+      },
+      {
+        "id": "hr_records",
+        "range": "^0.1",
+        "methods": [
+          "hr_records_own_staff"
+        ]
+      }
+    ],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [],
+    "filesystem": [
+      "data"
+    ],
+    "run": []
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ],
+  "provides": [
+    {
+      "method": "design_bom_dates",
+      "about": "Days that matter between `from` and `to` (YYYY-MM-DD, both counted, both needed), without samples. In `result`: `dates`, the earliest first, at most 500: id, kind (new_version: first day of a new version; old_version_ends: last day of the old one; lot_due: a lot not finished; reply_due: a supplier has not confirmed yet), date, title (part number and version, or the lot number). `more`: there are others. No supplier or drawing names."
+    }
+  ]
+}

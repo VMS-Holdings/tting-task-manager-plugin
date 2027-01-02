@@ -1,0 +1,60 @@
+{
+  "short": { "title": "Les messages de commande vont dans votre registre" },
+  "screens": {
+    "draft": {
+      "title": "Collez, les ventes et paiements sont là",
+      "body": "Collez vos commandes et avis de virement tels quels : l’IA y trouve les ventes et les paiements. Prix et montants sont calculés d’après votre cahier, et seul ce que vous validez y entre."
+    },
+    "statement": {
+      "title": "Le bon de livraison, tout de suite",
+      "body": "Ajoutez une vente : le bon de livraison sort avec la TVA et le solde. Enregistrez-le en fichier à imprimer ou copiez-le en texte pour un message."
+    },
+    "owed": {
+      "title": "Qui vous doit, et depuis quand",
+      "body": "Pour chaque client, vous voyez ce qui est à encaisser et ce qui est en retard. L’IA prépare qui relancer d’abord et quoi écrire ; l’envoi reste entre vos mains."
+    },
+    "report": {
+      "title": "Ce que vous avez vendu",
+      "body": "Regroupez par client, article, date ou mois et comparez à la période précédente. Les ventes sont hors TVA."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Collez le texte reçu et cliquez sur « Lire »",
+      "body": "Un fichier TXT ou CSV convient aussi. Le texte et les noms des clients et des articles sont transmis à l’IA."
+    },
+    "put": {
+      "title": "Vérifiez le résultat et cliquez sur « Ajouter »",
+      "body": "Les clients à choisir et les prix manquants sont signalés. Vous pouvez encore annuler après l’ajout."
+    },
+    "chase": {
+      "title": "Dans « À encaisser », cliquez sur « Rédiger »",
+      "body": "Le nom, les montants et les dates des clients en retard sont transmis à l’IA. Vous pouvez corriger les messages, puis vous les copiez et les envoyez vous-même."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Texte reçu",
+        "body": "Commandes, avis de virement, e-mails, TXT, CSV"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Trouver les ventes et les paiements"
+      },
+      "sum": {
+        "title": "Calculer prix, TVA et solde"
+      },
+      "chase": {
+        "title": "Classer et rédiger les relances"
+      }
+    },
+    "to": {
+      "ledger": {
+        "title": "Bons de livraison, à encaisser, ventes",
+        "body": "Le cahier reste sur cet ordinateur"
+      }
+    }
+  }
+}

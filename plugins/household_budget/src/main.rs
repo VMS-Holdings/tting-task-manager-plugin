@@ -1,6 +1,8 @@
 //! household_budget: turns what a person writes about their spending into entries, and shows the month against its budget.
 //! No argument: host JSON-RPC on stdin/stdout. `mcp`: standalone stdio MCP server over the plugin's SQLite file.
+mod acts;
 mod amount;
+mod answers;
 mod app;
 mod cats;
 mod day;
@@ -10,6 +12,7 @@ mod ledger;
 mod look;
 mod mcp;
 mod month;
+mod offers;
 mod reader;
 mod rpc;
 mod sample;

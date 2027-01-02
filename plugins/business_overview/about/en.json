@@ -1,0 +1,59 @@
+{
+  "short": { "title": "Paste your reports, see the whole company on one screen" },
+  "screens": {
+    "home": {
+      "title": "Your numbers on one screen",
+      "body": "See sales, purchases, receivables, inventory, labor and operating profit next to the prior month."
+    },
+    "draft": {
+      "title": "Paste it and it gets sorted",
+      "body": "AI works out which month and which numbers each table holds. Only what you confirm is added."
+    },
+    "profit": {
+      "title": "Every month, item by item",
+      "body": "Put several months side by side to see which items cut into profit."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Paste your reports and click “Read”",
+      "body": "Income statement, purchases, receivables and inventory tables can go in together. CSV, TSV and TXT files open too."
+    },
+    "apply": {
+      "title": "Check the numbers and click “Add”",
+      "body": "Fix anything wrong right there. You can also undo after adding."
+    },
+    "look": {
+      "title": "Click “Review this month”",
+      "body": "See why the numbers changed and up to three things to fix first. You can add them to your to-dos."
+    }
+  },
+  "flow": {
+    "from": {
+      "reports": {
+        "title": "Scattered reports",
+        "body": "Tables copied from Excel, chat messages, CSV, TSV, TXT"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Work out which month and which numbers"
+      },
+      "sum": {
+        "title": "Calculate profit and compare with the prior month"
+      },
+      "look": {
+        "title": "Find the reasons and what to fix first"
+      }
+    },
+    "to": {
+      "screen": {
+        "title": "Business overview on one screen",
+        "body": "Your data is saved only on this computer"
+      },
+      "todos": {
+        "title": "To-do list"
+      }
+    }
+  }
+}

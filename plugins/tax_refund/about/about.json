@@ -1,0 +1,66 @@
+{
+  "short": { "title": "$t:short.title" },
+  "icon": "receipt",
+  "screens": [
+    {
+      "image": "home",
+      "title": "$t:screens.home.title",
+      "body": "$t:screens.home.body"
+    },
+    {
+      "image": "check",
+      "title": "$t:screens.check.title",
+      "body": "$t:screens.check.body"
+    },
+    {
+      "image": "find",
+      "title": "$t:screens.find.title",
+      "body": "$t:screens.find.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-write",
+      "title": "$t:steps.write.title",
+      "body": "$t:steps.write.body"
+    },
+    {
+      "image": "step-save",
+      "title": "$t:steps.save.title",
+      "body": "$t:steps.save.body"
+    },
+    {
+      "image": "step-find",
+      "title": "$t:steps.find.title",
+      "body": "$t:steps.find.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.text.title",
+        "body": "$t:flow.from.text.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.split.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.sum.title"
+      },
+      {
+        "title": "$t:flow.work.find.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.refund.title",
+        "body": "$t:flow.to.refund.body"
+      }
+    ]
+  }
+}

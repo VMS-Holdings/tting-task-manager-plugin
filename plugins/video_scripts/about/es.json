@@ -1,0 +1,80 @@
+{
+  "short": {
+    "title": "De un título al guion que lees al grabar"
+  },
+  "screens": {
+    "ideas": {
+      "title": "Todo lo que quieres grabar, en un solo lugar",
+      "body": "Las ideas que apuntas tú y las que propone la IA se reúnen en tarjetas. Abre una, pule el título y empieza el guion."
+    },
+    "script": {
+      "title": "Pide cambios solo en la frase que elijas",
+      "body": "La IA te muestra su versión junto a tu texto actual. Solo entra en el guion si pulsas «Reemplazar», y el texto anterior se conserva."
+    },
+    "swipe": {
+      "title": "Decide idea por idea",
+      "body": "Elige las que quieras grabar y descarta el resto. Si te equivocas, deshazlo y listo."
+    }
+  },
+  "good": {
+    "next": {
+      "title": "Si no sabes qué grabar después",
+      "body": "Describe tu canal o lo que buscas y la IA te propone ideas. También puede inspirarse en los títulos recientes de un canal que te guste. No busca los videos con más éxito de todo YouTube."
+    },
+    "facts": {
+      "title": "Si te preocupa dar un dato falso",
+      "body": "Adjunta textos, archivos, páginas web o artículos de Wikipedia y la IA escribirá a partir de ellos. Las cifras que no estén en tus fuentes ni en tus respuestas quedan marcadas. Las transcripciones de videos las pegas tú."
+    },
+    "self": {
+      "title": "Si prefieres escribir sin IA",
+      "body": "Aunque la IA no responda, puedes escribirlo todo a mano, de la idea al guion, y exportarlo. No crea miniaturas ni videos, ni los publica."
+    }
+  },
+  "steps": {
+    "title": {
+      "title": "Escribe un título y pulsa «Escribir guion»",
+      "body": "También puedes partir de una idea guardada: el título y el tema pasan tal cual."
+    },
+    "outline": {
+      "title": "Arma la estructura del video con «Crear esquema»",
+      "body": "Cada subtítulo lleva su tiempo estimado. Revisa el esquema, corrígelo y luego pídele el guion a la IA o escríbelo tú."
+    },
+    "prompter": {
+      "title": "Pulsa «Teleprompter» para ver el guion en grande",
+      "body": "Corrige las frases que no suenen bien y lee con letra grande. El teleprompter se abre solo dentro de esta ventana, así que agrándala."
+    }
+  },
+  "flow": {
+    "from": {
+      "own": {
+        "title": "Un título y lo que cuentas de tu canal",
+        "body": "Si usas la IA, se envían al modelo la descripción del canal, tu texto y las fuentes adjuntas"
+      },
+      "public": {
+        "title": "Material público que tú eliges",
+        "body": "Lee las páginas web que indiques y la lista pública de videos del canal. A Wikipedia solo se envían los términos de búsqueda"
+      }
+    },
+    "work": {
+      "ideas": {
+        "title": "Proponer ideas y títulos"
+      },
+      "write": {
+        "title": "Escribir y corregir el esquema y el guion"
+      },
+      "count": {
+        "title": "Calcular el tiempo de lectura"
+      }
+    },
+    "to": {
+      "script": {
+        "title": "Un guion para leer al grabar",
+        "body": "Cópialo o descárgalo en Word o PDF. Se guarda en este equipo"
+      },
+      "prompter": {
+        "title": "Teleprompter",
+        "body": "Letra grande que llena la ventana del plugin"
+      }
+    }
+  }
+}

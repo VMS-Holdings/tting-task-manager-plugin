@@ -5,19 +5,19 @@ const tagSlot = h('div', {}), expActs = h('div', { class: 'acts' })
 
 function drawExperiences() {
   const all = S.experiences, bar = byId('exp-tools')
-  if (!expSearch.isConnected) put(bar, expSearch, tagSlot, h('span', { class: 'gap' }), expActs)
+  if (!expSearch.isConnected) into(bar, expSearch, tagSlot, h('span', { class: 'gap' }), expActs)
   expSearch.hidden = tagSlot.hidden = !all.length
   expSearch.placeholder = t('exp.search')
   expSearch.setAttribute('aria-label', t('exp.search'))
   const tags = [...new Set(all.flatMap((x) => x.tags))]
   if (U.tag && !tags.includes(U.tag)) U.tag = null
   paint(tagSlot, [tags, U.tag], () => tags.length > 0 && select(U.tag ?? '', [['', t('exp.all_tags')], ...tags.map((x) => [x, x])], (v) => { U.tag = v || null; drawExperienceList() }, { id: 'exp-tag', 'aria-label': t('field.tags') }))
-  paint(expActs, 0, () => [btn(t('exp.many'), manyExperiences, '', { id: 'many-exp' }), btn([svg('plus', 15), t('exp.add')], () => experienceForm(), 'accent', { id: 'add-exp' })])
+  paint(expActs, !!U.careers, () => [U.careers && btn(t('exp.careers'), takeCareers, '', { id: 'take-careers' }), btn(t('exp.many'), manyExperiences, '', { id: 'many-exp' }), btn([svg('plus', 15), t('exp.add')], () => experienceForm(), 'accent', { id: 'add-exp' })])
   drawExperienceList()
 }
 function drawExperienceList() {
   const q = U.expQ, rows = S.experiences.filter((x) => (!U.tag || x.tags.includes(U.tag)) && (!q || [x.title, x.period, x.body, ...x.tags].some((s) => s.toLowerCase().includes(q))))
-  paint('experiences', [rows, S.experiences.length > 0, [...U.freshExp]], () => rows.length ? rows.map((x) => h('article', { class: 'exp' + (U.freshExp.has(x.id) ? ' fresh' : ''), 'data-exp': x.id, onclick: () => experienceForm(x) },
+  paint('experiences', [rows, S.experiences.length > 0, [...U.freshExp]], () => rows.length ? rows.map((x) => h('article', { class: 'exp' + (U.freshExp.has(x.id) ? ' fresh' : ''), 'data-id': x.id, 'data-exp': x.id, onclick: () => experienceForm(x) },
     h('div', { class: 'line' }, h('button', { type: 'button', class: 'open', 'data-k': 'exp' + x.id }, x.title), x.period && h('span', { class: 'hint' }, x.period)),
     h('p', { class: 'cut two' }, x.body), x.tags.length > 0 && h('div', { class: 'tags' }, x.tags.map((s) => h('span', { class: 'tag' }, s)))))
     : S.experiences.length ? h('div', { class: 'none' }, h('p', {}, t('exp.no_match')))
@@ -62,6 +62,25 @@ async function experienceForm(x = null) {
     foot: [x && btn(t('common.delete'), remove, 'quiet danger', { id: 'delete-exp' }), h('span', { class: 'gap' }), btn(t('common.save'), save, 'accent', { id: 'save-exp' })] })
 }
 
+async function takeCareers() {
+  const { rows, read_on: readOn } = U.careers, here = new Set(S.experiences.filter((x) => x.from?.plugin === 'resume').map((x) => x.from.id)), picked = new Set()
+  const count = () => { go.textContent = t('exp.careers_add', { n: picked.size }); go.disabled = !picked.size || picked.size > 50 }
+  const go = btn('', () => once('careers', async () => {
+    const { ids } = await call('careers.take', { ids: rows.map((x) => x.id).filter((id) => picked.has(id)) })
+    shutSheet()
+    markFreshExp(ids)
+    await load()
+    undoable(t('exp.added', { n: ids.length }), () => call('experience.delete', { ids }))
+  }), 'accent', { id: 'save-careers' })
+  const row = (x) => h('label', { class: 'pick career' }, h('input', { type: 'checkbox', disabled: here.has(x.id), onchange: (e) => { picked[e.target.checked ? 'add' : 'delete'](x.id); count() } }),
+    h('span', { class: 'what' }, h('span', { class: 'line' }, h('b', {}, x.title), here.has(x.id) && h('span', { class: 'tag' }, t('exp.careers_here'))), x.period && h('span', { class: 'hint' }, x.period),
+      h('span', { class: 'cut two' }, x.body), x.cut && h('span', { class: 'hint' }, t('exp.careers_cut'))))
+  count()
+  await openSheet({ id: 'careers-form', title: t('exp.careers'), back: '#take-careers', foot: [h('span', { class: 'gap' }), go],
+    body: [h('p', { class: 'hint' }, t('exp.careers_hint'), readOn && ` ${t('exp.careers_read', { date: dayText(readOn) })}`), h('div', {}, rows.map(row))],
+    leave: async () => !picked.size || confirmAsk(t('common.discard_title'), t('common.discard_body'), t('common.discard'), true) })
+}
+
 async function manyExperiences() {
   const area = h('textarea', { id: 'many-text', rows: 10, 'aria-label': t('exp.many'), placeholder: t('exp.guide') })
   const found = h('div', { class: 'found' }), go = btn(t('exp.many_add', { n: 0 }), () => once('many', async () => {
@@ -78,7 +97,7 @@ async function manyExperiences() {
     try { r = await call('experience.split', { text: area.value }) } catch (e) { return sayError(e) }
     if (mine !== turn) return
     ({ rows } = r)
-    put(found, rows.map((x, n) => h('div', { class: 'found-row' }, h('span', { class: 'n num' }, comma(n + 1)), h('span', { class: 'what' }, h('b', {}, x.title), h('span', { class: 'hint cut' }, x.body)))))
+    into(found, rows.map((x, n) => h('div', { class: 'found-row' }, h('span', { class: 'n num' }, comma(n + 1)), h('span', { class: 'what' }, h('b', {}, x.title), h('span', { class: 'hint cut' }, x.body)))))
     go.textContent = t('exp.many_add', { n: rows.length })
     go.disabled = !rows.length || rows.length > 50
   }

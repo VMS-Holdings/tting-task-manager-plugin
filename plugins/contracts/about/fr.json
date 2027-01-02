@@ -1,0 +1,60 @@
+{
+  "short": { "title": "Ne manquez plus la fin d’un contrat" },
+  "screens": {
+    "home": {
+      "title": "Vos contrats en un coup d’œil",
+      "body": "Les contrats bientôt terminés, les renouvellements à traiter et les contrats signés ce mois-ci tiennent sur un écran."
+    },
+    "detail": {
+      "title": "Chaque valeur avec sa source",
+      "body": "L’IA remplit le cocontractant, le montant et les dates. Cliquez sur une valeur pour aller à la phrase du contrat."
+    },
+    "review": {
+      "title": "Corriger les clauses défavorables",
+      "body": "L’IA explique le problème et propose un nouveau texte. Une fois validé, il entre aussitôt dans le contrat."
+    }
+  },
+  "steps": {
+    "add": {
+      "title": "Importez vos contrats dans « Nouveau contrat »",
+      "body": "Importez plusieurs fichiers PDF, Word ou texte à la fois, ou saisissez vous-même."
+    },
+    "check": {
+      "title": "Vérifiez les valeurs et cliquez sur « Valider »",
+      "body": "Corrigez les erreurs sur place. Après validation, le contrat rejoint le calendrier et les rappels."
+    },
+    "renew": {
+      "title": "Prolongez ou terminez dans « Renouvellements »",
+      "body": "Les contrats proches de l’échéance sont réunis ici. La nouvelle date de fin est déjà calculée."
+    }
+  },
+  "flow": {
+    "from": {
+      "file": {
+        "title": "Contrat",
+        "body": "PDF, photo, Word, fichier texte ou texte saisi"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Trouver le cocontractant, le montant et les dates"
+      },
+      "dates": {
+        "title": "Calculer la date de fin et la limite de préavis"
+      },
+      "clauses": {
+        "title": "Repérer les clauses défavorables et proposer un texte"
+      }
+    },
+    "to": {
+      "book": {
+        "title": "Liste des contrats et rappels",
+        "body": "Vos contrats ne sont enregistrés que sur cet ordinateur"
+      },
+      "paper": {
+        "title": "Contrat corrigé",
+        "body": "À télécharger en Word ou en texte"
+      }
+    }
+  }
+}

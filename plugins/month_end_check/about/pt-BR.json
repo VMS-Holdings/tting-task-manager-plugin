@@ -1,0 +1,66 @@
+{
+  "short": {
+    "title": "Fechamento: veja só o que não bate"
+  },
+  "screens": {
+    "share": {
+      "title": "Depósitos com outro nome, lado a lado",
+      "body": "Registro, ficha e banco na mesma linha. Quem vincula é uma pessoa. Com a opinião da IA ativada, nomes de pagadores, observações e diários vão para o modelo de IA escolhido no app."
+    },
+    "spend": {
+      "title": "Rateios a mais, num olhar",
+      "body": "Compara o pagamento real com o rateio por projeto. Ao corrigir, o valor original fica. Não julga se a despesa é elegível."
+    },
+    "close": {
+      "title": "Cada número até a linha de origem",
+      "body": "Copie os números do mês e abra as linhas que os formam. Ao fechar, os números ficam fixos e os dados travados."
+    }
+  },
+  "steps": {
+    "import": {
+      "title": "Cole o extrato e revise antes",
+      "body": "Aceita também arquivos xlsx, xls, csv e tsv. Salva só depois da conferência. Não busca dados no banco nem na operadora do cartão."
+    },
+    "link": {
+      "title": "Compare e clique em “Vincular depósito”",
+      "body": "A diferença resultante aparece antes do clique."
+    },
+    "close": {
+      "title": "Confira os números em “Fechamento”",
+      "body": "Se restarem casos, é preciso informar o motivo para fechar."
+    }
+  },
+  "flow": {
+    "from": {
+      "money": {
+        "title": "Dados de dinheiro",
+        "body": "Cadastro, quotas, banco, contabilidade, autorizações"
+      },
+      "work": {
+        "title": "Dados dos projetos",
+        "body": "Cartão, rateio, projetos, atendimentos"
+      }
+    },
+    "work": {
+      "compare": {
+        "title": "Comparar duas bases todo mês"
+      },
+      "suggest": {
+        "title": "Ordenar candidatos e ler diários"
+      },
+      "close": {
+        "title": "Uma pessoa confere e fecha"
+      }
+    },
+    "to": {
+      "list": {
+        "title": "Lista do que conferir",
+        "body": "O que bate só é contado"
+      },
+      "figures": {
+        "title": "Números e texto do fechamento",
+        "body": "Para copiar e colar. Nada é enviado nem protocolado"
+      }
+    }
+  }
+}

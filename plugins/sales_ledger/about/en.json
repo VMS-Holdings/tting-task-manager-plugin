@@ -1,0 +1,60 @@
+{
+  "short": { "title": "Order messages go straight into your ledger" },
+  "screens": {
+    "draft": {
+      "title": "Paste it and get sales and payments",
+      "body": "Paste order messages and deposit alerts as they are, and AI finds the sales and payments in them. Prices and amounts are worked out from your ledger, and only what you have checked is recorded."
+    },
+    "statement": {
+      "title": "A delivery statement right away",
+      "body": "Enter a sale and get a delivery statement with tax and balance filled in. Save it as a file to print, or copy it as text to paste into a chat."
+    },
+    "owed": {
+      "title": "Who is late, and by how much",
+      "body": "See receivables and overdue money for each customer. AI suggests whom to contact first and writes the messages. You send them yourself."
+    },
+    "report": {
+      "title": "How much you have sold",
+      "body": "Group sales by customer, item, date or month and compare them with the period before. Sales are shown without tax."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Paste the text you got and click “Read”",
+      "body": "A TXT or CSV file works too. The pasted text and your customer and item names are sent to AI."
+    },
+    "put": {
+      "title": "Check what was read and click “Record”",
+      "body": "Customers to choose and missing prices are marked. You can still undo it afterwards."
+    },
+    "chase": {
+      "title": "In “Receivables”, click “Write messages”",
+      "body": "Names, amounts and dates of overdue customers are sent to AI. You can edit the messages, then copy and send them yourself."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Text you got",
+        "body": "Order messages, deposit alerts, emails, TXT, CSV"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Find sales and payments"
+      },
+      "sum": {
+        "title": "Work out prices, tax and balances"
+      },
+      "chase": {
+        "title": "Write reminders in order of urgency"
+      }
+    },
+    "to": {
+      "ledger": {
+        "title": "Delivery statements, receivables, sales",
+        "body": "The ledger stays on this computer"
+      }
+    }
+  }
+}

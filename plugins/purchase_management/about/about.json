@@ -1,0 +1,91 @@
+{
+  "icon": "truck",
+  "short": {
+    "title": "$t:short.title"
+  },
+  "screens": [
+    {
+      "image": "home",
+      "title": "$t:screens.home.title",
+      "body": "$t:screens.home.body"
+    },
+    {
+      "image": "catalog",
+      "title": "$t:screens.catalog.title",
+      "body": "$t:screens.catalog.body"
+    },
+    {
+      "image": "owed",
+      "title": "$t:screens.owed.title",
+      "body": "$t:screens.owed.body"
+    }
+  ],
+  "good": [
+    {
+      "image": "good-less",
+      "title": "$t:good.less.title",
+      "body": "$t:good.less.body"
+    },
+    {
+      "image": "good-items",
+      "title": "$t:good.items.title",
+      "body": "$t:good.items.body"
+    }
+  ],
+  "steps": [
+    {
+      "image": "step-need",
+      "title": "$t:steps.need.title",
+      "body": "$t:steps.need.body"
+    },
+    {
+      "image": "step-order",
+      "title": "$t:steps.order.title",
+      "body": "$t:steps.order.body"
+    },
+    {
+      "image": "step-receive",
+      "title": "$t:steps.receive.title",
+      "body": "$t:steps.receive.body"
+    },
+    {
+      "image": "step-owed",
+      "title": "$t:steps.owed.title",
+      "body": "$t:steps.owed.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.used.title",
+        "body": "$t:flow.from.used.body"
+      },
+      {
+        "title": "$t:flow.from.paper.title",
+        "body": "$t:flow.from.paper.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.read.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.count.title"
+      },
+      {
+        "title": "$t:flow.work.match.title"
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.order.title",
+        "body": "$t:flow.to.order.body"
+      },
+      {
+        "title": "$t:flow.to.owed.title",
+        "body": "$t:flow.to.owed.body"
+      }
+    ]
+  }
+}

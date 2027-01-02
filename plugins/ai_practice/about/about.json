@@ -1,0 +1,70 @@
+{
+  "short": { "title": "$t:short.title" },
+  "icon": "graduation-cap",
+  "screens": [
+    {
+      "image": "courses",
+      "title": "$t:screens.courses.title",
+      "body": "$t:screens.courses.body"
+    },
+    {
+      "image": "result",
+      "title": "$t:screens.result.title",
+      "body": "$t:screens.result.body"
+    },
+    {
+      "image": "story",
+      "title": "$t:screens.story.title",
+      "body": "$t:screens.story.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-try",
+      "title": "$t:steps.try.title",
+      "body": "$t:steps.try.body"
+    },
+    {
+      "image": "step-chat",
+      "title": "$t:steps.chat.title",
+      "body": "$t:steps.chat.body"
+    },
+    {
+      "image": "step-submit",
+      "title": "$t:steps.submit.title",
+      "body": "$t:steps.submit.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.task.title",
+        "body": "$t:flow.from.task.body"
+      },
+      {
+        "title": "$t:flow.from.topic.title",
+        "body": "$t:flow.from.topic.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.talk.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.judge.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.sum.title"
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.score.title",
+        "body": "$t:flow.to.score.body"
+      }
+    ]
+  }
+}

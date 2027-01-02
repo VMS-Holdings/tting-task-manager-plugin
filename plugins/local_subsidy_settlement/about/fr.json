@@ -1,0 +1,62 @@
+{
+  "short": {
+    "title": "Justifiez votre subvention à partir du relevé"
+  },
+  "screens": {
+    "review": {
+      "title": "Le solde concorde-t-il ?",
+      "body": "L’écart est détaillé en intérêts, remboursements et opérations non rapprochées. Aucun autre logiciel à installer, aucun compte à créer."
+    },
+    "bank": {
+      "title": "Poste et financement, ligne par ligne",
+      "body": "Voyez et corrigez sur chaque ligne les dépenses Province, Commune et apport propre."
+    },
+    "report": {
+      "title": "Rapport au modèle de la collectivité",
+      "body": "Choisissez le modèle officiel ou un modèle importé, puis téléchargez en Excel. Avec des fonds nationaux ou une gestion déléguée, vérifiez la procédure à part."
+    }
+  },
+  "steps": {
+    "import": {
+      "title": "Collez le relevé dans « Importer un relevé »",
+      "body": "Les fichiers Excel et CSV conviennent aussi. Vérifiez les lignes nouvelles et déjà présentes, puis ajoutez-les."
+    },
+    "book": {
+      "title": "Choisissez poste et financement, puis « Inscrire au livre »",
+      "body": "Tout peut se faire à la main. Les opérations non définies ne partent au modèle d’IA que si vous cliquez sur « Remplir avec l’IA », longs numéros masqués."
+    },
+    "form": {
+      "title": "Choisissez un modèle, puis « Télécharger en Excel »",
+      "body": "Importez le modèle de la collectivité en Excel ou CSV, ou collez le tableau. Les documents .hwp et PDF ne sont pas lus directement."
+    }
+  },
+  "flow": {
+    "from": {
+      "bank": {
+        "title": "Relevé bancaire",
+        "body": "Excel, CSV, tableau collé ou lignes saisies"
+      },
+      "grant": {
+        "title": "Décision d’attribution",
+        "body": "Texte collé ou montants saisis. Pour .hwp et PDF, copiez le texte"
+      }
+    },
+    "work": {
+      "fill": {
+        "title": "Suggérer type et poste"
+      },
+      "sum": {
+        "title": "Calculer par financement"
+      },
+      "match": {
+        "title": "Rapprocher du solde"
+      }
+    },
+    "to": {
+      "report": {
+        "title": "Rapport Excel",
+        "body": "Sans accès aux systèmes publics, sans dépôt ni virement"
+      }
+    }
+  }
+}

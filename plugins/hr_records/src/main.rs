@@ -2,6 +2,7 @@
 //! No argument: host JSON-RPC on stdin/stdout. `mcp`: standalone stdio MCP server over the plugin's SQLite file.
 mod app;
 mod book;
+mod contract;
 mod day;
 mod db;
 mod draft;
@@ -14,6 +15,7 @@ mod private;
 mod reader;
 mod rpc;
 mod sample;
+mod share;
 mod state;
 mod table;
 #[cfg(test)]

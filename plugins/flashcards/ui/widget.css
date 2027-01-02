@@ -1,0 +1,24 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 14px; line-height: 1.3; }
+#widget { height: 100%; }
+.all { display: flex; align-items: center; gap: 14px; width: 100%; height: 100%; margin: 0; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.all:hover { background: var(--hover); }
+.all:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.all > * { min-width: 0; }
+.sum { flex: none; max-width: 46%; }
+.sum b { display: block; font-size: 38px; font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.sub { color: var(--ink2); font-size: 12px; }
+.sum .sub, .said, .said + .sub { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.said { font-size: 16px; font-weight: 600; }
+.said + .sub { margin-top: 3px; }
+.decks { flex: 1; }
+.deck { display: flex; gap: 8px; height: 24px; line-height: 24px; }
+.deck .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.deck .n { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tall { flex-direction: column; align-items: stretch; gap: 10px; padding-top: 6px; }
+.tall .sum { max-width: none; }
+.tall .said, .tall .said + .sub { -webkit-line-clamp: 6; }
+.compact { justify-content: center; padding: 0 6px; text-align: center; }
+.compact .sum { max-width: 100%; }
+.compact .said { font-size: 14px; -webkit-line-clamp: 4; }

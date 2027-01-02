@@ -1,0 +1,66 @@
+{
+  "short": { "title": "Mira cuánto le queda por gastar a cada proyecto" },
+  "screens": {
+    "report": {
+      "title": "Lo disponible, de un vistazo",
+      "body": "Al presupuesto se le resta lo gastado y los pedidos sin pagar, y ves cuánto queda disponible en cada partida. Lo que falta aparece en rojo."
+    },
+    "check": {
+      "title": "Pega los movimientos y la partida ya viene elegida",
+      "body": "Pega tal cual los movimientos de la tarjeta. La IA los separa uno a uno y elige de qué presupuesto sale cada gasto. Solo se guardan las filas que confirmas."
+    },
+    "orders": {
+      "title": "También cuenta lo pedido y aún sin pagar",
+      "body": "Al añadir un pedido, su importe se resta ya de lo disponible. Con cada pago ves cuánto queda pendiente."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Pulsa «Añadir» y pega los datos",
+      "body": "Puedes pegar un presupuesto, movimientos de la tarjeta, un pedido o un cambio aprobado. También sirven archivos de Excel o CSV."
+    },
+    "check": {
+      "title": "Revisa lo leído y guárdalo",
+      "body": "Fíjate en lo que tiene subrayado ondulado. Después de guardar, puedes deshacerlo todo de una vez."
+    },
+    "ask": {
+      "title": "Antes de comprar, escribe qué quieres y el importe",
+      "body": "Verás al momento si alcanza o cuánto falta. Si falta, también te propone de qué partida moverlo."
+    }
+  },
+  "flow": {
+    "from": {
+      "books": {
+        "title": "Presupuesto y gastos",
+        "body": "Texto pegado, Excel o CSV"
+      },
+      "order": {
+        "title": "Pedidos"
+      },
+      "change": {
+        "title": "Cambios aprobados"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Leer y elegir la partida"
+      },
+      "check": {
+        "title": "Revisar importes y duplicados"
+      },
+      "sum": {
+        "title": "Calcular lo disponible"
+      }
+    },
+    "to": {
+      "left": {
+        "title": "Disponible",
+        "body": "Por proyecto, partida y fuente"
+      },
+      "file": {
+        "title": "Informe en Excel",
+        "body": "Con texto explicativo y tablas"
+      }
+    }
+  }
+}

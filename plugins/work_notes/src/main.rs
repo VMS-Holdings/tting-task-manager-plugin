@@ -1,5 +1,7 @@
 //! work_notes: turns rough notes into notes and tasks, and answers from them.
 //! No argument: host JSON-RPC on stdin/stdout. `mcp`: standalone stdio MCP server over the plugin's SQLite file.
+mod acts;
+mod answers;
 mod app;
 mod ask;
 mod body;
@@ -13,6 +15,7 @@ mod notes;
 mod organize;
 mod rpc;
 mod sample;
+mod shape;
 #[cfg(test)]
 mod tests;
 mod text;

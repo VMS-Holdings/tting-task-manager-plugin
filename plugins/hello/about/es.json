@@ -1,14 +1,21 @@
 {
+  "short": {
+    "title": "Escribe un nombre y sale un saludo"
+  },
   "screens": {
     "greet": {
       "title": "Saludos",
-      "body": "Escribe a quién quieres saludar. La IA prepara un saludo para cada persona y lo revisas antes de guardar."
+      "body": "Escribe a quién quieres saludar. La IA prepara un saludo para cada persona y lo revisas antes de guardar, hasta 20 a la vez. Se quedan aquí y no se envían a nadie."
     }
   },
   "steps": {
     "greet": {
       "title": "Escribe a quién saludar y pulsa «Crear saludos»",
-      "body": "Puedes poner a varias personas. Cambia o quita una fila y guarda."
+      "body": "Lo que escribes se envía al modelo de IA elegido en la aplicación. Si la IA no responde, cada nombre entre comas recibe el saludo de los ajustes."
+    },
+    "save": {
+      "title": "Revisa los saludos y guárdalos",
+      "body": "Cambia un saludo o desmárcalo para no guardarlo. Lo que guardas o eliminas se puede deshacer enseguida."
     }
   }
 }

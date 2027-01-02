@@ -1,0 +1,60 @@
+{
+  "short": { "title": "L’IA prépare votre prochaine relève d’équipage" },
+  "screens": {
+    "chart": {
+      "title": "Qui embarque, qui débarque, et quand",
+      "body": "Pour chaque navire, des barres montrent les périodes à bord par fonction. Les vides et les relèves à désigner se voient tout de suite."
+    },
+    "plan": {
+      "title": "Un plan de relève établi par l’IA",
+      "body": "Pour chaque poste vacant et chaque débarquement proche, elle propose une relève et une date, et dit pourquoi. Vous pouvez changer les deux."
+    },
+    "certs": {
+      "title": "Certificats bientôt expirés",
+      "body": "Brevets, passeports, visites médicales et contrats, classés par date d’expiration. Filtrez par navire, fonction ou échéance."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Collez la liste des marins dans « Lire et ajouter »",
+      "body": "Un tableau Excel, un e-mail ou un fichier xlsx, csv ou pdf convient. Vérifiez les lignes lues, puis ajoutez-les. Pour découvrir, cliquez d’abord sur « Essayer avec un exemple »."
+    },
+    "plan": {
+      "title": "Dans « Planifier les relèves avec l’IA », cliquez sur « Planifier »",
+      "body": "À cette étape, ni les noms ni les coordonnées ne sont envoyés à l’IA. Vérifiez les relèves, puis cliquez sur « Ajouter au plan » pour les enregistrer."
+    },
+    "notice": {
+      "title": "Enregistrez l’avis d’embarquement et de débarquement depuis « Documents »",
+      "body": "Une seule feuille réunit qui débarque, qui embarque et les certificats à vérifier. Ouvrez-la depuis le dossier Téléchargements pour l’imprimer."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Listes de marins et e-mails",
+        "body": "Excel, CSV, TXT, PDF contenant du texte ou texte collé"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Répartir en marins, certificats et embarquements"
+      },
+      "count": {
+        "title": "Vérifier les expirations, les postes vacants et les dates qui se chevauchent"
+      },
+      "plan": {
+        "title": "Choisir les relèves et les dates"
+      }
+    },
+    "to": {
+      "board": {
+        "title": "Graphique des relèves et alertes d’expiration",
+        "body": "Les données restent sur cet ordinateur"
+      },
+      "paper": {
+        "title": "Plan de relève et avis d’embarquement et de débarquement",
+        "body": "Enregistrés en fichiers à imprimer"
+      }
+    }
+  }
+}

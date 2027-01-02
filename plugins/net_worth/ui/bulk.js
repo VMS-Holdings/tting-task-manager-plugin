@@ -2,16 +2,18 @@
 const bulkBox = (i) => i.kind !== 'invest' ? 'amount' : i.mode === 'units' ? 'price' : 'value'
 /** Only what was typed is kept, so a value the assistant changes meanwhile shows in the other boxes. */
 const bulkChanged = () => U.bulk ? S.items.filter((i) => i.id in U.bulk.text && U.bulk.text[i.id] !== i.boxes[bulkBox(i)]).map((i) => ({ id: i.id, text: U.bulk.text[i.id] })) : []
+const newBulk = () => ({ text: {}, notes: {}, touch: true, rows: new Map() })
 function startBulk() {
   if (!S.items.length) return
-  U.bulk ??= { text: {}, notes: {}, touch: true, rows: new Map() }
+  U.bulk ??= newBulk()
   U.only = null
   goTab('items')
   reveal(byId('body'))
   byId('body').querySelector('[data-bulk]')?.focus({ preventScroll: true })
 }
+const mayStopBulk = async () => !bulkChanged().length || await confirmAsk(t('panel.leave_title'), t('panel.leave_body'), t('panel.leave'), true)
 async function stopBulk() {
-  if (bulkChanged().length && !await confirmAsk(t('panel.leave_title'), t('panel.leave_body'), t('panel.leave'), true)) return
+  if (!await mayStopBulk()) return
   U.bulk = null
   still(drawBody)
 }
@@ -58,7 +60,7 @@ function bulkRow(item) {
   input.value = U.bulk.text[id] ?? i.boxes[bulkBox(i)]
   fill(i)
   U.bulk.rows.set(id, fill)
-  return h('label', { class: 'line' }, h('span', { class: 'who' }, h('b', {}, i.name), h('span', { class: 'sub' }, [i.place, boxName(bulkBox(i), i.kind)].filter(Boolean).join(' · '))), on, was, h('span', { class: 'box' }, input, i.currency !== S.base && h('span', { class: 'sub' }, i.currency)), note)
+  return h('label', { class: 'line', 'data-id': id }, h('span', { class: 'who' }, h('b', {}, i.name), h('span', { class: 'sub' }, [i.place, boxName(bulkBox(i), i.kind)].filter(Boolean).join(' · '))), on, was, h('span', { class: 'box' }, input, i.currency !== S.base && h('span', { class: 'sub' }, i.currency)), note)
 }
 function drawBulkSave() {
   const b = byId('bulk-save')

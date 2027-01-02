@@ -1,0 +1,68 @@
+{
+  "short": {
+    "title": "Vérifiez vos chiffres dans trois sources"
+  },
+  "screens": {
+    "due": {
+      "title": "Obligation et date limite",
+      "body": "Indique si vous devez publier selon les sociétaires et le capital, les jours restants et ce qu’il reste à faire."
+    },
+    "compare": {
+      "title": "Comparer trois sources",
+      "body": "Ne montre que les écarts entre l’approuvé, les comptes et les réalisations. Choisissez la valeur et le motif sur place."
+    },
+    "sheet": {
+      "title": "Recopier étape par étape",
+      "body": "Les valeurs et leur source, dans l’ordre du site de publication. Un clic pour copier."
+    }
+  },
+  "good": {
+    "reserve": {
+      "title": "Alerte si la réserve est insuffisante",
+      "body": "Calcule la réserve légale obligatoire selon le type de coopérative et l’excédent."
+    },
+    "ratio": {
+      "title": "Vérifiez les 40 % à l’avance",
+      "body": "Calcule la part de l’activité principale au budget et à la clôture. 39,9 % n’est jamais arrondi à 40 %."
+    }
+  },
+  "steps": {
+    "bring": {
+      "title": "Collez des documents ou ajoutez des fichiers",
+      "body": "Lit le rapport de clôture, les états financiers, le registre et les PV, et repère valeurs et lignes."
+    },
+    "decide": {
+      "title": "Tranchez les écarts",
+      "body": "Si deux sources divergent, choisissez laquelle retenir et notez le motif."
+    },
+    "copy": {
+      "title": "Copiez les valeurs sur le site de publication",
+      "body": "Ligne par ligne ou une étape entière."
+    }
+  },
+  "flow": {
+    "from": {
+      "papers": {
+        "title": "Documents de la coopérative",
+        "body": "Rapport de clôture, comptes, registre, PV, réalisations"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Repérer les valeurs"
+      },
+      "compare": {
+        "title": "Comparer et calculer"
+      },
+      "reason": {
+        "title": "Rédiger motifs et résumés"
+      }
+    },
+    "to": {
+      "sheet": {
+        "title": "Valeurs à publier",
+        "body": "Les documents restent sur cet ordinateur"
+      }
+    }
+  }
+}

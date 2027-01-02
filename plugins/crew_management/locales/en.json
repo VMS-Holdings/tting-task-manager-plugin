@@ -1,0 +1,131 @@
+{
+  "name": "Crew Management",
+  "description": "Keep sign-ons, sign-offs, reliefs and expiring certificates in one place. AI plans crew changes and fills in crew and certificates from a spreadsheet or an email.",
+  "menu": "Crew Management",
+  "settings": {
+    "model": "AI model",
+    "model_desc": "Used for crew change plans, reading in text and files, the to-do list and notice wording. Auto uses the model the app picks.",
+    "daily": "Daily reminder",
+    "daily_desc": "One reminder a day, after 9 a.m., when certificates have expired or expire within a month, or a crew change is due today.",
+    "months": "Usual time aboard (months)",
+    "months_desc": "Used to estimate the sign-off date of anyone without a due-off date or a contract. Enter 1 to 11."
+  },
+  "widget": { "now": "Crew to look after", "next": "Upcoming crew changes", "expiring": "Certificates expiring", "vacant": "Vacant positions", "rotate": "Changes in 30 days", "no_change": "No change planned", "empty": "Add your vessels and crew to see what needs care here." },
+  "tab": { "today": "Today", "rotation": "Crew change", "certs": "Certificates", "people": "Crew" },
+  "common": {
+    "close": "Close", "cancel": "Cancel", "save": "Save", "edit": "Edit", "delete": "Delete", "undo": "Undo", "undone": "Undone", "saved": "Saved", "deleted": "Deleted",
+    "more": "More", "see_all": "See all", "excel": "Export to Excel", "look": "Review", "add": "Add", "remove": "Remove", "none": "None",
+    "people": "{n, plural, one {# person} other {# people}}", "days": "{n, plural, one {# day} other {# days}}", "downloaded": "Saved {name} to your Downloads folder"
+  },
+  "left": { "never": "No expiry", "today": "Today", "days": "{n, plural, one {#d left} other {#d left}}", "past": "{n, plural, one {#d ago} other {#d ago}}" },
+  "status": { "aboard": "Aboard", "planned": "Joining", "idle": "Ashore" },
+  "aboard": { "yes": "Aboard", "no": "Not aboard", "short": "Yes" },
+  "class": { "officer": "Officers", "rating": "Ratings" },
+  "within": { "all": "Any time", "past": "Already expired", "months": "{n, plural, one {Within # month} other {Within # months}}" },
+  "filter": {
+    "vessel": "Vessel", "vessel_all": "All vessels", "rank": "Rank", "year": "Year", "name": "Name", "who": "Name or crew ID", "type": "Certificate", "within": "Period", "class": "Group", "aboard": "Aboard?", "nation": "Nationality", "basis": "As of", "status": "Status",
+    "more": "Filters {n}", "title": "Filters", "reset": "Clear all"
+  },
+  "col": {
+    "no": "No.", "vessel": "Vessel", "rank": "Rank", "name": "Name", "agency": "Agency", "on": "Sign-on", "due": "Due off", "next_on": "Relief date", "next": "Relief", "next_agency": "Next agency",
+    "off": "Sign-off", "days": "Days aboard", "follower": "Relief", "before": "Relieves", "rest": "Days ashore", "code": "Crew ID", "type": "Certificate", "issued": "Issued", "expires": "Expires", "aboard": "Aboard", "number": "Number", "copies": "Copies", "date": "Date", "move": "Movement", "nationality": "Nationality", "status": "Status"
+  },
+  "rank": {
+    "master": "Master", "officer1": "Chief Officer", "officer2": "2nd Officer", "officer3": "3rd Officer", "engineer_chief": "Chief Engineer", "engineer1": "1st Engineer", "engineer2": "2nd Engineer", "engineer3": "3rd Engineer", "bosun": "Bosun", "ab": "Able Seaman", "oiler1": "No.1 Oiler", "oiler": "Oiler", "oiler_a": "Oiler-A", "cook": "Chief Cook", "cadet": "Deck Cadet"
+  },
+  "type": {
+    "license": "CoC license", "radio": "Radio license", "passport": "Passport", "seaman_book": "Seaman’s book", "medical": "Medical certificate", "contract": "Employment contract", "safety": "Basic safety training", "rights": "Labor rights training", "alcohol": "Drug and alcohol test", "chemical": "Chemical test", "appointment": "Letter of appointment"
+  },
+  "kind": { "license": "License", "paper": "Certificate", "training": "Training", "appointment": "Appointment", "contract": "Contract" },
+  "needed": { "all": "Everyone", "officers": "Officers only", "none": "Not required" },
+  "check": { "ok": "OK", "none": "Missing", "before": "Expires before sign-on", "during": "Expires while aboard" },
+  "today": { "aboard": "Aboard", "rotate": "Changes in 30 days", "vacant": "Vacant", "expiring": "Expired or due in a month", "alone": "{n, plural, one {# without relief} other {# without relief}}" },
+  "todo": {
+    "title": "To do", "sort": "Sort with AI", "sorting": "Sorting", "sorted": "Sorted by AI at {time}", "by_rules": "Earliest date first", "no_answer": "AI did not answer, so this is sorted by date",
+    "nothing": "Nothing to take care of right now.", "vacant": "{n, plural, one {# position is vacant. Choose who joins.} other {# positions are vacant. Choose who joins.}}", "vacant_new": "{n, plural, one {# position is vacant. Add crew and put them aboard.} other {# positions are vacant. Add crew and put them aboard.}}", "done": "Mark {name} as done",
+    "act": { "renew_aboard": "{type}: renew or relieve earlier", "renew_after": "{type}: renew after sign-off", "renew_before": "{type}: renew before sign-on", "renew": "{type}: renew", "set_next": "No relief yet: choose who comes next", "set_due": "Set a due-off date first" }
+  },
+  "ships": { "title": "Manning status", "edit": "Vessels and manning", "manned": "{n} of {total} aboard", "vacant": "{n, plural, one {# vacant} other {# vacant}}", "no_seats": "Set the manning for this vessel", "next": "Next change", "no_next": "No change planned" },
+  "expiring": { "title": "Expiry alerts", "nothing": "No certificates expire within a month." },
+  "upcoming": { "title": "Upcoming changes", "choose": "Choose relief", "nothing": "No crew changes planned. Make a plan under “Crew change”." },
+  "first": { "title": "See who signs off, who signs on, and when", "body": "Add your vessels and crew to keep track of crew changes and expiring certificates.", "by_hand": "Enter by hand" },
+  "rotation": { "list": "List", "chart": "Chart", "past": "Past" },
+  "board": {
+    "empty": "Nobody is aboard this vessel.", "add": "Add someone aboard", "vacant": "Vacant", "set_next": "Choose a relief for {rank}", "set_due": "Set the due-off date for {name}", "gap": "{n, plural, one {# day vacant} other {# days vacant}}", "late": "{n, plural, one {Sign-off # day late} other {Sign-off # days late}}", "papers": "Check the certificates",
+    "due_saved": "Due-off date saved", "move_next": "Move the relief date too?", "move_next_body": "The relief date is set for {date}. To set a later due-off date, the relief date has to move with it.", "move_next_yes": "Move both", "changed": "This was changed elsewhere, so the current value is shown again"
+  },
+  "chart": { "all": "Show every position", "no_next": "No relief", "gap": "{n, plural, one {Vacant for # day} other {Vacant for # days}}", "span": "{from} to {to}", "open": "From {from}" },
+  "past": { "empty": "No past crew changes.", "last": "Latest change: {date} {vessel}, {n, plural, one {# person} other {# people}}" },
+  "stint": {
+    "aboard": "Aboard", "planned": "Joining", "done": "Signed off", "contract_end": "Contract ends", "follower": "Relief", "papers": "Certificate check", "person": "View crew member", "turn_on": "Sign on", "turn_off": "Sign off", "clear": "Clear plan", "cleared": "Plan cleared", "date": "Actual date", "turned_on": "Signed on", "turned_off": "Signed off", "off_alone": "Signing off without a relief leaves this position vacant."
+  },
+  "pick": {
+    "due_first": "Aboard with no due-off date. Set it first, then plan what comes next.", "title": "Choose a relief: {rank}", "title_vacant": "Fill the position: {rank}", "before": "Relieves {name}, aboard since {on}", "any": "Show other ranks", "nobody": "No one of this rank is ashore. Try turning on “Show other ranks”.", "never": "No time aboard yet", "save": "Set as relief", "save_vacant": "Assign", "force": "Assign anyway", "saved": "Relief set", "gap": "{n, plural, one {The position is vacant for # day after the previous person signs off.} other {The position is vacant for # days after the previous person signs off.}}", "contract": "Use contract end, {date}", "clear": "Clear plan", "now_aboard": "Already aboard", "seat": "Position"
+  },
+  "warn": {
+    "none": "{name}: {type} is missing.", "before": "{name}: {type} expires before sign-on ({date}).", "during": "{name}: {type} expires while aboard ({date}).", "rank": "{name}: rank does not match this position ({rank})."
+  },
+  "plan": {
+    "open": "Plan changes with AI", "title": "Plan crew changes", "days": "{n, plural, one {Next # day} other {Next # days}}", "span": "Period", "make": "Plan", "again": "Plan again", "stop": "Stop", "thinking": "Comparing time ashore and certificates to choose reliefs", "sent": "Only crew IDs, ranks, dates and certificate names are sent to AI.", "by_rules": "AI did not answer, so this plan follows fixed rules.",
+    "about": "Chooses a relief for everyone due off soon and for every vacant position, and groups nearby changes on one day. You can edit everything before saving.", "nobody": "Nobody is due off and no position is vacant in this period.", "check": "Check the dates and reliefs before adding.", "include": "Include {rank}", "nobody_fits": "No relief", "nobody_long": "Nobody suitable is ashore.", "no_due": "{n, plural, =0 {No due-off date} one {No due-off date, aboard # month} other {No due-off date, aboard # months}}", "open_seats": "{n, plural, one {No relief found: # position} other {No relief found: # positions}}", "lacking": "{name} (certificates missing)", "lacks": "{n, plural, one {# of this rank is ashore, but these are missing or expire before sign-on: {types}.} other {# of this rank are ashore, but these are missing or expire before sign-on: {types}.}}", "save": "{n, plural, one {Add to plan (#)} other {Add to plan (#)}}", "saved": "{n, plural, one {# relief added to the plan} other {# reliefs added to the plan}}", "changed": "Some rows changed in the meantime, so nothing was saved. Check the marked rows."
+  },
+  "why": {
+    "rested": "{n, plural, one {Longest ashore at # day, and all certificates are in order.} other {Longest ashore at # days, and all certificates are in order.}}", "first": "No time aboard yet, but all certificates are in order.", "papers": "The only suitable person, but this expires while aboard: {type}."
+  },
+  "carry": {
+    "title": "Carry out change", "off": "Signing off", "on": "Signing on", "date": "Actual date", "do": "{n, plural, one {Change # position} other {Change # positions}}", "done": "{n, plural, one {# position changed over} other {# positions changed over}}", "blocked": "Still aboard {vessel}", "include": "Change {rank}", "nobody_off": "Nobody signing off", "body": "The previous person is signed off, the relief is marked as aboard, and both are kept in their sea service history."
+  },
+  "certs": { "list": "List", "stats": "Totals", "empty": "No certificates expire in this period.", "no_match": "No certificates match these filters.", "widen": "Widen the period", "first": "Showing the first {n} of {total}. Use the filters to narrow the list." },
+  "stats": { "valid": "Valid", "soon": "Within a month", "past": "Expired", "none": "Missing", "share": "{n, plural, one {Out of # person} other {Out of # people}}" },
+  "cert": {
+    "add": "Add certificate", "edit": "Edit certificate", "renew": "Renew", "renew_title": "Renew certificate", "history": "Earlier versions", "no_copies": "No copies attached.", "person": "Crew member", "choose_person": "Choose a crew member", "choose_type": "Choose a certificate", "fill": "Valid for", "months": "{n, plural, one {# month} other {# months}}", "years": "{n, plural, one {# year} other {# years}}",
+    "from": "Contract start", "to": "Contract end", "attach": "Attach a copy", "drop": "Drop images or PDFs here, or click to choose. Up to 10 files, 20 MB each.", "sending": "Attaching", "delete_ask": "Delete this certificate?", "delete_body": "{n, plural, =0 {You can bring it back with Undo.} one {# copy is deleted with it. You can bring it back with Undo.} other {# copies are deleted with it. You can bring it back with Undo.}}", "renewed": "Certificate renewed", "saved": "Certificate saved", "copy_delete": "Delete copy", "pdf_saved": "PDF saved to your Downloads folder. Open it there to view it"
+  },
+  "types": { "title": "Certificate types", "name": "Certificate name", "kind": "Kind", "needed": "Required for", "add": "Add certificate type", "used": "In use, so it cannot be deleted", "delete_ask": "Delete this certificate type?" },
+  "alert": { "title": "Certificates expiring soon", "lead": "{soon, plural, one {# expires within a month} other {# expire within a month}}", "lead_both": "{soon, plural, one {# expires within a month} other {# expire within a month}}, {past, plural, one {# already expired} other {# already expired}}", "see": "View in Certificates" },
+  "person": {
+    "basic": "Profile", "certs": "Certificates", "moves": "Sea service", "planned": "Planned", "copies": "Copies", "add": "Add crew member", "new": "New crew member", "back": "Back to list", "nobody": "No matching crew.", "choose": "Choose a crew member on the left, or add a new one.", "urgent": "Has a certificate that has expired or expires within a month", "code_later": "A crew ID is assigned when you save.",
+    "code": "Crew ID", "agency": "Agency", "joined": "Date hired", "name": "Name", "name_en": "English name", "rank": "Rank", "nationality": "Nationality", "born": "Date of birth", "email": "Email", "phone": "Phone", "mobile": "Mobile", "emergency": "Emergency contact", "address": "Address", "address_en": "English address", "note": "Notes", "photo": "Change photo", "photo_remove": "Remove photo",
+    "no_certs": "No certificates yet.", "no_moves": "No sea service recorded.", "no_planned": "No sign-on planned.", "planned_how": "Choose the next vessel and sign-on date to see them here.", "moves_how": "Sign-ons and sign-offs are listed here once this person joins a vessel.", "used": "Aboard or due to join, so cannot be deleted", "no_copies": "No certificate copies attached.", "delete_ask": "Delete {name}?", "delete_body": "{n, plural, =0 {You can bring them back with Undo.} one {# certificate and its copies are deleted too. You can bring them back with Undo.} other {# certificates and their copies are deleted too. You can bring them back with Undo.}}", "saved": "Crew details saved"
+  },
+  "main": { "license": "CoC license", "radio": "Radio license", "passport": "Passport", "seaman_book": "Seaman’s book", "medical": "Medical", "contract": "Contract term" },
+  "move": { "on": "Sign on", "off": "Sign off" },
+  "vessels": { "title": "Vessels and manning", "name": "Vessel name", "add": "Add vessel", "new": "New vessel", "seats": "{n, plural, one {# position} other {# positions}}", "less": "One fewer {rank}", "more": "One more {rank}", "delete_ask": "Delete {name}?", "delete_body": "Its name stays in past crew changes.", "none": "No vessels yet. Enter a name and save.", "used": "In use by crew aboard or due to join, so it cannot be deleted", "saved": "Vessel and manning saved" },
+  "read": {
+    "title": "Read in", "paste": "Paste a spreadsheet, an email or a chat message as it is", "drop": "Choose a file", "kinds": "You can also drop an xlsx, csv, txt or text-based pdf file here.", "sent": "Pasted text is sent to the AI model as it is. For a table, only the header and the first 5 rows are sent.", "go": "Read", "reading": "Reading", "meanwhile": "You can use other screens. This opens again when it is done.", "all": "Select all", "stop": "Stop", "again": "Start over", "by_rules": "AI did not answer, so this was read by date formats and certificate names. Check the empty cells.", "nothing": "No crew or certificates could be read.",
+    "how": "Action", "how_new": "New crew", "how_add": "Add", "how_renew": "Renew", "how_same": "Already there", "how_twin": "Other number", "how_choose": "Choose who it is", "include": "Include {name}", "check": "Please check", "new_vessel": "Add as a new vessel", "more": "Show the columns on the right", "type_write": "Enter another name", "type_keep": "Add “{name}” as new", "new_type": "New name", "born": "Date of birth",
+    "save": "Add crew: {people}, certificates: {certs}", "saved": "Added crew: {people}, certificates: {certs}", "left": "{n, plural, one {# sign-on was left out because the vessel was not added: {vessels}} other {# sign-ons were left out because the vessel was not added: {vessels}}}", "need": "Fix the red cells to add these rows", "count": "{n, plural, one {# row read. Check it before adding} other {# rows read. Check them before adding}}"
+  },
+  "doc": {
+    "menu": "Documents", "plan": "Crew change plan", "notice": "Crew change notice", "vessel": "Vessel", "from": "From", "to": "To", "lang": "Document language", "company": "Company name", "place": "Place", "group": "Crew change", "text": "Message", "write": "Write with AI", "writing": "Writing", "written_by_rules": "AI did not answer, so the standard wording was used.", "reset": "Replace the message?", "reset_body": "With another crew change or language, the standard wording takes the place of this message.", "reset_yes": "Replace", "preview": "Preview", "save": "Save", "empty": "No crew changes in this period.", "no_group": "No crew changes planned. Choose a relief first.", "saved": "Saved to your Downloads folder. Open it in a browser to print"
+  },
+  "paper": {
+    "plan": "Crew Change Plan", "notice": "Crew Change Notice", "plan_file": "Crew_change_plan", "notice_file": "Crew_change_notice", "board_file": "Crew_change_list", "certs_file": "Certificate_list", "people_file": "Crew_list", "vessel": "Vessel", "span": "Period", "date": "Date of change", "place": "Place", "made": "Date issued", "company": "Company", "off": "Signing off", "on": "Signing on", "rank": "Rank", "name": "Name", "agency": "Agency", "on_date": "Sign-on date", "due": "Due off", "next": "Relief", "check": "Certificate check", "papers": "Certificates requiring attention", "papers_none": "No certificates require attention.", "sign_company": "For the company", "sign_master": "Master", "bars": "Crew change chart", "nobody": "To be decided", "no_papers": "None",
+    "text": "The crew change on board {vessel} will take place on {date}.\nCrew signing off are requested to complete their handover and pack their belongings by the day before the change.\nCrew signing on are requested to bring their passport, seaman’s book and original certificates.", "text_place": "The crew change will take place at {place}.", "text_papers": "The following must be checked before sign-on: {papers}."
+  },
+  "conflict": { "title": "Changed elsewhere", "gone": "This has been deleted", "gone_body": "You can still copy what you typed.", "now": "Current value", "reopen": "Reopen with current values", "mine": "Save only my changes" },
+  "leave": { "title": "Discard your changes?", "body": "Anything you have not saved will be lost.", "confirm": "Discard" },
+  "sample": {
+    "load": "Try with sample data", "clear": "Remove sample data", "clear_body": "Only the made-up vessels and crew are removed. Anything you added stays.", "on": "You are looking at made-up vessels and crew. None of them are real.", "loaded": "Sample data added", "cleared": "Sample data removed",
+    "vessel1": "Sample 1", "vessel2": "Sample 2", "agencies": "Hangyeol|Marumarin|Nusan Crew", "copy": "Sample certificate",
+    "people": "Han Dohyun|Seo Jaeyun|Moon Taeoh|Bae Siwoo|Noh Geonhu|Yoo Hangyeol|Lim Juwon|Kwon Yejun|Ryan Sabado|Bayu Santrio|Joel Magtangoy|Dendi Kusuma|Ramon Delviso|Mark Abanado|Yusuf Hakim|Paolo Reyesto|Shin Woojin|Ko Taekyung|Nam Kihoon|Cha Eunsung|Ha Junseo|Min Kyungho|Yang Sehoon|Pyo Jiho|Koo Nabin|Hendra Wijoyo|Jeric Bautisto|Anto Prabowo|Romel Castillono|Eko Santosa|Dimpa Raharjo|Nilo Garciano|Beni Surata|Kang Ian|Oh Sechan|Byun Jihu|Joo Haram|Rico Mandarang|Agus Winata|Jay Dumage|Tono Irawan|Noel Villareal",
+    "past": "Jin Seoho|Tak Minjae|Yook Jihoon|Do Youngjae|Sunwoo Bin|Ivan Kurnia|Carlo Dizon|Wisnu Ari|Pedro Salonga|Bang Hyunseok|Gil Taesung|Teo Nandan|Moha Rizki|Eom Sihyun|Dante Robles|Sugi Harta|Ma Minhyuk|Choo Sungjae|Gaspar Linto|Ok Jungwoo"
+  },
+  "notice": { "daily": "Certificates expired or expiring within a month: {certs}. Crew changing today: {people}." },
+  "card": {
+    "put_aboard": "Add crew already aboard", "take_back": "Undo crew change", "remove_photo": "Delete photo", "remove_copy": "Delete copy", "of": "Certificate", "check": "Check",
+    "carry": "Carry out change", "turn_on": "Sign on", "turn_off": "Sign off", "vessel": "Vessel", "date": "Date", "off": "Signing off", "on": "Signing on", "nobody": "None",
+    "remove_person": "Delete crew member", "remove_cert": "Delete certificate", "remove_vessel": "Delete vessel", "remove_type": "Delete certificate type", "remove_plan": "Clear plan", "clear_sample": "Remove sample data", "which": "To delete", "with": "Also deleted", "with_text": "Certificates: {certs}, copies: {copies}", "count": "Crew: {people}, vessels: {vessels}", "more": "{n} more"
+  },
+  "bad": {
+    "required": "This is required.", "name": "Enter a name or an English name.", "date": "Check the date.", "future": "This cannot be later than today.", "before_on": "This cannot be earlier than the sign-on date.", "before_issued": "This cannot be earlier than the issue date.", "same_name": "This name is already in use.", "too_long": "This is too long. The limit is {max} characters.",
+    "overlap_person": "{name} is aboard {vessel} from {from} to {to}.", "overlap_seat": "{name} holds this position from {from} to {to}.", "open_end": "an open date", "seat_used": "Positions that are filled or planned cannot be removed.", "type_used": "A certificate type in use cannot be deleted.", "person_used": "Crew who are aboard or due to join cannot be deleted. Sign them off or clear the plan first.", "vessel_used": "A vessel with crew aboard or due to join cannot be deleted. Sign them off or clear the plan first.", "seat": "This vessel has no such position.", "copies": "Each certificate can have up to 10 copies.", "undo_changed": "This was changed again afterwards, so it was not undone."
+  },
+  "error": {
+    "nothing": "Paste some text or choose a file first.", "too_long": "The text is too long. Up to 20,000 characters can be read.", "too_many": "The table is too long. Up to 500 rows can be read.", "no_text": "No text was found. Try uploading the picture in the app’s chat and saying “Add this as a crew certificate”.", "file_kind": "This file cannot be read. Choose an xlsx, csv, txt or pdf file.", "copy_kind": "Only images and PDFs can be attached.", "photo_kind": "Photos must be png, jpg, gif or webp images.", "too_big": "The file is too big. The limit is 20 MB for copies and 5 MB for photos.", "file_gone": "The file cannot be found.", "gone": "This has already been deleted.", "undo_late": "It is too late to undo this.",
+    "storage": "This could not be saved on your computer. Please try again.", "failed": "Something went wrong. Please try again.", "retry": "Try again"
+  },
+  "country": {
+    "KR": "South Korea", "PH": "Philippines", "ID": "Indonesia", "MM": "Myanmar", "VN": "Vietnam", "IN": "India", "CN": "China", "JP": "Japan", "TW": "Taiwan", "BD": "Bangladesh", "LK": "Sri Lanka", "PK": "Pakistan", "TH": "Thailand", "MY": "Malaysia", "SG": "Singapore", "KH": "Cambodia", "RU": "Russia", "UA": "Ukraine", "TR": "Türkiye", "GR": "Greece", "HR": "Croatia", "RO": "Romania", "BG": "Bulgaria", "PL": "Poland", "GE": "Georgia", "ME": "Montenegro", "GB": "United Kingdom", "US": "United States", "ES": "Spain", "PT": "Portugal", "IT": "Italy", "FR": "France", "NO": "Norway", "NL": "Netherlands", "DE": "Germany", "BR": "Brazil", "PE": "Peru", "MX": "Mexico", "EG": "Egypt"
+  }
+}

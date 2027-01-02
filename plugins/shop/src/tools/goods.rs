@@ -1,6 +1,6 @@
 //! Collected products, the product pool, suppliers and what is on sale in the shops.
 use super::desk::{Desk, grouped, named};
-use super::{Act, Done, Edit, Plan, Say, money, one_of, schema, tell, text, texts};
+use super::{Act, Done, Edit, Plan, Say, amount, count, fee, money, one_of, schema, tell, text, texts};
 use crate::app::App;
 use crate::collect;
 use crate::jobs;
@@ -9,18 +9,6 @@ use crate::rpc::{Out, ids, list, must, num, opt, s, yes};
 use crate::sell::{self, Channel, in_shop};
 use serde_json::{Value, json};
 use std::sync::Arc;
-
-fn amount(about: &str) -> Value {
-    json!({ "type": "number", "exclusiveMinimum": 0, "description": about })
-}
-
-fn fee(about: &str) -> Value {
-    json!({ "type": "number", "minimum": 0, "description": about })
-}
-
-fn count(least: i64, about: &str) -> Value {
-    json!({ "type": "integer", "minimum": least, "description": about })
-}
 
 pub const FIND: Edit = Edit {
     name: "edit_shop_find",
@@ -116,7 +104,7 @@ pub const PRODUCT: Edit = Edit {
     props: || {
         json!({
             "product": text("Product number such as P000117."), "products": texts("Product numbers."),
-            "name": text("Name buyers see."), "description": text("Plain text. A blank line starts a paragraph."), "category": text("Category."), "brand": text("Brand."), "origin": text("Country of origin."),
+            "name": text("Name buyers see."), "description": text("Plain text. A blank line starts a paragraph. Empty: none."), "category": text("Category. Empty: none."), "brand": text("Brand. Empty: none."), "origin": text("Country of origin. Empty: none."),
             "supplier": text("Name of a supplier, from shop_setup. For `update`, default: the one bought from now."), "suppliers": texts("Supplier names, the first one first."),
             "price": amount("What the supplier asks for one piece, in the supplier's currency."), "min_quantity": count(1, "The least the supplier sells."),
             "local_fee": fee("Shipping inside the supplier's country for one piece, in its currency."), "intl_fee": fee("International shipping and duty for one piece, in the base currency."),
@@ -294,7 +282,7 @@ pub const SUPPLIER: Edit = Edit {
         json!({
             "supplier": text("Name or number of the supplier, from shop_setup."), "name": text("Name."), "currency": text("ISO 4217 code of the currency it is paid in."),
             "local_fee": fee("Usual shipping inside its country for one piece, in its currency."), "intl_fee": fee("Usual international shipping and duty for one piece, in the base currency."),
-            "ships": one_of(&["direct", "ours"], "direct: sends to the buyer itself. ours: sends to our warehouse."), "takes": one_of(&["sheet", "site"], "How it takes orders. sheet: an order sheet. site: on its own site."), "phone": text("Phone number."),
+            "ships": one_of(&["direct", "ours"], "direct: sends to the buyer itself. ours: sends to our warehouse."), "takes": one_of(&["sheet", "site"], "How it takes orders. sheet: an order sheet. site: on its own site."), "phone": text("Phone number. Empty: none."),
         })
     },
     plan: supplier,
@@ -319,7 +307,7 @@ fn supplier(app: &Arc<App>, act: &str, args: &Value, say: &Say) -> Out<Plan> {
     let save = json!({
         "id": v.map(|v| &v.id), "name": word("name", v.map(|v| &v.name)), "cur": opt(args, "currency").map(|c| c.to_uppercase()).or(v.map(|v| v.cur.clone())),
         "way": v.map_or("page", |v| v.way.as_str()), "local": sum("local_fee", v.map(|v| v.local)), "intl": sum("intl_fee", v.map(|v| v.intl)),
-        "send": word("ships", v.map(|v| &v.send)), "how": word("takes", v.map(|v| &v.how)), "tel": word("phone", v.map(|v| &v.tel)),
+        "send": word("ships", v.map(|v| &v.send)), "how": word("takes", v.map(|v| &v.how)), "tel": args["phone"].as_str().map_or_else(|| json!(v.map(|v| &v.tel)), |p| json!(p.trim())),
     });
     if v.is_none() && d.suppliers.iter().any(|x| x.name.to_lowercase() == s(&save, "name").to_lowercase()) {
         return Err(tell(format!("There is a supplier called `{}` already.", s(&save, "name"))));

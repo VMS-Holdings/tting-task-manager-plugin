@@ -1,7 +1,9 @@
 {
   "id": "calendar",
-  "version": "0.1.1",
+  "version": "0.2.2",
   "manifestVersion": 1,
+  "harness": 2,
+  "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
   "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
@@ -16,6 +18,13 @@
   "menu": {
     "section": "tools",
     "label": "$t:menu"
+  },
+  "app": {
+    "icon": "calendar", "tile": "coral", "dock": true, "window": { "width": 1200, "height": 820 },
+    "widgets": [
+      { "id": "next", "title": "$t:widget.next", "entry": "ui/widget.html", "w": 2, "h": 1 },
+      { "id": "month", "title": "$t:widget.month", "entry": "ui/widget.html", "w": 2, "h": 2 }
+    ]
   },
   "slots": [],
   "settings": [
@@ -57,15 +66,33 @@
     "plugins": [
       {
         "id": "subscriptions",
-        "range": "^0.1"
+        "range": "^0.1",
+        "methods": ["subscriptions_month_payments"]
       },
       {
         "id": "work_notes",
-        "range": "^0.1"
+        "range": "^0.1",
+        "methods": ["work_notes_due_tasks"]
       },
       {
         "id": "class_timetable",
-        "range": "^0.1"
+        "range": "^0.1",
+        "methods": ["class_timetable_open_dates"]
+      },
+      {
+        "id": "job_applications",
+        "range": "^0.1",
+        "methods": ["job_applications_open_dates"]
+      },
+      {
+        "id": "quotes_invoices",
+        "range": "^0.1",
+        "methods": ["quotes_invoices_money_due"]
+      },
+      {
+        "id": "content_calendar",
+        "range": "^0.1",
+        "methods": ["content_calendar_planned_posts"]
       }
     ],
     "mcp": []

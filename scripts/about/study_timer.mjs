@@ -44,10 +44,12 @@ export async function seed(p) {
   await set(p)
 }
 
-/** The page gets the state after `change`. The server, which every picture shares, keeps its own. */
-async function pretend(page, change) {
+/** The page gets the state after `change`, and what `answers` says for a call named there. The server, which every picture shares, keeps its own. */
+async function pretend(page, change, answers = {}) {
   await page.route('**/rpc', async (route) => {
-    if (route.request().postDataJSON().method !== 'state') return route.continue()
+    const { method } = route.request().postDataJSON()
+    if (answers[method]) return route.fulfill({ json: { ok: true, value: answers[method]() } })
+    if (method !== 'state') return route.continue()
     const json = await (await route.fetch()).json()
     change(json.value)
     return route.fulfill({ json })
@@ -59,9 +61,21 @@ export async function shoot(b, p, s, lang, out) {
   // With --keep the timer has been running since the last time.
   await set(p)
   const home = (f) => f.locator('[data-subject][aria-pressed="true"]').first().waitFor()
+  /** Nothing runs yet. The video goes on to press the first subject, and its clock begins. */
   const start = async (f, page) => {
-    await pretend(page, (state) => { state.running = null; for (const x of state.subjects) x.running = false })
+    let entry, began
+    await pretend(page, (state) => {
+      entry = { ...state.running, memo: '', start: began ?? state.now }
+      const { date, time } = wall(state.running, entry.start - state.running.start)
+      state.running = began ? { ...entry, date, from: time } : null
+      if (!began) for (const x of state.subjects) x.running = false
+    }, { 'timer.start': () => { began = Math.floor(Date.now() / 1000); return { entry } } })
+    const subject = f.locator('[data-subject]').first()
     await f.locator('[data-subject][aria-pressed="false"]').first().waitFor()
+    if (!b.record) return
+    await subject.click()
+    await f.locator('[data-subject][aria-pressed="true"]').first().waitFor()
+    await page.waitForTimeout(2200)
   }
   const before = async (f, page) => {
     await pretend(page, ({ draft }) => Object.assign(draft, { state: 'none', by: null, dropped: 0, on: 0, secs: 0, rows: [] }))

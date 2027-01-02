@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Pega un texto y las fechas van a tu calendario" },
   "screens": {
     "home": {
       "title": "Todas tus fechas en un mes",
@@ -35,7 +36,7 @@
       },
       "others": {
         "title": "Fechas de otras fuentes",
-        "body": "Tareas, suscripciones, notas de trabajo y clases. Solo lectura"
+        "body": "Tareas, suscripciones, notas de trabajo, clases, candidaturas, cobros y publicaciones. Solo lectura"
       }
     },
     "work": {

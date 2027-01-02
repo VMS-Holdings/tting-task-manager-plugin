@@ -39,6 +39,12 @@ impl Say {
         id.and_then(|o| book.org(o)).map(|o| o.name.clone()).unwrap_or_default()
     }
 
+    /// Whether `name` is what a company without a name is called, in any language, and this one has none yet.
+    pub fn is_unnamed_company(&self, book: &Book, name: &str) -> bool {
+        let usual = |lang: &str| self.texts.t(lang, "company.default", &[]);
+        self.org(book, Some(COMPANY)) == usual(&self.lang) && crate::LANGS.iter().any(|l| usual(l).eq_ignore_ascii_case(name.trim()))
+    }
+
     /// `제품본부 > 개발팀`, without the company. The company itself is its name.
     pub fn path(&self, book: &Book, id: i64) -> String {
         if id == COMPANY {

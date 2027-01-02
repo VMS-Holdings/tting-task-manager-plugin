@@ -176,6 +176,16 @@ fn inlet_save(app: &App, args: &Value, keep: bool) -> Rpc {
     Ok(json!({ "id": id, "who": who }))
 }
 
+/// What can change without reaching the help desk. An address is only for a place whose inquiries come as files.
+pub fn inlet_edit(c: &Connection, id: &str, name: Option<&str>, url: Option<&str>, mall: Option<&str>) -> Out<()> {
+    let n = c.execute(
+        "UPDATE inlets SET name = coalesce(?2, name), url = coalesce(?3, url), who = coalesce(?3, who), config = CASE kind WHEN 'file' THEN json_set(config, '$.url', coalesce(?3, url), '$.mall', coalesce(?4, config ->> 'mall', '')) ELSE config END
+         WHERE id = ?1 AND gone = 0",
+        (id, name.map(|x| clip(x, 120)), url, mall),
+    )?;
+    if n == 0 { Err(user("error.gone")) } else { Ok(()) }
+}
+
 fn inlet_drop(app: &App, c: &Connection, id: &str) -> Out<()> {
     c.execute("UPDATE inlets SET gone = 1, is_on = 0, config = '{}' WHERE id = ?1", [id])?;
     for k in SECRETS {

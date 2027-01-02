@@ -1,0 +1,77 @@
+{
+  "short": { "title": "Los días vacíos se llenan de publicaciones" },
+  "screens": {
+    "calendar": {
+      "title": "Qué publicas y cuándo, en un solo calendario",
+      "body": "Reúne lo que tenías repartido por canal. Arrastra para cambiar de día y ve al momento las horas libres."
+    },
+    "compose": {
+      "title": "Escribe una vez y adapta a cada canal",
+      "body": "Mientras escribes, te dice el límite de caracteres y lo que falta en cada canal. También ves cómo quedará."
+    },
+    "ideas": {
+      "title": "Tus ideas, en un tablero",
+      "body": "Pásalas por Por hacer, En curso, Revisión y Listo mientras las pules y luego conviértelas en publicaciones."
+    }
+  },
+  "steps": {
+    "ideas": {
+      "title": "En “Generar ideas”, cuenta qué haces y para quién",
+      "body": "La IA propone hasta ocho ideas. Guarda solo las que te gusten."
+    },
+    "fill": {
+      "title": "Prueba “Llenar huecos” en las horas libres",
+      "body": "La IA coloca en el calendario tus borradores sin fecha y tus ideas. Quita lo que no quieras, ajusta las horas y añádelos como borradores."
+    },
+    "post": {
+      "title": "A la hora, copia el texto y publícalo tú",
+      "body": "Te avisamos cuando toca publicar. Después pulsa “Ya la publiqué” y pasará a Publicadas."
+    }
+  },
+  "good": {
+    "many": {
+      "title": "Si te pierdes entre tantos canales",
+      "body": "Distingue de un vistazo borradores, lo que está en el calendario, lo que toca publicar y lo ya publicado."
+    },
+    "gap": {
+      "title": "Si pasas semanas sin publicar",
+      "body": "Los huecos entre publicaciones quedan a la vista y puedes llenarlos con tiempo."
+    },
+    "notes": {
+      "title": "Si acumulas ideas que no llegan a nada",
+      "body": "Repásalas con sus fotos y conviértelas en publicaciones ahí mismo."
+    }
+  },
+  "flow": {
+    "from": {
+      "notes": {
+        "title": "Ideas y notas sueltas",
+        "body": "Apuntes, artículos de tus feeds y plantillas"
+      },
+      "plan": {
+        "title": "El plan que ya usabas",
+        "body": "Un archivo CSV o una tabla pegada"
+      }
+    },
+    "work": {
+      "ideas": {
+        "title": "Generar y separar ideas"
+      },
+      "adapt": {
+        "title": "Adaptar el texto a cada canal"
+      },
+      "fill": {
+        "title": "Probar en las horas libres"
+      },
+      "check": {
+        "title": "Revisar la longitud y lo que falta"
+      }
+    },
+    "to": {
+      "calendar": {
+        "title": "Un calendario por canales",
+        "body": "Te avisamos a la hora y la publicación la haces tú"
+      }
+    }
+  }
+}

@@ -136,7 +136,8 @@ pub fn encode(
     frames: &Path,
     out: &Path,
 ) -> Result<(), String> {
-    let mut args: Vec<String> = ["-y", "-loglevel", "error", "-framerate", "30", "-i"]
+    let fps = FPS.to_string();
+    let mut args: Vec<String> = ["-y", "-loglevel", "error", "-framerate", &fps, "-i"]
         .map(String::from)
         .to_vec();
     args.push(frames.join("%05d.png").to_string_lossy().into());
@@ -152,7 +153,7 @@ pub fn encode(
     args.extend(
         [
             "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast", "-crf", "20", "-r",
-            "30",
+            &fps,
         ]
         .map(String::from),
     );

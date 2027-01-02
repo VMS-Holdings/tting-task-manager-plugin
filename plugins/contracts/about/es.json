@@ -1,0 +1,60 @@
+{
+  "short": { "title": "No se te pasa ningún fin de contrato" },
+  "screens": {
+    "home": {
+      "title": "Tus contratos de un vistazo",
+      "body": "Los contratos que terminan pronto, las renovaciones pendientes y los firmados este mes, en una sola pantalla."
+    },
+    "detail": {
+      "title": "Cada valor con su origen",
+      "body": "La IA rellena la contraparte, el importe y las fechas. Haz clic en un valor para ir a esa frase del contrato."
+    },
+    "review": {
+      "title": "Corrige cláusulas desfavorables",
+      "body": "Te explica cuál es el problema y propone otra redacción. Al confirmarla, entra directamente en el contrato."
+    }
+  },
+  "steps": {
+    "add": {
+      "title": "Sube tus contratos en “Nuevo contrato”",
+      "body": "Puedes subir a la vez varios archivos PDF, de Word o de texto. También puedes escribirlo tú."
+    },
+    "check": {
+      "title": "Comprueba los valores y pulsa “Confirmar contrato”",
+      "body": "Corrige ahí mismo lo que esté mal. Al confirmar, pasa al calendario y a los avisos."
+    },
+    "renew": {
+      "title": "Renueva o finaliza en “Renovaciones”",
+      "body": "Aquí se reúnen los contratos con el plazo cerca. La nueva fecha de fin ya está calculada."
+    }
+  },
+  "flow": {
+    "from": {
+      "file": {
+        "title": "Contratos",
+        "body": "PDF, fotos, archivos de Word y de texto, o lo que escribas"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Buscar la contraparte, el importe y las fechas"
+      },
+      "dates": {
+        "title": "Calcular la fecha de fin y el límite de preaviso"
+      },
+      "clauses": {
+        "title": "Buscar cláusulas desfavorables y proponer otra redacción"
+      }
+    },
+    "to": {
+      "book": {
+        "title": "Lista de contratos y avisos",
+        "body": "Los contratos se guardan solo en este ordenador"
+      },
+      "paper": {
+        "title": "Contrato corregido",
+        "body": "Descárgalo como archivo de Word o de texto"
+      }
+    }
+  }
+}

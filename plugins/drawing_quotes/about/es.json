@@ -1,0 +1,65 @@
+{
+  "short": {
+    "title": "Del plano al precio, con todo a la vista"
+  },
+  "screens": {
+    "home": {
+      "title": "Lo detectado en el plano y sus alertas",
+      "body": "Las cotas y tolerancias se resaltan con color sobre el plano. Lo que conviene revisar, como una tolerancia ajustada, se reúne en las alertas."
+    },
+    "cost": {
+      "title": "Costes y precio",
+      "body": "Los costes de cada cantidad se calculan a partir del material y las operaciones. El margen y el precio unitario los decides tú."
+    },
+    "similar": {
+      "title": "Trabajos parecidos",
+      "body": "Busca trabajos con medidas, material y proceso parecidos y muestra el tiempo presupuestado y el real."
+    }
+  },
+  "steps": {
+    "found": {
+      "title": "Pulsa una marca de color del plano para ver la cota y su tolerancia",
+      "body": "Sube un plano en PDF o una foto. Para leer planos que son imágenes, el programa Claude Code (`claude`) debe estar instalado y con la sesión iniciada; la imagen y el texto del plano se envían a la IA. Sin él, se lee solo el texto del plano o se usan reglas, y también puedes escribir los datos. Si el plano no puede salir de la empresa, elige «Escribir a mano»."
+    },
+    "draft": {
+      "title": "Pulsa «Crear borrador de costes» y luego «Usar borrador»",
+      "body": "El borrador usa los tiempos de trabajos anteriores parecidos e indica de cuál vienen. Sin la IA de la app también puedes completar costes y precio, con reglas o a mano. Las tarifas y los precios de material empiezan vacíos y los escribes tú. Si no tienes trabajos anteriores, puedes pegar una tabla de presupuestos antiguos."
+    },
+    "price": {
+      "title": "Fija el margen y obtén el precio unitario de cada cantidad",
+      "body": "La IA no sugiere márgenes ni precios: los decides tú. La app no redacta ni envía presupuestos y no lee modelos 3D."
+    }
+  },
+  "flow": {
+    "from": {
+      "drawing": {
+        "title": "Plano",
+        "body": "PDF, PNG, JPG, WebP o TIFF. También puedes empezar sin plano"
+      },
+      "history": {
+        "title": "Trabajos anteriores",
+        "body": "Piezas confirmadas, tiempos reales y tablas de presupuestos antiguos"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Detectar cotas, tolerancias y requisitos"
+      },
+      "review": {
+        "title": "Revisar las alertas y decidir"
+      },
+      "draft": {
+        "title": "Crear el borrador de costes con trabajos parecidos"
+      },
+      "sum": {
+        "title": "Calcular costes y precio unitario por cantidad"
+      }
+    },
+    "to": {
+      "price": {
+        "title": "Precio unitario confirmado",
+        "body": "Queda como trabajo anterior y sirve para el próximo presupuesto"
+      }
+    }
+  }
+}

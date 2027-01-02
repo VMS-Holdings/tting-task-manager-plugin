@@ -1,0 +1,60 @@
+{
+  "short": { "title": "Repérez aussitôt les manquements aux heures de repos" },
+  "screens": {
+    "now": {
+      "title": "Qui peut encore travailler maintenant",
+      "body": "Un seul tableau indique jusqu’à quelle heure chaque marin peut travailler et jusqu’à quand il doit se reposer."
+    },
+    "day": {
+      "title": "Les heures en infraction et leur cause, ensemble",
+      "body": "Voyez la journée sur une barre et notez l’activité et la mesure à côté des heures qui enfreignent la règle."
+    },
+    "log": {
+      "title": "Vous pouvez aussi l’écrire",
+      "body": "Collez un message ou un tableau : l’IA en tire les marins, les dates et les heures. Vérifiez, puis enregistrez."
+    }
+  },
+  "steps": {
+    "schedule": {
+      "title": "Ajoutez des marins et remplissez « Prévu »",
+      "body": "Remplissez une fois chaque jour de la semaine et les heures quotidiennes se noteront toutes seules."
+    },
+    "day": {
+      "title": "Faites glisser la barre seulement les jours différents du prévu",
+      "body": "Corrigez hier, et les infractions d’aujourd’hui sont aussitôt recalculées."
+    },
+    "issues": {
+      "title": "Complétez les causes manquantes dans « Infractions »",
+      "body": "L’IA lit les notes du jour et propose l’activité. Choisissez la mesure, puis enregistrez."
+    }
+  },
+  "flow": {
+    "from": {
+      "schedule": {
+        "title": "Heures prévues par jour",
+        "body": "Quarts et heures de jour"
+      },
+      "text": {
+        "title": "Texte écrit",
+        "body": "Messages, tableaux collés, TXT, CSV"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Repérer marins, dates et heures"
+      },
+      "check": {
+        "title": "Vérifier les limites sur 24 heures et 7 jours"
+      },
+      "cause": {
+        "title": "Choisir la cause d’après les notes"
+      }
+    },
+    "to": {
+      "record": {
+        "title": "Registre mensuel et tableau des infractions",
+        "body": "Les données restent sur cet ordinateur"
+      }
+    }
+  }
+}

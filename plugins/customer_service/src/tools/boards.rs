@@ -1,4 +1,4 @@
-//! Dashboards, saved views, pinned metrics and how a metric is counted.
+//! Dashboards, saved views and how a metric is counted.
 use super::alerts::metrics;
 use super::*;
 use crate::board::layout::{CHARTS, KINDS, Panel, free_spot};
@@ -6,44 +6,41 @@ use crate::data::model::{AGGS, DERIVED_OPS, FILTER_OPS, PERCENTILES};
 
 pub const DASHBOARD: Edit = Edit {
     name: "edit_customer_service_dashboard",
-    about: "Changes dashboards, saved views and pinned metrics of the Overview and Analysis tabs.",
+    about: "Changes the dashboards of the Overview tab.",
     acts: &[
         Act::new(
             "add",
             "Adds a dashboard with the usual panels.",
             &["name"],
             &[],
-        ),
-        Act::new("rename", "Renames a dashboard.", &["id", "name"], &[]),
-        Act::new("duplicate", "Makes a copy of a dashboard.", &["id"], &[]),
+        )
+        .covers(&["board.new_dashboard", "board.default_panels"]),
+        Act::new("rename", "Renames a dashboard.", &["id", "name"], &[])
+            .covers(&["board.save_dashboard"]),
+        Act::new("duplicate", "Makes a copy of a dashboard.", &["id"], &[])
+            .covers(&["board.duplicate_dashboard"]),
         Act::new(
             "save_panel",
             "Adds a panel in the first free place, or changes the one whose id is in `panel`.",
             &["id", "panel"],
             &[],
-        ),
+        )
+        .covers(&["board.save_dashboard"]),
         Act::new(
             "remove_panel",
             "Takes a panel off a dashboard.",
             &["id", "panel_id"],
             &[],
-        ),
-        Act::new("delete", "Deletes a dashboard.", &["id"], &[]).asks(),
-        Act::new("pin", "Pins a metric to Overview.", &["metric"], &[]),
-        Act::new("unpin", "Takes a pinned metric off.", &["metric"], &[]),
-        Act::new(
-            "save_view",
-            "Saves a filtered list of records, or changes the one whose id is in `view`.",
-            &["view"],
-            &[],
-        ),
-        Act::new("delete_view", "Deletes a saved view.", &["id"], &[]).asks(),
+        )
+        .covers(&["board.save_dashboard"]),
+        Act::new("delete", "Deletes a dashboard.", &["id"], &[])
+            .covers(&["board.delete_dashboard"])
+            .asks(),
     ],
     props: || {
         json!({
-            "id": text("Dashboard or view id, or its name, from customer_service_dashboards"),
+            "id": text("Dashboard id or name from customer_service_dashboards"),
             "name": text(""),
-            "metric": text("Metric id or name"),
             "panel_id": text("Panel id"),
             "panel": object("", json!({
                 "id": text("To change a panel"),
@@ -55,6 +52,29 @@ pub const DASHBOARD: Edit = Edit {
                 "h": { "type": "integer", "minimum": 2, "maximum": 12 },
                 "opts": object("", json!({ "chart": one_of(&CHARTS, "trend"), "target": { "type": "boolean" }, "values": { "type": "boolean" }, "legend": { "type": "boolean" }, "by": text("trend: one line for each value of this column") }), &[]),
             }), &[]),
+        })
+    },
+    plan: dashboard,
+};
+
+pub const VIEW: Edit = Edit {
+    name: "edit_customer_service_view",
+    about: "Changes the saved views of the Analysis tab: lists of records with their conditions.",
+    acts: &[
+        Act::new(
+            "save_view",
+            "Saves a filtered list of records, or changes the one whose id is in `view`.",
+            &["view"],
+            &[],
+        )
+        .covers(&["board.save_view"]),
+        Act::new("delete_view", "Deletes a saved view.", &["id"], &[])
+            .covers(&["board.delete_view"])
+            .asks(),
+    ],
+    props: || {
+        json!({
+            "id": text("View id or name from customer_service_dashboards"),
             "view": object("", json!({
                 "id": text("To change a view"),
                 "name": text(""),
@@ -66,7 +86,22 @@ pub const DASHBOARD: Edit = Edit {
             }), &[]),
         })
     },
-    plan: dashboard,
+    plan: |hub, act, args, say| {
+        let all = ask(hub, "board", "overview", json!({}))?;
+        if act == "save_view" {
+            return view(hub, &all, &args["view"]);
+        }
+        let v = pick(list_of(&all, "views"), str_of(args, "id"), "view")?;
+        let id = v["id"].clone();
+        Plan::ask(
+            say.named("board.ui.delete_view_q", str_of(v, "name")),
+            vec![(say.t("alert.ui.name"), str_of(v, "name").into())],
+            move |hub| {
+                let v = ask(hub, "board", "delete_view", json!({ "id": id }))?;
+                done("Deleted.", v)
+            },
+        )
+    },
 };
 
 fn metric_id(hub: &Hub, key: &str) -> Out<Value> {
@@ -79,27 +114,8 @@ fn dashboard(hub: &Arc<Hub>, act: &str, args: &Value, say: &Say) -> Out<Plan> {
     };
     let all = ask(hub, "board", "overview", json!({}))?;
     let (id, name) = (str_of(args, "id"), str_of(args, "name"));
-    match act {
-        "add" => return board("new_dashboard", json!({ "name": name }), "Added."),
-        "pin" | "unpin" => {
-            let metric = metric_id(hub, str_of(args, "metric"))?;
-            let a = json!({ "metric": metric, "on": act == "pin" });
-            return board("pin", a, "Saved.");
-        }
-        "save_view" => return view(hub, &all, &args["view"]),
-        "delete_view" => {
-            let v = pick(list_of(&all, "views"), id, "view")?;
-            let id = v["id"].clone();
-            return Plan::ask(
-                say.named("board.ui.delete_view_q", str_of(v, "name")),
-                vec![(say.t("alert.ui.name"), str_of(v, "name").into())],
-                move |hub| {
-                    let v = ask(hub, "board", "delete_view", json!({ "id": id }))?;
-                    done("Deleted.", v)
-                },
-            );
-        }
-        _ => {}
+    if act == "add" {
+        return board("new_dashboard", json!({ "name": name }), "Added.");
     }
     let mut d = pick(list_of(&all, "dashboards"), id, "dashboard")?.clone();
     let id = json!({ "id": d["id"] });
@@ -208,20 +224,26 @@ pub const METRIC: Edit = Edit {
     name: "edit_customer_service_metric",
     about: "Changes the metrics of the Data tab. Dashboards, alerts and responses all read them.",
     acts: &[
-        Act::new("add", "Adds a metric.", &["metric"], &[]),
+        Act::new("add", "Adds a metric.", &["metric"], &[]).covers(&["data.save_metric"]),
         Act::new(
             "change",
-            "Changes a metric: only what is in `metric` changes.",
-            &["id", "metric"],
-            &[],
+            "Changes a metric: only what is in `metric` changes. `clear` empties a part.",
+            &["id"],
+            &["metric", "clear"],
         )
+        .covers(&["data.save_metric"])
         .asks(),
-        Act::new("delete", "Deletes a metric.", &["id"], &[]).asks(),
+        Act::new("delete", "Deletes a metric.", &["id"], &[])
+            .covers(&["data.delete_metric"])
+            .asks(),
+        Act::new("pin", "Pins a metric to Overview.", &["id"], &[]).covers(&["board.pin"]),
+        Act::new("unpin", "Takes a pinned metric off.", &["id"], &[]).covers(&["board.pin"]),
     ],
     props: || {
         let filters = json!({ "type": "array", "items": object("", json!({ "field": text("Column, or ai:<AI property id>"), "op": one_of(&FILTER_OPS, ""), "values": { "type": "array", "items": {} } }), &["field", "op"]) });
         json!({
             "id": text("Metric id or name from customer_service_metrics"),
+            "clear": { "type": "array", "items": { "type": "string", "enum": ["target", "time", "field", "percentile", "sla"] } },
             "metric": object("Either `object` with `agg`, or `derived` from two other metrics", json!({
                 "name": text(""),
                 "description": text("What it counts, in one line"),
@@ -277,6 +299,10 @@ fn metric(hub: &Arc<Hub>, act: &str, args: &Value, say: &Say) -> Out<Plan> {
     let all = metrics(hub)?;
     let old = pick(&all, str_of(args, "id"), "metric")?.clone();
     let name = str_of(&old, "name");
+    if act == "pin" || act == "unpin" {
+        let a = json!({ "metric": old["id"], "on": act == "pin" });
+        return Plan::now(move |hub| done("Saved.", ask(hub, "board", "pin", a)?));
+    }
     if act == "delete" {
         let id = json!({ "id": old["id"] });
         let mut rows = vec![(
@@ -298,28 +324,65 @@ fn metric(hub: &Arc<Hub>, act: &str, args: &Value, say: &Say) -> Out<Plan> {
             },
         );
     }
-    let new = over(&old, given);
-    let show = |v: &Value| match v {
-        Value::Null => "-".to_string(),
-        Value::String(s) if s.is_empty() => "-".into(),
-        Value::String(s) => s.clone(),
-        Value::Array(a) if a.is_empty() => "-".into(),
-        v => v.to_string(),
+    let mut new = over(&old, given);
+    // A formula or a count: what is given says which one it becomes.
+    if given["derived"].is_object() {
+        new["calc"] = json!("derived");
+    } else if given["agg"].is_string() {
+        new["calc"] = json!("aggregate");
+        new["derived"] = Value::Null;
+    }
+    for k in list_of(args, "clear").iter().filter_map(Value::as_str) {
+        new[k] = Value::Null;
+    }
+    let named = |id: &Value| {
+        let m = all.iter().find(|m| m["id"] == *id || m["name"] == *id);
+        m.map_or_else(|| show(id), |m| str_of(m, "name").into())
+    };
+    let words = |v: &Value| match v {
+        Value::Array(a) if !a.is_empty() => {
+            let one = |x: &Value| {
+                let values: Vec<String> = list_of(x, "values").iter().map(show).collect();
+                match x["op"].as_str() {
+                    Some(op) => say.filter(str_of(x, "field"), op, &values),
+                    None => show(x),
+                }
+            };
+            a.iter().map(one).collect::<Vec<_>>().join(", ")
+        }
+        v if v["op"].is_string() => {
+            let sign = match str_of(v, "op") {
+                "ratio" => "/",
+                "diff" => "-",
+                _ => "+",
+            };
+            let scale = v["scale"].is_number().then(|| show(&v["scale"]));
+            let scale = scale.map_or_else(String::new, |n| format!(" × {n}"));
+            format!("{} {sign} {}{scale}", named(&v["a"]), named(&v["b"]))
+        }
+        v if v["minutes"].is_number() => {
+            let goal = v["goal"].is_number().then(|| show(&v["goal"]));
+            let goal = goal.map_or_else(String::new, |n| format!(" · {n}%"));
+            let limit = say.t("data.ui.sla_minutes");
+            let (from, to) = (str_of(v, "start"), str_of(v, "end"));
+            format!("{from} – {to} · {limit}: {}{goal}", show(&v["minutes"]))
+        }
+        v => show(v),
     };
     let mut rows: Vec<(String, String)> = PARTS
         .iter()
-        .filter(|(k, _)| show(&old[*k]) != show(&new[*k]))
+        .filter(|(k, _)| words(&old[*k]) != words(&new[*k]))
         .map(|(k, label)| {
-            let line = format!("{} → {}", show(&old[*k]), show(&new[*k]));
+            let line = format!("{} → {}", words(&old[*k]), words(&new[*k]));
             (say.t(&format!("data.ui.{label}")), line)
         })
         .collect();
-    if old["sla"] != new["sla"] {
-        let line = format!("{} → {}", show(&old["sla"]), show(&new["sla"]));
+    if !same(&old["sla"], &new["sla"]) {
+        let line = format!("{} → {}", words(&old["sla"]), words(&new["sla"]));
         rows.push((say.t("data.agg.sla"), line));
     }
     if rows.is_empty() {
-        return Err(tell("Nothing in `metric` is different from what is there."));
+        return Err(tell("Nothing given is different from what is there."));
     }
     rows.push((say.t("card.note"), say.t("card.change_metric_note")));
     Plan::ask(say.named("card.change_metric", name), rows, move |hub| {

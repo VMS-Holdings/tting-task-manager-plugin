@@ -1,0 +1,76 @@
+{
+  "short": {
+    "title": "$t:short.title"
+  },
+  "icon": "factory",
+  "screens": [
+    {
+      "image": "home",
+      "title": "$t:screens.home.title",
+      "body": "$t:screens.home.body"
+    },
+    {
+      "image": "forecast",
+      "title": "$t:screens.forecast.title",
+      "body": "$t:screens.forecast.body"
+    },
+    {
+      "image": "alert",
+      "title": "$t:screens.alert.title",
+      "body": "$t:screens.alert.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-tell",
+      "title": "$t:steps.tell.title",
+      "body": "$t:steps.tell.body"
+    },
+    {
+      "image": "step-approve",
+      "title": "$t:steps.approve.title",
+      "body": "$t:steps.approve.body"
+    },
+    {
+      "image": "step-finish",
+      "title": "$t:steps.finish.title",
+      "body": "$t:steps.finish.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.request.title",
+        "body": "$t:flow.from.request.body"
+      },
+      {
+        "title": "$t:flow.from.reading.title",
+        "body": "$t:flow.from.reading.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.fill.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.count.title"
+      },
+      {
+        "title": "$t:flow.work.past.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.history.title",
+        "body": "$t:flow.to.history.body"
+      },
+      {
+        "title": "$t:flow.to.order.title",
+        "body": "$t:flow.to.order.body"
+      }
+    ]
+  }
+}

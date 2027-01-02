@@ -1,0 +1,2278 @@
+{
+  "name": "Práctica con IA",
+  "description": "Haz tareas parecidas a las de tu trabajo y aprende qué escribirle a la IA. Pruébalo al momento y recibe tu nota y qué mejorar.",
+  "menu": "Práctica con IA",
+  "settings": {
+    "model": "Modelo de IA",
+    "model_desc": "Se usa para conversar, calificar y crear preguntas y cursos. En automático, lo elige la aplicación."
+  },
+  "tab": {
+    "courses": "Cursos",
+    "mine": "Mis cursos",
+    "space": "Practicar"
+  },
+  "cat": {
+    "title": "Trabajo",
+    "basics": "Prompts básicos",
+    "mail": "Correo",
+    "doc": "Documentos",
+    "meeting": "Reuniones",
+    "talk": "Presentaciones",
+    "sheet": "Tablas y números",
+    "sales": "Ventas y marketing",
+    "account": "Contabilidad",
+    "tech": "Guías técnicas",
+    "safety": "Seguridad",
+    "made": "Creados por mí",
+    "count": "{name} ({n})"
+  },
+  "list": {
+    "first": "¿Es tu primera vez? Empieza por esta tarea.",
+    "first_sub": "Responde a un cliente enfadado, que interpreta la IA.",
+    "first_go": "Probar ahora",
+    "search": "Buscar curso",
+    "sort": "Orden",
+    "by_date": "Fecha",
+    "by_name": "Nombre",
+    "asc": "Cambiar a ascendente",
+    "desc": "Cambiar a descendente",
+    "meta": "{cat} · {n, plural, one {# unidad} many {# de unidades} other {# unidades}} · unos {m} min",
+    "add": "Añadir {title}",
+    "added": "Ver {title}",
+    "added_say": "Añadido a Mis cursos",
+    "none": "No hay cursos así",
+    "none_sub": "Cambia los filtros o crea un curso corto sobre este tema.",
+    "clear": "Quitar filtros",
+    "make": "Crear curso del tema"
+  },
+  "status": {
+    "none": "Sin empezar",
+    "doing": "En curso",
+    "wait": "Calificando",
+    "done": "Terminado",
+    "failed": "Sin aprobar"
+  },
+  "act": {
+    "start": "Empezar",
+    "resume": "Seguir",
+    "again": "Repasar",
+    "close": "Cerrar",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "retry": "Reintentar",
+    "stop": "Parar",
+    "delete": "Borrar",
+    "more": "Ver más",
+    "less": "Ver menos",
+    "back": "Atrás",
+    "go_list": "A la lista",
+    "send": "Enviar",
+    "saving": "Guardando el archivo",
+    "saved_file": "Guardado en tu carpeta de descargas como {name}",
+    "save_lost": "La aplicación no respondió y no se sabe si se guardó. Mira en tu carpeta de descargas",
+    "save_failed": "No se pudo guardar. {why}"
+  },
+  "drawer": {
+    "order": "Orden",
+    "any": "Cualquiera",
+    "seq": "Solo en orden",
+    "units": "{n, plural, one {# unidad} many {# de unidades} other {# unidades}}",
+    "rule": "Se completa al terminar todas las unidades",
+    "rule_made": "Se completa al leer los 4 capítulos",
+    "enroll": "Añadir",
+    "leave": "Quitar",
+    "leave_ask": "¿Quitar {title}?",
+    "leave_body": "Solo sale de Mis cursos; lo que hiciste se conserva. Si lo añades de nuevo, sigues donde lo dejaste.",
+    "delete_ask": "¿Borrar {title}?",
+    "delete_body": "Se borran el curso y todo lo que hiciste en él. No se puede deshacer.",
+    "deleted": "Curso borrado",
+    "left": "Quitado de Mis cursos"
+  },
+  "mine": {
+    "view": "Vista",
+    "grouped": "Por trabajo",
+    "fav": "Solo favoritos",
+    "status": "Estado",
+    "all": "Todos",
+    "by_added": "Añadido",
+    "fav_on": "Favorito: {title}",
+    "score": "{n} puntos",
+    "empty": "Aún no has añadido cursos",
+    "empty_sub": "Añade un curso y podrás seguir aquí desde donde lo dejaste.",
+    "go": "Ver cursos",
+    "none": "Ningún curso cumple los filtros"
+  },
+  "sample": {
+    "load": "Cargar ejemplo",
+    "on": "Hay datos de ejemplo",
+    "clear": "Quitar ejemplo",
+    "clear_ask": "¿Quitar el ejemplo?",
+    "clear_body": "Solo se quitan los datos de ejemplo. Lo que hiciste tú se queda.",
+    "cleared": "Ejemplo quitado",
+    "loaded": "Ejemplo cargado"
+  },
+  "learn": {
+    "toc": "Índice",
+    "toc_shut": "Ocultar índice",
+    "toc_open": "Mostrar índice",
+    "prev": "Anterior",
+    "next": "Siguiente",
+    "skip": "Saltar",
+    "last": "Terminar unidad",
+    "helper": "Ayudante",
+    "next_done": "Terminar e ir a la siguiente",
+    "next_only": "Siguiente unidad",
+    "lock_task": "Termina la tarea para seguir",
+    "lock_test": "Aprueba la prueba para seguir",
+    "lock_check": "Acierta la pregunta para seguir",
+    "has_check": "Hay una pregunta",
+    "locked_unit": "Se abre al terminar la anterior",
+    "tip": "Cambia de unidad aquí",
+    "tip_body": "Usa Anterior y Siguiente, arriba, para moverte entre unidades. Siempre están a la vista.",
+    "finish": "Pantalla final",
+    "gone": "Este curso se borró",
+    "group": {
+      "start": "Inicio",
+      "learn": "Aprender",
+      "do": "Practicar"
+    }
+  },
+  "read": {
+    "good": "Buen ejemplo",
+    "bad": "Ejemplo flojo",
+    "check": "Pregunta rápida",
+    "right": "¡Correcto!",
+    "wrong": "Casi. Elige otra vez",
+    "pick_again": "Elegir otra vez"
+  },
+  "steps": {
+    "start": "Empezar",
+    "restart": "Reiniciar",
+    "intro": "Introducción",
+    "outro": "Resumen",
+    "n": "Paso {n}",
+    "prev": "Tarjeta anterior",
+    "next": "Tarjeta siguiente",
+    "why": "Por qué",
+    "example": "Escríbelo así"
+  },
+  "task": {
+    "scene": "Situación",
+    "todo": "Qué hacer",
+    "prompt": "Prompt listo para usar",
+    "goals": "Qué se valora",
+    "how": "Cómo entregar",
+    "try": "Probar este prompt",
+    "resume": "Seguir probando",
+    "fresh": "Chat nuevo",
+    "see_try": "Ver el último chat",
+    "ai_first": "La IA hace de {who} y habla primero",
+    "me_first": "Adapta el prompt y envíalo tú primero",
+    "choose": "Elige cómo responder",
+    "by_chat": "Chat",
+    "by_chat_sub": "Entrega el chat que tuviste",
+    "by_chat_off": "Primero termina un chat",
+    "by_text": "Texto",
+    "by_text_sub": "Escríbelo tú",
+    "by_text_draft": "Hay un borrador",
+    "by_file": "Archivo",
+    "by_file_sub": "Hasta 50 MB",
+    "pick_chat": "Elige el chat que entregas",
+    "mine": "Tu respuesta",
+    "placeholder": "Escribe aquí tu respuesta",
+    "saved": "Guardado",
+    "saving": "Guardando",
+    "left": "{n, plural, one {Queda # carácter} many {Quedan # de caracteres} other {Quedan # caracteres}}",
+    "file_drop": "Suelta aquí un archivo o elígelo",
+    "file_pick": "Elegir archivo",
+    "file_kinds": "Se pueden leer: txt, md, csv, docx, pptx, xlsx, pdf",
+    "file_keep": "La IA no puede leer este archivo: calificas tú",
+    "file_taking": "Recibiendo archivo",
+    "file_change": "Otro archivo",
+    "edit": "Editar",
+    "again": "Repetir",
+    "history": "Entregas previas",
+    "history_row": "{at} · {state}",
+    "history_now": "Última",
+    "history_more": "Ver más antiguas",
+    "show_all": "Ver todo",
+    "show_less": "Ver menos",
+    "auto": "Se acabó el tiempo y se entregó tu borrador",
+    "grading": "Leyendo tu respuesta",
+    "waiting": "Pendiente de calificar",
+    "pass": "Aprobado",
+    "fail": "Sin aprobar",
+    "score": "Nota",
+    "no_score": "Sin nota",
+    "comment": "Comentario",
+    "by_me": "Nota mía",
+    "by_ai": "Nota de la IA",
+    "regrade": "Recalificar",
+    "regrade_ask": "¿Recalificar?",
+    "regrade_body": "Cambiará la nota que pusiste.",
+    "grade": "Poner mi nota",
+    "self": "Autoevaluarme",
+    "self_sub": "Valora cada punto y sale la nota",
+    "ai_said": "La IA puso {n} puntos",
+    "grade_score": "Nota (opcional)",
+    "grade_comment": "Comentario",
+    "grade_bad": "Solo números enteros del 0 al 100",
+    "graded": "Nota guardada",
+    "clash": "Esta respuesta se cambió en otro sitio",
+    "clash_mine": "Guardar mi texto",
+    "clash_see": "Ver el otro texto",
+    "already": "Ya hay una entrega. Si envías, se guarda como otra nueva",
+    "sent": "Respuesta entregada"
+  },
+  "goal": {
+    "yes": "Sí",
+    "some": "En parte",
+    "no": "No"
+  },
+  "time": {
+    "set": "Ajustar tiempo",
+    "limit": "Tiempo límite (minutos)",
+    "limit_hint": "Vacío: sin límite. Máximo, 600 minutos.",
+    "due": "Fecha límite",
+    "due_time": "Hora (opcional)",
+    "ends": "Se termina",
+    "ends_graded": "Al calificar",
+    "ends_sent": "Al entregar",
+    "bad_limit": "Escribe un número del 1 al 600",
+    "bad_due": "Ese momento ya pasó",
+    "due_chip": "Hasta: {at}",
+    "left": "Quedan {t}",
+    "start": "Empezar la tarea",
+    "start_sub": "Al empezar, corren {n} minutos. El tiempo sigue aunque salgas.",
+    "over": "Se acabó el tiempo",
+    "over_body": "No se entregó nada, así que no está aprobada.",
+    "restart": "Reiniciar",
+    "past_due": "La fecha límite ya pasó. Cámbiala en Ajustar tiempo."
+  },
+  "test": {
+    "total": "{n} preguntas · se aprueba con el 70 %",
+    "start": "Empezar prueba",
+    "resume": "Seguir la prueba",
+    "prev": "Ver la anterior",
+    "next": "Siguiente",
+    "choose": "Elige una",
+    "write": "Escribe tu respuesta",
+    "blank": "Palabra que falta",
+    "up": "Subir",
+    "down": "Bajar",
+    "many": "Elige las correctas",
+    "order": "Ponlas en orden",
+    "passed": "¡Bien hecho! Aprobaste.",
+    "failed": "Te falta muy poco",
+    "done_at": "Terminada: {at}",
+    "again": "Repetir",
+    "save": "Guardar resultado",
+    "score": "Nota",
+    "best": "Mejor nota: {n} %",
+    "mine": "Tu respuesta",
+    "answer": "Correcta",
+    "right": "Bien",
+    "wrong": "Mal"
+  },
+  "finish": {
+    "done": "¡Curso completado!",
+    "done_sub": "Usa ya en tu trabajo lo que aprendiste.",
+    "failed": "Aún hay unidades sin aprobar",
+    "failed_sub": "Basta con intentarlo otra vez. Lo que ya hiciste sigue aquí.",
+    "score": "Nota del curso: {n}",
+    "what": "¿Qué quieres hacer ahora?",
+    "to_failed": "A la unidad sin aprobar",
+    "next": "Siguiente curso",
+    "mine": "Mis cursos",
+    "mine_sub": "Ver cursos añadidos",
+    "about": "Sobre el curso",
+    "about_sub": "Volver a elegir unidad",
+    "learn_sub": "Crea un curso corto de otro tema",
+    "drill_sub": "Repasa con preguntas",
+    "role_sub": "Habla con otra persona",
+    "story_sub": "Decide en cada cruce"
+  },
+  "space": {
+    "title": "Practicar",
+    "lead": "Aquí puedes equivocarte. Prueba lo que quieras.",
+    "note": "Solo tú ves las notas. No cuentan para el progreso de los cursos.",
+    "role": "Juego de rol",
+    "role_sub": "Ensaya entrevistas, negociaciones y charlas difíciles.",
+    "role_go": "Crear juego de rol",
+    "learn": "Aprender",
+    "learn_sub": "Escribe qué te interesa y recibe un curso corto.",
+    "learn_go": "Aprender ahora",
+    "drill": "Preguntas",
+    "drill_sub": "Preguntas sin fin, a tu nivel.",
+    "drill_go": "Responder",
+    "story": "Historia",
+    "story_sub": "La historia cambia según lo que elijas.",
+    "story_go": "Entrar",
+    "try": "Chat de tarea",
+    "past": "Prácticas previas",
+    "past_empty": "Aquí verás las prácticas terminadas",
+    "more": "Ver más",
+    "score": "{n} puntos",
+    "mastery": "Dominio: {n} %",
+    "progress": "{n} %",
+    "making": "Creando",
+    "live": "En curso",
+    "cut": "Interrumpida",
+    "delete_ask": "¿Borrar {title}?",
+    "delete_body": "Se borran la conversación y el resultado. No se puede deshacer.",
+    "deleted": "Práctica borrada",
+    "gone": "Esta práctica se borró"
+  },
+  "ask": {
+    "role": "¿Qué conversación quieres practicar hoy?",
+    "learn": "¿Qué quieres aprender?",
+    "drill": "¿Sobre qué tema quieres preguntas?",
+    "story": "¿En qué situación quieres entrar?",
+    "ph_role": "Escribe la conversación que quieres practicar",
+    "ph_learn": "Escribe un tema o adjunta un archivo",
+    "ph_drill": "Escribe un tema para las preguntas",
+    "ph_story": "Escribe la situación que quieres vivir",
+    "lucky": "Al azar",
+    "interest": "Buscar por interés",
+    "interest_ph": "Escribe tu trabajo o tus intereses",
+    "find": "Buscar",
+    "finding": "Buscando temas para ti",
+    "found_ready": "La IA no respondió; estos son temas ya preparados",
+    "file": "Adjuntar",
+    "file_off": "Quitar archivo",
+    "way": "Cómo crearlo",
+    "way_brief": "Breve",
+    "way_deep": "A fondo",
+    "way_custom": "A medida",
+    "custom": "Ajustes a medida"
+  },
+  "prefs": {
+    "title": "Ajustes a medida",
+    "goal": "Objetivo y nivel",
+    "style": "Presentación",
+    "me": "Sobre mí",
+    "aim": "Objetivo",
+    "aim_core": "Lo esencial",
+    "aim_deep": "A fondo",
+    "level": "Nivel",
+    "level_easy": "Básico",
+    "level_mid": "Medio",
+    "level_high": "Avanzado",
+    "start": "Enfoque",
+    "start_example": "Primero ejemplos",
+    "start_idea": "Primero ideas",
+    "shape": "Formato",
+    "shape_text": "Más texto",
+    "shape_picture": "Más imágenes",
+    "tone": "Tono",
+    "tone_easy": "Cercano",
+    "tone_formal": "Formal",
+    "job": "Puesto (opcional)",
+    "job_ph": "p. ej., atención al cliente en una tienda online",
+    "extra": "Peticiones (opcional)",
+    "extra_ph": "p. ej., incluye muchos ejemplos de empresas pequeñas",
+    "saved": "Ajustes guardados"
+  },
+  "play": {
+    "to_task": "A la tarea",
+    "to_space": "Practicar",
+    "shut": "Ocultar",
+    "open": "Mostrar",
+    "goals": "Objetivos",
+    "aims": "Qué se valora",
+    "scene": "Situación",
+    "roles": "Papeles",
+    "intro": "Presentación",
+    "me": "Yo",
+    "me_role": "Yo: {who}",
+    "ai_role": "IA: {who}",
+    "prompt": "Prompt",
+    "edit": "Cambiar la situación",
+    "start": "Empezar el chat",
+    "start_sub": "Escribe y recibe respuesta al momento",
+    "making": "Creando la situación",
+    "input": "Escribe lo que quieres decir",
+    "by_ai": "Respuesta creada por IA",
+    "end": "Terminar",
+    "end_ask": "Aún no has dicho nada. ¿Quieres salir?",
+    "end_body": "Esta conversación se cierra sin resultado.",
+    "end_yes": "Salir",
+    "new": "Mensaje nuevo",
+    "left": "{n, plural, one {Te queda # turno} many {Te quedan # de turnos} other {Te quedan # turnos}}",
+    "off": "Parece que te alejas del objetivo. ¿Terminamos?",
+    "go_on": "Seguir",
+    "unsent": "Sin enviar",
+    "resend": "Reenviar",
+    "slow": "Está tardando un poco más",
+    "typing": "Escribiendo"
+  },
+  "edit": {
+    "title": "Cambiar la situación",
+    "note": "Solo para esta conversación. La tarea no cambia.",
+    "name": "Título",
+    "goals": "Objetivos (uno por línea, hasta 5)",
+    "scene": "Situación",
+    "me": "Mi papel",
+    "ai": "Papel de la IA",
+    "prompt": "Prompt",
+    "started": "Esta conversación ya empezó",
+    "as_new": "Guardar como nueva"
+  },
+  "result": {
+    "try_done": "Prueba terminada",
+    "role_done": "Juego de rol terminado",
+    "story_done": "Historia terminada",
+    "again": "Repetir",
+    "score": "Nota del chat",
+    "story_score": "Nota de la historia",
+    "tab": "Resultado",
+    "log": "Conversación",
+    "save": "Guardar chat",
+    "submit": "Entregar este chat",
+    "submit_pass": "Con esta nota puedes aprobar.",
+    "submit_low": "Se aprueba desde 70 puntos.",
+    "submit_sub": "Puedes entregar este chat tal como está.",
+    "submitted": "Entregaste este chat.",
+    "to_task": "Volver a la tarea",
+    "analysis": "Análisis",
+    "good": "Puntos fuertes",
+    "good_none": "La próxima vez llenaremos esto",
+    "better": "Qué mejorar",
+    "goals": "Punto por punto",
+    "waiting": "Preparando el resultado",
+    "no_words": "Aún no has dicho nada, así que no hay nota",
+    "retry": "Repetir el resultado",
+    "topic": "Título",
+    "date": "Fecha",
+    "time": "Duración",
+    "picks": "Lo que elegí"
+  },
+  "drill": {
+    "mastery": "Dominio",
+    "how": "Empieza en 20, sube si aciertas y baja si fallas. Al subir, las preguntas son más difíciles.",
+    "hits": "Aciertos: {hits}/{total}",
+    "streak": "Racha: {n}",
+    "go_on": "Seguir",
+    "quit": "Dejarlo aquí",
+    "ready": "Pregunta preparada",
+    "making": "Creando una pregunta",
+    "right": "Correcta"
+  },
+  "story": {
+    "step": "{n}/6",
+    "making": "Creando la escena",
+    "finish_here": "Terminar aquí",
+    "end": "Terminar",
+    "end_ask": "Aún no has elegido nada. ¿Quieres salir?"
+  },
+  "made": {
+    "chapters": "Capítulos",
+    "quiz": "Preguntas",
+    "quiz_sub": "Comprueba lo aprendido",
+    "quiz_title": "Comprueba lo que aprendiste",
+    "quiz_lock": "Se abre con todos los capítulos",
+    "extras": "Extras",
+    "task": "Hacer una tarea",
+    "task_sub": "Practica tú este tema",
+    "making": "Creando",
+    "failed": "No se pudo crear",
+    "remake": "Crear otra vez",
+    "next": "Siguiente",
+    "to_quiz": "Ir a las preguntas",
+    "right": "Correcta",
+    "done_high": "¡Lo dominas muy bien!",
+    "done_mid": "Ya casi lo tienes.",
+    "done_low": "Léelo otra vez y vuelve a probar.",
+    "score": "Nota",
+    "again": "Repetir",
+    "remake_ask": "¿Crear otra vez este capítulo?",
+    "remake_body": "El texto actual se cambiará por uno nuevo."
+  },
+  "helper": {
+    "title": "Ayudante",
+    "clear": "Vaciar",
+    "close": "Cerrar el ayudante",
+    "start": "¿En qué te ayudo con esta unidad?",
+    "simple": "Explícamelo fácil",
+    "short": "Resúmelo",
+    "quiz": "Ponme una pregunta",
+    "input": "Pregunta sobre esta unidad",
+    "short_unit": "Hay muy poco texto para poder ayudarte",
+    "again": "Repetir",
+    "more": "Otra más",
+    "check": "Comprobar",
+    "width": "Ancho del ayudante"
+  },
+  "ai": {
+    "down": "La IA no responde.",
+    "chat": "El chat está guardado.",
+    "copy_prompt": "Copiar el prompt",
+    "paste": "Pegar un chat que tuviste",
+    "score": "Tu respuesta se ha recibido.",
+    "topic": "El tema que escribiste sigue aquí.",
+    "ready_task": "Hacer una tarea lista",
+    "ready_course": "Ver cursos listos",
+    "drill": "Seguimos con preguntas preparadas.",
+    "helper": "Puedes seguir leyendo, escribiendo tareas y haciendo pruebas.",
+    "chapter": "Puedes leer los capítulos ya creados.",
+    "story": "Lo que elegiste está guardado.",
+    "cut": "La aplicación se cerró y se interrumpió."
+  },
+  "notice": {
+    "made": "Tu curso “{title}” ya está listo",
+    "auto": "Se acabó el tiempo y se entregó tu borrador de “{title}”"
+  },
+  "card": {
+    "delete_course": "Borrar un curso creado",
+    "delete_practice": "Borrar prácticas previas",
+    "clear_sample": "Quitar el ejemplo",
+    "regrade": "Cambiar la nota que puse",
+    "name": "Nombre",
+    "subs": "Entregas que se borran",
+    "talks": "Chats que se borran",
+    "count": "Cantidad",
+    "now": "Nota actual",
+    "then": "Nota nueva",
+    "by_ai": "La IA califica otra vez",
+    "more": "{n} más",
+    "course": "Curso",
+    "part": "Qué cambia",
+    "answered": "Respuestas que se borran",
+    "rewrite": "Volver a escribir esta parte",
+    "restart_quiz": "Borrar las respuestas de las preguntas",
+    "clear_helper": "Borrar la conversación con el ayudante"
+  },
+  "error": {
+    "nothing": "Primero escribe algo.",
+    "too_long": "El texto es muy largo. Acórtalo un poco.",
+    "storage": "No se pudo guardar en este equipo. Inténtalo otra vez.",
+    "failed": "Algo salió mal. Inténtalo otra vez.",
+    "retry": "Reintentar",
+    "gone": "Se borró o no existe.",
+    "started": "Esta conversación ya empezó.",
+    "over": "Esta conversación ya terminó.",
+    "locked": "Termina primero la unidad anterior.",
+    "past_due": "La fecha límite ya pasó. Cámbiala en Ajustar tiempo.",
+    "bad_value": "Revisa lo que escribiste.",
+    "file_big": "El archivo es muy grande.",
+    "file_kind": "No se puede leer este archivo. Adjunta txt, md, docx, pptx o pdf.",
+    "file_empty": "No se encontró texto en este archivo.",
+    "busy": "Ya se está haciendo. Espera un momento.",
+    "no_goals": "Escribe al menos un objetivo.",
+    "file_wait": "El archivo no llegó. Elígelo otra vez."
+  },
+  "course": {
+    "c01": {
+      "title": "El primer prompt en cuatro casillas",
+      "about": "Si solo le dices a la IA “escribe un aviso”, te llega un texto que no tiene nada que ver con tu empresa. En este curso aprendes a repartir lo que pides en cuatro casillas: rol, situación, tarea y formato. Rellenas una a una las casillas de un aviso sobre el chequeo médico y ves cómo cambia la respuesta. Después encargas tú el aviso de una obra, señalas lo que falta y lo pides otra vez. En la última tarea haces que la IA pregunte primero, para descubrir lo que se te olvidó contar.",
+      "find": "prompts, instrucciones, comunicado, aviso, principiante, básico, empezar, chatbot, generativa, pedir, rol",
+      "finish": "Cuando una respuesta no encaje, ya sabes por dónde empezar: busca cuál de las cuatro casillas quedó vacía.",
+      "start": {
+        "title": "Por qué falla una petición de una línea",
+        "p1": "“Escribe un aviso para el taller de la semana que viene.” Con una sola línea, el texto llega enseguida. Pero al leerlo ves que la fecha está en blanco, que el lugar es “por confirmar” y que hay tres líneas de saludo que tu equipo nunca usa. Si tardas 10 minutos en arreglarlo, casi da igual haberlo escrito desde cero.",
+        "p2": "La IA no conoce la nota que tienes en la mesa ni lo que se dijo ayer en la reunión. Lo que no sabe lo rellena con frases de cualquier aviso. Por eso no recibes un texto equivocado, sino uno que sirve para todo el mundo y que se queda corto para tu equipo.",
+        "p3": "Para dejar menos huecos, escribe cuatro casillas: quién escribe (rol), qué está pasando (situación), qué necesitas (tarea) y cómo lo quieres recibir (formato). Piensa en la última vez que tuviste que rehacer una respuesta de la IA. Si encuentras la casilla que estaba vacía, sabrás qué añadir la próxima vez.",
+        "good": "Trabajas en administración y escribes los avisos internos. El jueves de la semana que viene, a las 14:00, hay un taller en la sala de reuniones de la segunda planta y vienen por primera vez 12 personas nuevas. Tienen que traer el portátil. Escribe el aviso para ellas. Pon la fecha, el lugar y lo que deben traer en líneas separadas y no pases de seis líneas en total.",
+        "bad": "Escríbeme un buen aviso para el taller de la semana que viene.",
+        "check": {
+          "ask": "Pediste solo “escribe un aviso para el taller” y el texto no encaja con tu equipo. ¿Cuál es la causa principal?",
+          "a": "La IA no sabía la fecha ni quién lo iba a leer",
+          "b": "La petición no estaba escrita con suficiente amabilidad",
+          "c": "Los avisos son un tipo de texto difícil para la IA",
+          "d": "No se envió la misma petición varias veces seguidas",
+          "why": "La IA solo sabe lo que le escribes. Sin fecha, lugar ni lectores, rellena los huecos con un aviso como los que se ven en cualquier sitio."
+        }
+      },
+      "read": {
+        "title": "Qué va en cada casilla",
+        "p1": "En el rol escribes desde qué mirada debe trabajar la IA. Basta con “trabajas en logística y controlas las existencias”; no hace falta inventarle una gran carrera. En la situación van las fechas, los números, quién lo leerá y lo que ya está decidido. En la tarea pide una sola cosa cada vez, y en el formato di algo que se pueda contar, como el número de líneas o las columnas de una tabla.",
+        "p2": "Cada casilla hace un trabajo distinto. El rol decide el tono y las palabras; la situación decide el contenido. Si la tarea son tres cosas a la vez, como “resume, traduce y ponle título”, cuesta saber cuál salió mal. Si en el formato solo dices “corto”, pueden llegarte cinco líneas o veinte. Si dices “cinco líneas”, lo compruebas de un vistazo.",
+        "p3": "Para llevarlo a tu trabajo, elige una petición que hagas a menudo y déjala escrita en cuatro líneas. Si es el aviso semanal de existencias, el rol y el formato se quedan igual y solo cambias los números de la situación. Y si la respuesta no te convence, no lo reescribas todo: corrige la casilla que falló y envíalo otra vez.",
+        "good": "Trabajas en logística y controlas las existencias. Quedan 3 cajas de papel A4 y gastamos 1 al día. Necesitamos 10 cajas más antes del jueves. Escribe un correo al equipo de compras para hacer el pedido. Una línea de asunto y cuatro de texto, e incluye la cantidad y la fecha en que lo necesitamos.",
+        "bad": "Queda poco papel. Escríbeme un correo corto y profesional.",
+        "check": {
+          "ask": "¿Qué petición define con más claridad el formato del resultado?",
+          "a": "Escribe una línea de asunto y cuatro de texto",
+          "b": "Escríbelo limpio y que no quede demasiado largo",
+          "c": "Que sea breve y lo pueda leer alguien con prisa",
+          "d": "Que tenga buen aspecto, como de una persona experta",
+          "why": "Las líneas se pueden contar en cuanto llega el texto. “Limpio” o “breve” significan algo distinto para cada persona, y no hay forma de saber si se cumplió."
+        }
+      },
+      "steps": {
+        "title": "Rellenar las cuatro casillas, una a una",
+        "intro": "Vas a completar en cinco mensajes un aviso para apuntarse al chequeo médico. Envíalos en orden y en la misma conversación, para que la IA recuerde lo anterior. Cambia lo que está entre corchetes por lo de tu trabajo.",
+        "s1": {
+          "do": "Da el rol en una línea.",
+          "why": "Cuando está claro quién escribe, el tono y las palabras vienen solos.",
+          "prompt": "Trabajas en [recursos humanos] en [una empresa de 150 personas] y sueles escribir avisos para el chat interno. Vamos a preparar juntos un aviso. No escribas nada hasta que te cuente la situación."
+        },
+        "s2": {
+          "do": "Cuenta la situación solo con hechos.",
+          "why": "Si no das fechas ni números, la IA los deja en blanco o se los inventa.",
+          "prompt": "La situación es esta:\n- La inscripción al chequeo médico está abierta hasta el [20 de noviembre]\n- De 150 personas, [47] todavía no se han apuntado\n- Se hace con el [formulario de la intranet] y se tarda 3 minutos\n- Quien no llegue a tiempo [difícilmente podrá hacérselo este año]"
+        },
+        "s3": {
+          "do": "Reduce la tarea a una sola cosa.",
+          "why": "Si pides solo una cosa, sabes qué corregir cuando el resultado no encaja.",
+          "prompt": "Escribe el aviso para las [47 personas] que no se han apuntado. Tiene un único objetivo: que quien lo lea [envíe el formulario hoy]."
+        },
+        "s4": {
+          "do": "Fija un formato que se pueda contar.",
+          "why": "“Corto” cambia según la persona; cinco líneas son cinco líneas para todo el mundo.",
+          "prompt": "Reduce el aviso a cinco líneas. En la primera pon [la fecha límite] y en la segunda [dónde apuntarse]. No uses signos de exclamación ni emojis."
+        },
+        "s5": {
+          "do": "Señala lo único que falla y pídelo otra vez.",
+          "why": "Si solo dices “hazlo de nuevo”, también cambian las líneas que estaban bien.",
+          "prompt": "La línea sobre [lo que pasa si se pasa el plazo] suena a amenaza. Mantén el dato y cambia solo esa línea para que suene tranquila. No toques las demás."
+        },
+        "outro": "Rellenaste rol, situación, tarea y formato, y corregiste lo único que fallaba. Junta los cuatro primeros mensajes en uno y guárdalo: para el próximo aviso solo tendrás que cambiar la situación."
+      },
+      "task": {
+        "title": "Encargar el aviso de una obra",
+        "scene": "Trabajas en administración en una empresa de 80 personas. La semana que viene se cambia el suelo de la tercera planta y 30 personas tienen que trasladarse dos días. El aviso debe salir hoy y solo tienes unas notas escritas deprisa.",
+        "todo": "Rellena las casillas que faltan en el prompt, envíalo y recibe un borrador. Señala al menos una cosa que falle en el texto y pide que la corrija.",
+        "prompt1": "Trabajo en [administración] y tengo que publicar un aviso interno. Estas son las notas que tomé.\n\nNotas\n- Obra en el suelo de la tercera planta, jueves y viernes de la semana que viene\n- Las 30 personas de la tercera planta usan esos dos días la sala de formación de la quinta. Sin sitios asignados\n- El portátil se lleva y el monitor se queda\n- La mesa tiene que quedar vacía el miércoles a las 18:00. Lo que sobre va en una caja con el nombre escrito\n- La fotocopiadora de la tercera no se puede usar. Usar la de la cuarta\n- Puede haber ruido. Hay que avisar aparte a la cuarta planta\n- Preguntas: administración, extensión 214",
+        "prompt2": "Escribe el aviso con estas notas. No inventes nada que no esté en ellas.",
+        "prompt3": "Al terminar, dime aparte [qué hay en las notas que no pusiste en el aviso].",
+        "g1": "Dar un rol",
+        "g2": "Contar la situación",
+        "g3": "Pedir una sola tarea",
+        "g4": "Fijar el formato del resultado",
+        "g5": "Señalar lo que falla y pedirlo otra vez",
+        "how": "Entrega la conversación tal como quedó, o escribe el prompt que enviaste y lo que pediste corregir. No se valora si el aviso suena bien, sino si llenaste las cuatro casillas y señalaste lo que fallaba.",
+        "me": "Responsable de administración",
+        "ai": "Asistente que redacta el aviso contigo"
+      },
+      "test": {
+        "title": "Prueba de repaso",
+        "q1": {
+          "ask": "Vas a pedirle a la IA un calendario de formación para personal nuevo. ¿Qué frase va en la casilla “situación”?",
+          "a": "Entran 8 personas a la vez la primera semana",
+          "b": "Trabajas en recursos humanos y llevas la formación",
+          "c": "Ordénalo en una tabla separada por fechas",
+          "d": "Prepara el calendario de la primera semana",
+          "why": "Cuántas personas llegan y cuándo es lo que está pasando ahora: la situación. “Trabajas en recursos humanos” es el rol, “en una tabla” es el formato y “prepara el calendario” es la tarea."
+        },
+        "q2": {
+          "ask": "Une cada casilla con la frase que le corresponde.",
+          "l1": "Rol",
+          "r1": "Formas al personal de las tiendas",
+          "l2": "Situación",
+          "r2": "De las 32 devoluciones del mes pasado, la mitad fue por embalaje roto",
+          "l3": "Formato",
+          "r3": "Escríbelo en cinco líneas numeradas",
+          "why": "El rol es la mirada desde la que se escribe, la situación es lo que está ocurriendo y el formato es el aspecto del texto que recibirás. Que haya números no significa que sea el formato."
+        },
+        "q3": {
+          "ask": "“Resume este informe, tradúcelo al inglés y ponle título a la presentación.” ¿Cuál es la mejor forma de arreglar esta petición?",
+          "a": "Pedir el resumen, revisarlo y luego pedir lo siguiente",
+          "b": "Añadir que haga las tres cosas con muchísimo cuidado",
+          "c": "Traducir la petición al inglés y enviarla una vez más",
+          "d": "Quitar el informe y enviar solo las tareas en pocas palabras",
+          "why": "Si el resumen está mal, la traducción y el título también lo estarán. Si revisas cada paso antes de seguir, solo hay un sitio que corregir."
+        },
+        "q4": {
+          "ask": "El aviso que escribió la IA tiene veinte líneas y no dice hasta cuándo es la inscripción. Escribe en una o dos frases qué le pedirías.",
+          "words": "líneas|lineas|renglones|frases|oraciones|párrafo|parrafo|palabras|corto|corta|acort|acórt|resum|resúm|reduc|reduz|breve|longitud|extens:1 / fecha|plazo|hasta el|cuándo| día|vence|cierre:1 / como veas|como quieras|escríbelo bien|escribelo bien|hazlo mejor:-1",
+          "model": "Redúcelo a cinco líneas y pon en la primera la fecha límite, el 20 de noviembre.",
+          "why": "Hay que señalar los dos fallos. Si das el largo en líneas y dices dónde va el dato que falta, se arregla a la primera."
+        },
+        "q5": {
+          "ask": "El borrador no te convence. Ordena los pasos para pedirlo otra vez.",
+          "s1": "Leer el texto recibido hasta el final",
+          "s2": "Buscar cuál de las cuatro casillas falló",
+          "s3": "Corregir solo esa casilla y enviarla otra vez",
+          "s4": "Comprobar el cambio en el texto nuevo",
+          "why": "Al leer se ve qué casilla falla, y solo entonces puedes corregirla y enviarla. No has terminado hasta comprobar el texto nuevo."
+        }
+      },
+      "task2": {
+        "title": "Que la IA pregunte antes de escribir",
+        "scene": "Publicaste el aviso de la obra y desde la cuarta planta preguntan: “¿Y nosotros qué tenemos que hacer?”. Al hacer el primer encargo te olvidaste de esa planta. Ahora vas a encargar el aviso para la cuarta y harás que la IA pregunte primero lo que no sabe.",
+        "todo": "Pídele que te pregunte lo que necesite antes de escribir, responde y recibe el aviso. Rellena también las cuatro casillas y, si no sabes una respuesta, di que aún no está decidido.",
+        "prompt1": "Trabajo en [administración] y esta vez tengo que enviar un aviso a [las 25 personas de la cuarta planta]. Por ahora solo se sabe esto.\n\nNotas\n- Jueves y viernes de la semana que viene, obra en el suelo de la tercera planta\n- El ruido puede llegar a la cuarta\n- Las 30 personas de la tercera compartirán dos días la fotocopiadora de la cuarta",
+        "prompt2": "Escribe el aviso con estas notas. No des por hecho lo que no está decidido.",
+        "prompt3": "Al terminar, escribe en tres líneas como máximo [lo que administración aún tiene que confirmar].",
+        "g1": "Dar un rol",
+        "g2": "Contar la situación",
+        "g3": "Pedir una sola tarea",
+        "g4": "Fijar el formato del resultado",
+        "g5": "Hacer que pregunte si no sabe algo",
+        "how": "Entrega la conversación tal como quedó, o escribe el prompt que enviaste y tus respuestas a las preguntas. Se valora si llenaste las cuatro casillas y si hiciste que preguntara antes de escribir.",
+        "me": "Responsable de administración",
+        "ai": "Asistente que redacta el aviso contigo"
+      }
+    },
+    "c02": {
+      "title": "Responder a un cliente difícil",
+      "about": "Ante el correo de un cliente enfadado cuesta saber qué escribir primero. En este curso aprendes un orden: reconocer la molestia, preguntar lo necesario y hacer una promesa con fecha. Después lo pones en práctica escribiéndote con la IA, que hace de cliente enfadado. No se conforma con respuestas vagas y vuelve a preguntar. Al final, una prueba corta te ayuda a comprobar lo aprendido.",
+      "find": "e-mail, email, mail, atención al cliente, queja, reclamación, disculpa, reembolso, envío, entrega, soporte, enfadado",
+      "finish": "La próxima vez que llegue un correo enfadado, escribe primero una hora que puedas cumplir.",
+      "read": {
+        "title": "Qué escribir primero ante un correo enfadado",
+        "p1": "Si le pasas a la IA el correo de un cliente enfadado y solo dices “respóndele”, recibes un texto largo y educado que no promete nada. La IA no sabe por qué se enfadó ni qué puedes hacer tú por él. Por eso empieza por la situación: qué falló y cuántas veces, para cuándo lo necesita el cliente y qué puedes hacer hoy.",
+        "p2": "Un cliente que recibe una respuesta llena de disculpas vuelve a preguntar: “¿Y cuándo llega?”. Si le das a la IA lo que puedes hacer y la hora, escribirá una promesa en lugar de más disculpas. Si dejas ese hueco vacío, saldrá del paso con un “lo resolveremos cuanto antes” o se inventará una fecha que no puedes cumplir.",
+        "p3": "Para usarlo en tu trabajo, cambia solo la línea “la entrega se retrasó dos veces”. Escribe si el reembolso lleva una semana de retraso, si nadie contestó en tres días o si llegó otro color. Y pon siempre una hora que puedas cumplir. Si hoy no puedes dar una respuesta, escribe al menos “te escribo de nuevo mañana a las 11:00”.",
+        "good": "Un cliente está enfadado porque la entrega de su escritorio se retrasó dos veces. Se muda el sábado y lo quiere antes. Pide disculpas primero y dile que hoy, antes de las 15:00, lo consulto con el almacén y lo llamo. Cinco frases como máximo.",
+        "bad": "Un cliente está enfadado. Respóndele bien.",
+        "check": {
+          "ask": "Le pides a la IA que responda a un cliente enfadado. ¿Qué dato debes darle siempre?",
+          "a": "Una hora de respuesta que puedas cumplir",
+          "b": "El nombre, la dirección y el teléfono del cliente",
+          "c": "El texto completo de las normas de envío de la empresa",
+          "d": "Cuántas quejas parecidas se han recibido hasta ahora",
+          "why": "Con una hora que puedas cumplir, el cliente puede esperar. La dirección y el teléfono no hacen falta para escribir la respuesta, así que es mejor no compartirlos."
+        }
+      },
+      "steps": {
+        "title": "Construir el prompt de la respuesta",
+        "intro": "Vas a pedir en cuatro mensajes la respuesta para un cliente cuya entrega se retrasó dos veces. Envíalos en orden y en la misma conversación, y cambia lo que está entre corchetes por lo de tu trabajo.",
+        "s1": {
+          "do": "Cuenta la situación y pega el correo del cliente.",
+          "why": "La IA no sabe lo que pasó antes: solo conoce lo que le escribes.",
+          "prompt": "Atiendo a los clientes de [una tienda de muebles online]. La entrega de [un escritorio] se retrasó dos veces y el cliente se muda [este sábado]. Este es su correo. No escribas todavía la respuesta.\n\n“Otra vez no ha llegado. La semana pasada también me dijeron que llegaría seguro. Solo quiero saber si viene antes del sábado o no.”"
+        },
+        "s2": {
+          "do": "Di qué puedes hacer tú.",
+          "why": "Si no lo dices, se inventa promesas que no puedes cumplir.",
+          "prompt": "Puedo hacer dos cosas:\n- Consultar con el almacén y llamarlo antes de [las 15:00 de hoy]\n- [Si no llega antes del sábado, enviarlo a la casa nueva]\nNo prometas nada más."
+        },
+        "s3": {
+          "do": "Fija el tono y el largo, y recibe un borrador.",
+          "why": "Una persona enfadada no tiene paciencia para leer un texto largo hasta el final.",
+          "prompt": "Ahora escribe la respuesta en cinco frases como máximo. La primera es una disculpa y la última dice [cuándo volveré a contactar]. Usa un tono respetuoso y sencillo, y no te extiendas en los motivos del retraso."
+        },
+        "s4": {
+          "do": "Haz que la relea con los ojos del cliente.",
+          "why": "Si respondes antes a lo que va a preguntar, te ahorras un correo.",
+          "prompt": "Ponte en el lugar del cliente que recibe esta respuesta. Si queda algo que volvería a preguntar, apúntalo; dos cosas como máximo. Lo que no sepas no te lo inventes: pregúntamelo."
+        },
+        "outro": "Situación, lo que puedes hacer, tono y largo, y relectura: en ese orden salió la respuesta. Antes de enviarla, comprueba una vez más que puedes cumplir la hora prometida."
+      },
+      "task": {
+        "title": "Responder tras dos retrasos",
+        "scene": "Atiendes a los clientes de una tienda de muebles online. Un cliente que pidió un escritorio escribe enfadado porque la entrega ya se ha retrasado dos veces. Tu objetivo es que vuelva a confiar y acepte esperar.",
+        "todo": "Haz que la IA sea el cliente enfadado, intercambia con ella dos o tres mensajes y llega hasta una promesa concreta.",
+        "prompt1": "Eres un cliente que compró [un escritorio] en [una tienda de muebles online]. La entrega se ha retrasado dos veces, te mudas este sábado y estás enfadado. Tu número de pedido es el 4021; dímelo solo si te lo pregunto.",
+        "prompt2": "No te calmes enseguida y, si mi respuesta es vaga, vuelve a preguntar. Di solo dos o tres frases cada vez.",
+        "prompt3": "Cuando termine la conversación, dime qué hice bien y qué debo corregir en mis respuestas, con frases de ejemplo.",
+        "g1": "Reconocer primero la molestia",
+        "g2": "Preguntar los datos necesarios",
+        "g3": "Decir qué puedes hacer, sin excusas",
+        "g4": "Hacer una promesa con fecha",
+        "g5": "Acordar el próximo contacto",
+        "how": "Entrega la conversación que tuviste, o escribe la respuesta que enviarías al cliente. Se valora cuánto cumpliste de los cinco puntos.",
+        "me": "Atención al cliente de una tienda de muebles online",
+        "ai": "Cliente enfadado",
+        "opening": "El escritorio no ha llegado, otra vez. La semana pasada también me dijeron que esta semana llegaba seguro. Me mudo el sábado. ¿Se puede saber cuándo viene?"
+      },
+      "test": {
+        "title": "Prueba de repaso",
+        "q1": {
+          "ask": "Respondes a un cliente enfadado por dos retrasos en la entrega. ¿Cuál es la mejor primera línea?",
+          "a": "Siento que te hayamos fallado dos veces.",
+          "b": "La entrega se retrasa por un problema en el almacén.",
+          "c": "Tenemos muchos pedidos y los enviamos por orden.",
+          "d": "Gracias por escribirnos. Espera un momento, por favor.",
+          "why": "El cliente solo está dispuesto a escuchar si primero reconoces la molestia. Si empiezas por los motivos del retraso, suena a excusa."
+        },
+        "q2": {
+          "ask": "Estás averiguando cuándo llegará una entrega con retraso. Elige todo lo que debes preguntar al cliente.",
+          "a": "El número de pedido",
+          "b": "Qué días puede recibirlo",
+          "c": "Por qué motivo se muda",
+          "d": "Cuánto le ha enfadado esto",
+          "why": "Con el número de pedido puedes consultar al almacén, y con los días en que puede recibirlo puedes hacer una promesa nueva. Lo demás no cambia tu respuesta."
+        },
+        "q3": {
+          "ask": "Aún no sabes la fecha de entrega, pero la IA escribió “Te lo enviamos mañana sin falta”. ¿Cuál es la mejor corrección?",
+          "a": "Cambiarlo por “Lo consulto y te llamo antes de las 15:00”",
+          "b": "Suavizarlo con “Te lo enviaremos lo antes que nos sea posible”",
+          "c": "Enviarlo tal cual y, si se retrasa, volver a pedir disculpas",
+          "d": "Quitar la fecha y añadir dos líneas más de disculpas",
+          "why": "Aunque no sepas el día de entrega, sí puedes cumplir una hora para informar. Con “lo antes posible”, el cliente no sabe hasta cuándo tiene que esperar."
+        },
+        "q4": {
+          "ask": "Ordena los pasos para resolver una entrega con retraso.",
+          "s1": "Reconocer el retraso y pedir disculpas",
+          "s2": "Pedir el número de pedido y consultar al almacén",
+          "s3": "Prometer una fecha según lo averiguado",
+          "s4": "Contactar el día de la entrega para ver si llegó bien",
+          "why": "El cliente responde a tus preguntas si primero te disculpas. Y si prometes la fecha después de consultarla, no fallarás por tercera vez."
+        },
+        "q5": {
+          "ask": "Antes de explicar el motivo del retraso, la respuesta empieza por ____ la molestia del cliente.",
+          "accept": "reconocer|reconoc|admit|acept|compren|entend|empat|lament|disculp|perdón|perdon|valid|sentir",
+          "why": "Lo primero es una frase que reconozca la molestia, como “Entiendo que dos retrasos son desesperantes”. El motivo puedes explicarlo en pocas palabras cuando el cliente pregunte."
+        }
+      }
+    },
+    "c03": {
+      "title": "Acortar correos y cambiar el tono",
+      "about": "Si entregas un hilo de diez correos con un simple “resúmelo”, a veces se pierde justo lo que había que decidir. En este curso aprendes a dar el texto original y a fijar quién lo leerá, cuántas líneas quieres y qué debe conservarse. Reduces a tres líneas cuatro correos sobre una entrega y cambias el tono después, por separado. En la tarea informas a tu jefa sobre diez correos en los que la fecha y el precio cambiaron por el camino. Comprobar que el resumen coincide con el original también forma parte del encargo.",
+      "find": "e-mail, email, mail, resumen, resumir, hilo, tono, acortar, responder, formal, reescribir",
+      "finish": "Antes de acortar un correo largo, escribe tres cosas: quién lo leerá, cuántas líneas y qué debe conservarse.",
+      "read": {
+        "title": "El original, quién lee y qué conservar",
+        "p1": "Para acortar un correo largo, pega el original completo y di quién lo va a leer, en cuántas líneas lo quieres y qué no puede faltar. Si es un hilo de diez correos, pégalos en orden desde el primero. Si solo das el último, la IA no tiene forma de saber qué fecha cambió o qué decisión se dio la vuelta.",
+        "p2": "En un mismo correo, lo que hay que conservar depende de quién lo lea. A tu jefa le importan la decisión y el plazo; a la persona del almacén, la cantidad y el día de llegada. Si no dices quién lee, la IA lo acorta todo por igual, y la línea que tu jefa tenía que decidir queda enterrada entre saludos.",
+        "p3": "En tu trabajo, apunta primero unas tres cosas que no pueden faltar, por ejemplo “decisión, plazo e importe”. Cambia el tono al final, cuando el contenido ya esté reducido. Si lo pides todo a la vez, puede desaparecer un número mientras se pule el tono y no te darás cuenta. Antes de enviarlo, compara al menos las fechas y los números con el original: “antes del viernes” puede haberse convertido en “esta semana”.",
+        "good": "Voy a informar a mi jefa en tres líneas sobre los seis correos de abajo. Primera línea, lo que hay que decidir; segunda, el plazo; tercera, el importe. No añadas nada que no esté en el original. Si hay fechas distintas, usa la del correo más reciente e indica que cambió.",
+        "bad": "Este correo es larguísimo. Resume solo lo esencial.",
+        "check": {
+          "ask": "Para acortar un hilo de diez correos, le diste a la IA solo el último. ¿Qué problema es fácil que aparezca?",
+          "a": "No sabrá qué decisiones cambiaron antes",
+          "b": "Se negará a resumir porque el texto es corto",
+          "c": "El resumen tendrá un tono demasiado serio y rígido",
+          "d": "Cambiará los nombres de todas las personas del hilo",
+          "why": "Muchas veces el último correo solo dice “de acuerdo, lo hacemos como dijiste”. Lo que se dijo está en los correos anteriores."
+        }
+      },
+      "steps": {
+        "title": "De cuatro correos a tres líneas",
+        "intro": "Vas a reducir cuatro correos sobre una entrega a tres líneas para tu jefa. Primero acortas el contenido, luego cambias el tono y al final lo comparas con el original.",
+        "s1": {
+          "do": "Da el original de principio a fin.",
+          "why": "Solo con los correos anteriores se ve qué ha cambiado.",
+          "prompt": "Estos son los cuatro correos que intercambié con [nuestro proveedor, Embalajes Duarte]. No los acortes todavía; dime solo qué cambió respecto al principio.\n\n1. Embalajes Duarte: Las 2000 cajas salen el 8 de mayo.\n2. Yo: El evento es el 10 de mayo, así que las necesitamos el 8 sin falta.\n3. Embalajes Duarte: La imprenta va con retraso y el 8 solo tendremos 1200. Las otras 800 irían el 12. Si las quieres todas juntas, sería el 12.\n4. Yo: Lo decidimos aquí y te contesto mañana por la mañana."
+        },
+        "s2": {
+          "do": "Fija quién lee, cuántas líneas y qué se conserva.",
+          "why": "A tu jefa no le interesa todo lo que se dijo, sino lo que hay que decidir.",
+          "prompt": "Ahora redúcelo a tres líneas para [mi jefa]. Es la primera vez que oye hablar de esto. Conserva sin falta [que hay que decidir si aceptamos dos entregas, la fecha del evento y el plazo para contestar]. Una sola frase por línea."
+        },
+        "s3": {
+          "do": "Deja el contenido y cambia solo el tono.",
+          "why": "Si lo cambias aparte, notas enseguida si se perdió algo al pulir el tono.",
+          "prompt": "No cambies el contenido, solo el tono. Es [un mensaje rápido por el chat del trabajo], así que sin saludos, con respeto y sin adornos."
+        },
+        "s4": {
+          "do": "Haz que lo compare con el original.",
+          "why": "Basta una fecha o una cantidad mal para tener que informar otra vez.",
+          "prompt": "Junto a cada fecha y cada cantidad de las tres líneas, escribe el número del correo del que salió. Si hay algo que no está en el original, quítalo y dime qué quitaste."
+        },
+        "outro": "Original, quién lee y qué conservar, tono y comprobación: en ese orden salió un informe de tres líneas. Busca en el original solo las fechas y cantidades numeradas y podrás enviarlo con tranquilidad."
+      },
+      "task": {
+        "title": "Diez correos en tres líneas para tu jefa",
+        "scene": "Organizas un evento de tu empresa. Para alquilar el salón intercambiaste diez correos con la persona encargada, y por el camino cambiaron la fecha y el precio. Tu jefa está fuera de la oficina y te escribe: “Mándame algo corto sobre cómo va”.",
+        "todo": "Cambia “solo lo esencial, corto” por quién lee, cuántas líneas y qué debe conservarse, y recibe un informe de tres líneas. Haz que también compruebe que coincide con el original.",
+        "prompt1": "[Organizo un evento de mi empresa]. Estos son los correos que intercambié con Pablo Rojas, de [el Salón Miralba].\n\n1. Yo: Quiero alquilar un salón para 120 personas el 18 de junio por la tarde. ¿Cuánto cuesta?\n2. Pablo Rojas: El salón grande cuesta 2200 € el día 18. Incluye sillas y micrófono.\n3. Yo: Tenemos un presupuesto de 2000 €. ¿Hay alguna forma de ajustarlo?\n4. Pablo Rojas: Si lo pasas al 19, te lo dejo en 1900 €. Podrías usarlo desde las 17:00.\n5. Yo: Pregunto aquí si nos va bien el 19 y te digo.\n6. Yo: Nos quedamos con el 19. Pero, para prepararlo todo, queremos entrar a las 16:00.\n7. Pablo Rojas: Desde las 16:00 son 100 € más, en total 2000 €.\n8. Yo: Muy bien. ¿Podemos llevar comida?\n9. Pablo Rojas: Comida fría sí; nada que haya que cocinar allí. Y para confirmar la reserva necesito una señal de 600 € antes de que acabe este viernes. Si no, se la damos a otro grupo.\n10. Yo: Pido la aprobación de la señal y te escribo de nuevo.",
+        "prompt2": "Resume estos correos, solo lo esencial y corto.",
+        "prompt3": "Cuando esté, ponlo en [un tono que pueda pegar tal cual en el chat].",
+        "g1": "Dar también el original",
+        "g2": "Decir quién lo va a leer",
+        "g3": "Fijar el largo",
+        "g4": "Escribir lo que no puede faltar",
+        "g5": "Pedir que lo compare con el original",
+        "how": "Entrega la conversación tal como quedó, o escribe los prompts que enviaste y las tres líneas finales. Se valora qué fijaste antes de acortar y si después pediste compararlo con el original.",
+        "me": "Responsable del evento",
+        "ai": "Asistente que ordena los correos"
+      },
+      "test": {
+        "title": "Prueba de repaso",
+        "q1": {
+          "ask": "Vas a enviar el resumen de unos correos a tu jefa, que debe aprobar un gasto. ¿Cuál es la mejor petición?",
+          "a": "Pon en tres líneas la decisión, el importe y el plazo",
+          "b": "Acórtalo bien y que no se pierda nada importante",
+          "c": "Resume cada correo en una línea, por orden de llegada",
+          "d": "Ordena lo esencial para que lo entienda cualquier persona",
+          "why": "Para aprobar algo, tu jefa necesita saber qué, cuánto y hasta cuándo. Si solo dices “lo esencial”, la IA tiene que adivinar qué es."
+        },
+        "q2": {
+          "ask": "Quieres que la IA acorte un hilo de correos con un proveedor. Además del original, ¿qué le dirías? Escribe dos cosas.",
+          "words": "quién|quien |lector|leer|lea |lean |lee |destinatari|jefe|jefa|responsable|receptor:1 / líneas|lineas|renglones|frases|longitud|extensión|extension|de largo|palabras|párrafo|parrafo|tamaño:1 / conserv|manten|no puede faltar|no pueden faltar|no debe faltar|no deben faltar|imprescindible|fecha|plazo|importe|precio|cantidades|decisi|decidir:1 / para qué|objetivo|finalidad|propósito|proposito|dónde se va a usar:1 / tono|estilo|formal:1",
+          "model": "Le diría quién lo va a leer y en cuántas líneas lo quiero.",
+          "why": "Valen dos de estas: quién lo lee, el largo, qué debe conservarse y para qué se usará. Con eso, la IA no tiene que adivinar qué puede quitar."
+        },
+        "q3": {
+          "ask": "Vas a enviar a un cliente el correo que acortó la IA. ¿Qué comparas primero con el original?",
+          "a": "Las fechas, los importes y las cantidades",
+          "b": "El largo de las frases y el número de líneas",
+          "c": "La ortografía, los acentos y los signos de puntuación",
+          "d": "El saludo del principio y la despedida del final",
+          "why": "Con una sola fecha o un solo importe distinto, el acuerdo ya es otro. El tono y la ortografía pueden mirarse después."
+        },
+        "q4": {
+          "ask": "Une a cada persona con lo que debe conservar su resumen.",
+          "l1": "Jefa que aprueba el gasto",
+          "r1": "Importe a pagar y plazo para contestar",
+          "l2": "Persona del almacén que recibe el pedido",
+          "r2": "Cantidad que llega y día de entrega",
+          "l3": "Persona invitada al evento",
+          "r3": "Punto de encuentro y hora de inicio",
+          "why": "Piensa en lo que hará después quien lo lee y verás qué conservar. La jefa aprueba, el almacén prepara el sitio y la persona invitada tiene que llegar."
+        },
+        "q5": {
+          "ask": "En un correo largo, primero se acorta el contenido. Hacer que el ____ sea más cercano o más formal se pide después, por separado.",
+          "accept": "tono|estilo|registro|trato|lenguaje|modo de hablar",
+          "why": "Si cambias contenido y tono a la vez, cuesta encontrar lo que se perdió. Comprueba primero el contenido y después pide solo el cambio de tono."
+        }
+      }
+    },
+    "c04": {
+      "title": "De las notas al borrador de un informe",
+      "about": "A veces tienes muchas notas y no te sale ni la primera línea. En este curso aprendes a darle a la IA notas sueltas y convertirlas en un informe de una página. Primero pides el esquema, no el texto, y haces que deje en blanco lo que no está en las notas en vez de inventarlo. Luego corriges por partes y pasas a una tabla los números que hay que comparar. En la tarea, con las notas de una venta de prueba en tres librerías, preparas un informe con el que la directora pueda decidir.",
+      "find": "word, reporte, informe, propuesta, redacción, borrador, escribir, esquema, índice, memoria, texto",
+      "finish": "En tu próximo informe, pide primero el esquema y deja el texto para después.",
+      "read": {
+        "title": "Primero el esquema; lo que no se sabe, en blanco",
+        "p1": "Para convertir notas en un informe, escribe antes que nada el objetivo y quién lo leerá. Por ejemplo: “un informe de una página para que mi jefe decida si aprueba 400 € para cambiar la aspiradora”. Después pide el esquema, no el texto. Añade también que no se invente lo que no está en las notas y que ponga “por confirmar”.",
+        "p2": "Un esquema tiene cuatro o cinco líneas, así que ves enseguida si va por mal camino. Si cambias de rumbo con la página ya escrita, tienes que tirar frases terminadas. Los huecos también sirven. Muchos informes tienen un apartado de resultados esperados y, si tus notas no dicen nada, la IA lo rellena con frases como “se prevé una mayor satisfacción”. En cambio, cada “por confirmar” pasa a ser tu lista de lo que falta averiguar.",
+        "p3": "En tu trabajo puedes pegar notas de reuniones, mensajes del chat y unos cuantos números sin pulirlos. Cuando el esquema te convenza, pide el texto parte por parte y, al corregir, señala el lugar: “solo la segunda parte”. Si aparecen números que hay que comparar, como las ventas de tres tiendas, pide que pase a una tabla solo ese párrafo.",
+        "good": "Con estas notas voy a escribir un informe de una página para mi jefe. El objetivo es que apruebe 400 € para cambiar la aspiradora. No escribas el texto: enséñame solo el esquema, en cuatro líneas. Donde las notas no den ninguna base, pon “por confirmar”.",
+        "bad": "Hazme un informe completo con estas notas. Que quede convincente.",
+        "check": {
+          "ask": "Quieres incluir “resultados esperados” en el informe, pero tus notas no dicen nada de eso. ¿Qué conviene pedirle a la IA?",
+          "a": "Que deje el apartado y ponga “por confirmar”",
+          "b": "Que lo rellene recordando casos de otras empresas",
+          "c": "Que ponga solo una frase corta diciendo que será muy útil",
+          "d": "Que lo mezcle con las causas para que no se note",
+          "why": "Un hueco lo puedes completar cuando lo averigües. Si se rellena con frases convincentes, hasta tú olvidas que no había ninguna base y lo presentas así."
+        }
+      },
+      "steps": {
+        "title": "De las notas a una página",
+        "intro": "Vas a hacer un informe de una página con unas notas sobre la espera en recepción. Con cinco mensajes en la misma conversación tendrás un borrador con tabla incluida.",
+        "s1": {
+          "do": "Da el objetivo, quién lo leerá y las notas.",
+          "why": "Con un objetivo se distingue qué notas sirven y cuáles sobran.",
+          "prompt": "Voy a escribir un informe de una página para [la directora del centro]. El objetivo es [decidir si cambiamos la atención al mediodía]. Lee las notas y, si alguna línea no sirve para ese objetivo, dímelo.\n\n- Espera en recepción: 18 minutos de media al día, 31 al mediodía. Medido la semana pasada durante cinco días\n- De las 3 ventanillas, 1 cierra al mediodía\n- 14 quejas el mes pasado, la mitad por la espera del mediodía\n- Marcos propone: dividir el descanso del mediodía en dos turnos\n- El centro de al lado usa una máquina de turnos; no sabemos cuánto cuesta\n- La planta de la sala de espera está mustia"
+        },
+        "s2": {
+          "do": "Pide primero el esquema.",
+          "why": "Si corriges el rumbo antes de escribir, no hay frases que tirar.",
+          "prompt": "No escribas todavía el texto. Enséñame el esquema del informe en cuatro líneas y, junto a cada una, qué notas vas a usar."
+        },
+        "s3": {
+          "do": "Recibe un borrador con los huecos a la vista.",
+          "why": "Los huecos te enseñan qué te falta averiguar.",
+          "prompt": "Escribe un borrador de una página con ese esquema. No te inventes [el coste ni los resultados esperados], que no están en las notas: pon “por confirmar”."
+        },
+        "s4": {
+          "do": "Corrige solo la parte que no te convence.",
+          "why": "Si señalas el lugar, lo que estaba bien se queda como está.",
+          "prompt": "Corrige solo [la segunda parte]. En la primera frase tiene que quedar claro [que la espera se concentra al mediodía]. Deja las demás partes igual."
+        },
+        "s5": {
+          "do": "Pasa a una tabla los números que se comparan.",
+          "why": "Repartidos entre frases, los números son difíciles de comparar de un vistazo.",
+          "prompt": "Convierte en tabla las frases sobre la espera. Filas: [media del día, mediodía]. Columnas: [ventanillas abiertas, espera media]. Lo que no esté en las notas, déjalo en blanco."
+        },
+        "outro": "Objetivo, esquema, borrador, corrección de una parte y tabla: en ese orden salió el informe. Completa los “por confirmar” y ya puedes presentarlo."
+      },
+      "task": {
+        "title": "Una página con las notas de una venta de prueba",
+        "scene": "Trabajas en ventas en una empresa de papelería. La semana pasada se vendió a modo de prueba un cuaderno nuevo en tres librerías, y te quedaron unas notas desordenadas. Mañana temprano debes entregar un informe de una página para que la directora comercial decida si se amplían los puntos de venta.",
+        "todo": "Añade el objetivo y quién lo leerá, y cambia el prompt para recibir primero el esquema y no el texto. Después corrige parte por parte y haz que pase a una tabla lo que se vea mejor así.",
+        "prompt1": "[Trabajo en ventas en una empresa de papelería]. Estas son las notas que tomé durante la venta de prueba.\n\nNotas\n- Cinco días en tres librerías: Librería Abril, El Callejón y Librería Calma\n- 50 cuadernos en cada una, a 4,80 € la unidad\n- Abril vendió 42. El Callejón, 17. Calma, 28\n- En Abril estaban junto a la caja; en El Callejón, en un estante del fondo; en Calma, en la mesa de la entrada\n- El dueño de El Callejón: mucha gente ni se enteró de que estaban\n- Comentarios de clientes: gusta que el papel sea grueso (5 personas), las líneas están muy juntas (3 personas)\n- Me dijeron que Calma los retiró un día antes. No sé si es verdad\n- Lucía propone: llevarlos a diez librerías con la condición de ponerlos junto a la caja\n- Falta preguntar a producción cuánto cuesta hacer cada cuaderno",
+        "prompt2": "Escribe un informe con estas notas. No pases de [una página].",
+        "prompt3": "Al terminar, hazme una lista de [lo que debo confirmar antes de presentarlo].",
+        "g1": "Decir el objetivo y quién lo leerá",
+        "g2": "Pedir primero el esquema",
+        "g3": "Hacer que deje en blanco lo que no está en las notas",
+        "g4": "Corregir parte por parte",
+        "g5": "Pasar a tabla lo que se vea mejor así",
+        "how": "Entrega la conversación tal como quedó, o escribe tus peticiones y el informe final. Más que la redacción del informe, se valora si pediste primero el esquema y si fuiste corrigiendo por partes.",
+        "me": "Responsable de ventas de una empresa de papelería",
+        "ai": "Asistente que redacta el informe contigo"
+      },
+      "test": {
+        "title": "Prueba de repaso",
+        "q1": {
+          "ask": "Le estás pidiendo un informe a la IA. ¿Qué frase expresa el objetivo con más claridad?",
+          "a": "Mi jefe decidirá si aprueba 600 € para formación",
+          "b": "Lo leerá mi jefe, así que tiene que estar muy bien escrito",
+          "c": "Basta con que recoja todo lo relacionado con la formación",
+          "d": "Me gustaría que se notara cuánto se ha esforzado el equipo",
+          "why": "Si dices qué va a decidir quien lo lee, se ve qué poner y qué quitar. Con “muy bien escrito” o “todo” no se sabe qué va primero."
+        },
+        "q2": {
+          "ask": "Ordena los pasos para hacer un informe con notas sueltas.",
+          "s1": "Dar a la IA el objetivo y las notas",
+          "s2": "Pedir solo el esquema y ver qué falta",
+          "s3": "Pedir el texto siguiendo el esquema",
+          "s4": "Señalar y corregir solo lo que no convence del texto",
+          "why": "Con el esquema ajustas el rumbo y después pides el texto. Solo cuando hay texto puedes señalar qué parte corregir."
+        },
+        "q3": {
+          "ask": "En el informe de la IA aparece “la satisfacción de los clientes sube un 20 %”, algo que no estaba en tus notas. ¿Qué haces primero?",
+          "a": "Preguntar de dónde sale y, si no hay base, quitarlo",
+          "b": "Escribir “alrededor del 20 %” para que suene más prudente",
+          "c": "Pasar el número a una tabla para que se vea mejor",
+          "d": "Bajarlo a un 10 % para que resulte más creíble",
+          "why": "Un número que no estaba en las notas puede ser inventado. Suavizar la frase o bajar la cifra no le da ninguna base."
+        },
+        "q4": {
+          "ask": "Elige todo lo que se entiende mejor en una tabla que en un texto.",
+          "a": "Las ventas mensuales de cuatro tiendas",
+          "b": "Precios y plazos de tres proveedores",
+          "c": "El motivo por el que empezó este trabajo",
+          "d": "La única decisión que le pides a tu jefe",
+          "why": "Cuando varios elementos comparten los mismos datos, la tabla gana. Los motivos y la decisión que pides necesitan frases para que se entienda el hilo."
+        },
+        "q5": {
+          "ask": "En un informe de cuatro partes solo te falla la segunda. ¿Cuál es la mejor petición?",
+          "a": "Corrige solo la segunda parte y pon primero la causa",
+          "b": "Escribe otra vez el informe entero, pero que quede mejor",
+          "c": "La segunda parte no me gusta; arréglala como te parezca",
+          "d": "Cambia las cuatro partes y usa otras expresiones en todas",
+          "why": "Dice qué parte corregir y en qué sentido. Si pides reescribirlo todo, tendrás que volver a leer lo que ya habías revisado."
+        }
+      }
+    },
+    "c05": {
+      "title": "Sacar tareas de las notas de una reunión",
+      "about": "Después de una reunión quedan las notas, pero no siempre está claro quién iba a hacer qué. En este curso aprendes a darle a la IA notas revueltas y sacar una tabla con tarea, responsable y plazo. Haces que indique las tareas sin responsable y separas lo decidido de lo que solo se comentó. Después conviertes la tabla en un mensaje para quienes asistieron. En la tarea trabajas con unas notas en las que cambia una fecha y faltan responsables.",
+      "find": "acta, minuta, notas, transcripción, grabación, pendientes, acciones, responsable, seguimiento, resumen",
+      "finish": "Al acabar una reunión, haz primero una tabla que deje ver los huecos. Sabrás al momento qué preguntar.",
+      "read": {
+        "title": "Lo decidido y lo que solo se comentó",
+        "p1": "Al pasarle las notas, di primero en una línea de qué era la reunión. Después fija las columnas. Con cuatro (tarea, responsable, plazo y la nota de la que sale) se ordena casi cualquier reunión. Si el responsable o el plazo no están en las notas, pide que ponga “sin definir”, y que reúna fuera de la tabla lo que solo se comentó.",
+        "p2": "En las notas de una reunión hay frases como “eso estaría bien que lo viera Marina”. Al leerlas no queda claro si se decidió o si solo se dijo. Si no das un criterio, la IA a veces pone a Marina como responsable para llenar la tabla. Si esa tabla se envía tal cual, Marina recibe un trabajo que nunca aceptó. Es mejor una tabla con los huecos a la vista: así sabes qué preguntar y a quién.",
+        "p3": "En tu trabajo, cambia las columnas según el caso. Si la reunión fue con un cliente, añade “nos toca a nosotros o a ellos”; si fue de tiendas, “en qué tienda”. Cuando hayas revisado la tabla, pide que la convierta en un mensaje para quienes asistieron. Las tareas sin responsable van en una línea que pregunte “¿Quién puede encargarse?”.",
+        "good": "Estas son las notas de una reunión para preparar las rebajas de otoño. Haz una tabla con tres columnas: tarea, responsable y plazo. Si falta el responsable o el plazo, pon “sin definir”. Lo que se comentó sin llegar a decidirse, reúnelo aparte debajo de la tabla.",
+        "bad": "Son las notas de la reunión. Ordéname bien las tareas.",
+        "check": {
+          "ask": "En las notas solo pone “alguien tendrá que hacer el cartel”. ¿Qué debe ir en la columna de responsable?",
+          "a": "Sin definir",
+          "b": "El nombre de quien convocó la reunión",
+          "c": "El nombre de alguien que ya hizo carteles antes",
+          "d": "El nombre de la persona que lo dijo",
+          "why": "Si pones a alguien que no se decidió en la reunión, le das un trabajo que nunca aceptó. Si indicas que falta, puedes volver a preguntarlo."
+        }
+      },
+      "steps": {
+        "title": "De las notas al mensaje",
+        "intro": "Vas a usar las notas de una reunión que prepara el inventario de fin de mes. Con cuatro mensajes tendrás el texto para enviar a quienes asistieron.",
+        "s1": {
+          "do": "Da el objetivo de la reunión junto con las notas.",
+          "why": "Con el objetivo se distinguen las tareas de los comentarios de paso.",
+          "prompt": "Son las notas de una reunión para preparar [el inventario de fin de mes]. El objetivo era [decidir quién hace qué el día del inventario]. Primero, saca todas las frases que parezcan una tarea.\n\n- El inventario es el 28 a las 20:00, con la tienda ya cerrada\n- Alquilar dos lectores de códigos de barras. Diego, antes del 25\n- A la plantilla del año pasado le faltan columnas. Se decide arreglarla. ¿Quién?\n- Alguien dice que estaría bien tener algo de picar\n- La llave del almacén la trae Elena ese día"
+        },
+        "s2": {
+          "do": "Fija las columnas y cómo se marcan los huecos.",
+          "why": "Si no dices cómo marcar un hueco, la IA lo rellena con un nombre a ojo.",
+          "prompt": "Pon lo que sacaste en una tabla. Las columnas son [tarea, responsable, plazo y la nota de la que sale]. Si el responsable o el plazo no están en las notas, escribe “sin definir” y no lo adivines."
+        },
+        "s3": {
+          "do": "Separa lo decidido de lo que solo se comentó.",
+          "why": "Si se mezclan, acaban siendo tareas cosas que nadie tiene que hacer.",
+          "prompt": "Divide la tabla en dos: una con [lo que se decidió hacer] y otra con [lo que solo se comentó]. Lo que sea dudoso, ponlo en la segunda y explica el motivo en una línea."
+        },
+        "s4": {
+          "do": "Conviértelo en un mensaje para quienes asistieron.",
+          "why": "Si cada línea empieza por un nombre, cada persona encuentra lo suyo enseguida.",
+          "prompt": "Toma solo lo que se decidió hacer y conviértelo en un mensaje para [el chat de quienes asistieron]. Una línea por persona, con nombre, tarea y plazo. Al final, para las tareas sin responsable, pregunta “¿Quién puede encargarse?”."
+        },
+        "outro": "Objetivo, tabla, separación y mensaje: en ese orden quedó todo listo. Antes de publicarlo, compara una vez los nombres y las fechas con tus notas."
+      },
+      "task": {
+        "title": "Ordenar las notas revueltas de una reunión",
+        "scene": "Trabajas en operaciones en una empresa de formación. En una reunión para preparar una clase abierta online, cinco personas hablaron durante 40 minutos, y tus notas siguen el orden en que se dijo todo. Antes de irte a casa tienes que enviar a quienes asistieron quién hace qué y para cuándo.",
+        "todo": "Fija el objetivo de la reunión y las columnas de la tabla, y separa las tareas sin responsable y lo que solo se comentó. Al final, haz que lo convierta en un mensaje para quienes asistieron.",
+        "prompt1": "Trabajo en [operaciones en una empresa de formación]. Estas son las notas de una reunión que acaba de terminar. Estuvimos Javier, Sara, Julia, Miguel y yo.\n\nNotas\n- La clase es el 24 de septiembre a las 19:00, online\n- Javier hará la página de inscripción para el 15\n- Se habla de cambiar el color del cartel. ¿Azul? Sin conclusión\n- Hay que conseguir el texto de presentación del profesor. Sara dice que le escribe. No apunté para cuándo\n- Se decide enviar dos correos de aviso: una semana antes y un día antes\n- ¿Quién escribe el texto de los correos?\n- El año pasado hubo quejas porque no se oía. Se decide probar el sonido antes. Julia, el 22\n- Javier tiene vacaciones, así que la página de inscripción pasa al 16\n- Miguel dice que podríamos pensar en vender la grabación\n- Se decide que esta vez no se cobra la entrada",
+        "prompt2": "Ordena las tareas que salen de estas notas.",
+        "prompt3": "Cuando esté, escribe aparte [lo que no se puede saber solo con las notas].",
+        "g1": "Decir el objetivo de la reunión",
+        "g2": "Fijar las columnas de la tabla",
+        "g3": "Hacer que marque aparte las tareas sin responsable",
+        "g4": "Separar lo decidido de lo que solo se comentó",
+        "g5": "Convertirlo en un mensaje para enviar",
+        "how": "Entrega la conversación tal como quedó, o escribe tus peticiones y el mensaje para quienes asistieron. Se valora si fijaste tú las columnas y cómo marcar los huecos, y si llegaste hasta el mensaje final.",
+        "me": "Responsable de operaciones que ordena la reunión",
+        "ai": "Asistente que ordena las notas de la reunión"
+      },
+      "test": {
+        "title": "Prueba de repaso",
+        "q1": {
+          "ask": "Una tarea no tenía responsable y la IA puso “el jefe”. ¿Qué convenía haber escrito en la primera petición?",
+          "a": "Si no hay responsable, indica que falta",
+          "b": "Rellena la columna de responsable sin dejar ningún hueco",
+          "c": "Pon como responsable a la persona de mayor cargo",
+          "d": "Quita de la tabla las tareas que no tengan responsable",
+          "why": "Si dices cómo marcar los huecos, la IA no adivina nombres. Y si quitas la tarea de la tabla, se olvida hasta que existía."
+        },
+        "q2": {
+          "ask": "Une cada frase de las notas con el lugar donde debe ir.",
+          "l1": "“Sofía pedirá el presupuesto antes del día 5”",
+          "r1": "Tarea con responsable y plazo",
+          "l2": "“Se pedirá un presupuesto. No se decidió quién”",
+          "r2": "Tarea sin responsable definido",
+          "l3": "“Algún día estaría bien tener una aplicación”",
+          "r3": "Solo se comentó",
+          "why": "Mira primero si se decidió hacerlo y después si tiene responsable y plazo. “Estaría bien” todavía no es algo que se haya decidido hacer."
+        },
+        "q3": {
+          "ask": "Al principio de las notas pone “cierre, el día 10” y más abajo “se pasa al 12”. ¿Cuál es la mejor petición?",
+          "a": "Usa la fecha más reciente e indica que cambió",
+          "b": "Pon el día 11, que queda justo entre las dos fechas",
+          "c": "Pon el día 10, porque vale la primera fecha que aparece",
+          "d": "Quita todas las fechas para que nadie se confunda",
+          "why": "En una reunión, lo que se dice después cambia lo decidido antes. Si indicas dónde hubo un cambio, quienes asistieron también verán la fecha nueva."
+        },
+        "q4": {
+          "ask": "Si la tabla tiene las columnas tarea, responsable y ____, se ve quién hace cada cosa y para cuándo.",
+          "accept": "plazo|fecha|fecha límite|fecha tope|vencimiento|término|deadline|cuándo|cuando|día",
+          "why": "La columna que responde a “para cuándo” es el plazo. Si está vacío, también se escribe “sin definir”."
+        },
+        "q5": {
+          "ask": "Vas a convertir la tabla de tareas en un mensaje para quienes asistieron. ¿Cuál es la mejor petición?",
+          "a": "Pon una línea por persona con su tarea y su plazo",
+          "b": "Redacta un texto con todo lo que se dijo en la reunión",
+          "c": "Escríbelo de forma que se note el buen ambiente que hubo",
+          "d": "Deja la tabla como está y añade solo un saludo encima",
+          "why": "Quien recibe el mensaje busca primero su nombre. Con una línea por persona se lee al momento qué hacer y para cuándo."
+        }
+      }
+    },
+    "c06": {
+      "title": "Ensayar las preguntas antes de presentar",
+      "about": "A veces la presentación está lista y lo que más preocupa es el turno de preguntas. En este curso le das a la IA el papel de un público desconfiado y recibes las preguntas antes de tiempo. Si dices quién pregunta y qué le preocupa, salen preguntas como las que oirías en la sala. En la tarea respondes tres o cuatro veces a una directiva preocupada por el coste y terminas diciendo qué decisión necesitas. También practicas qué contestar cuando no sabes la respuesta.",
+      "find": "ppt, powerpoint, diapositivas, exposición, hablar en público, preguntas, pitch, entrevista, directivos, convencer",
+      "finish": "El día antes de presentar, sienta a la IA en la silla de la persona más difícil de convencer.",
+      "read": {
+        "title": "Conocer antes a un público desconfiado",
+        "p1": "Para ensayar una presentación, añade algo más a “hazme preguntas”: quién pregunta, qué le preocupa y qué debe hacer si tu respuesta es floja. Si escribes “eres una directiva preocupada por el coste y, si no doy números, vuelves a preguntar”, las preguntas se parecen más a las de la sala real. Dale también el contenido de la presentación en unas cinco líneas.",
+        "p2": "Cuando ensayas a solas, hablas siempre en el orden que preparaste. Las preguntas llegan por donde pasaste deprisa, como el coste o qué ocurre si sale mal. También importa que pregunte de una en una. Una lista de diez preguntas la lees y ya está; si llegan de una en una, tienes que construir la respuesta en ese momento.",
+        "p3": "Para llevarlo a tu trabajo, pon el cargo y la preocupación de quien te va a escuchar. La persona encargada de la planta preguntará si hace falta más gente; un cliente, por qué debería cambiar lo que ya usa. Apunta las preguntas que te dejaron sin respuesta y busca los números antes de presentar. Si no los encuentras, lleva preparada esta frase: “Te paso ese dato antes del viernes”.",
+        "good": "Eres una directora que mira cada gasto con lupa. Yo propongo quitar el informe semanal y cambiarlo por una reunión de 15 minutos. Pregunta una sola cosa cada vez y, si mi respuesta no tiene números, vuelve a preguntar. Después de cinco preguntas, señala mi respuesta más floja.",
+        "bad": "Mañana presento. Dame unas cuantas preguntas posibles.",
+        "check": {
+          "ask": "Al ensayar una presentación, ¿por qué se le pide a la IA que pregunte de una en una?",
+          "a": "Para construir la respuesta en el momento",
+          "b": "Para recibir menos preguntas y acabar antes",
+          "c": "Porque la IA no puede escribir listas demasiado largas",
+          "d": "Para que solo salgan las preguntas más fáciles",
+          "why": "Una lista se lee y se olvida. Si llegan de una en una, tienes que contestar al momento, como en la presentación, y se ve dónde te atascas."
+        }
+      },
+      "steps": {
+        "title": "Responder antes de estar ante la directora",
+        "intro": "Vas a ensayar una presentación que propone repartir de otra forma las consultas de clientes. Cuentas el contenido, eliges quién pregunta, pules las respuestas y ordenas los puntos flojos.",
+        "s1": {
+          "do": "Da el contenido en cinco líneas.",
+          "why": "Si no conoce el contenido, solo hará preguntas que valen para cualquier presentación.",
+          "prompt": "[El martes que viene] presento durante 10 minutos ante [la directora y tres jefes de equipo]. El contenido es este. No preguntes todavía; dime solo qué puntos no quedan claros.\n\n- Propuesta: [repartir las consultas de clientes por tema y no por persona]\n- Motivo: [la primera respuesta tarda 9 horas de media; la mitad del retraso es buscar quién la lleva]\n- Cómo: [prueba de 4 semanas con solo dos equipos]\n- Coste: [dos días de formación, sin contratar a nadie]\n- Decisión que necesito: [si podemos empezar la prueba este mes]"
+        },
+        "s2": {
+          "do": "Elige quién pregunta y cómo.",
+          "why": "Con una preocupación concreta, las preguntas suenan a esa persona.",
+          "prompt": "Ahora eres [una directora preocupada por el coste y por que salga mal]. Pregunta una sola cosa cada vez y, si mi respuesta es vaga, no sigas adelante: vuelve a preguntar. Hazme la primera pregunta."
+        },
+        "s3": {
+          "do": "Responde y pide una versión más corta. Repítelo unas tres veces.",
+          "why": "Con una respuesta larga, quien escucha se pierde lo principal.",
+          "prompt": "Esta es mi respuesta: “[Lo probamos 4 semanas con solo dos equipos y, si la primera respuesta no baja de 6 horas, volvemos a como estaba.]”\nDime una sola cosa que la directora echaría en falta y resume lo mismo en dos frases. Después hazme otra pregunta."
+        },
+        "s4": {
+          "do": "Ordena en una tabla las respuestas flojas.",
+          "why": "Si queda escrito qué falta por buscar, puedes completarlo antes de presentar.",
+          "prompt": "Hasta aquí el ensayo. Elige [hasta tres] preguntas que respondí con poca claridad y ponlas en una tabla. Columnas: [pregunta, por qué fue floja, número que debo buscar antes de presentar]."
+        },
+        "outro": "Contenido, quién pregunta, respuestas pulidas y repaso: en ese orden ensayaste. Busca los números que quedaron en la tabla, repite desde el segundo paso y verás cómo cambian tus respuestas."
+      },
+      "task": {
+        "title": "Las preguntas de una directiva desconfiada",
+        "scene": "Formas parte del equipo de atención al cliente. Propusiste dar cita a las llamadas que no son urgentes y devolverlas más tarde, y acabas de terminar la presentación. Una directiva, que teme gastar dinero y enfadar más a los clientes, empieza a preguntar.",
+        "todo": "Responde tres o cuatro veces a la directiva y termina diciendo qué decisión necesitas. Puedes usar en tus respuestas los números del prompt.",
+        "prompt1": "Eres [la directiva a cargo de la atención al cliente] y acabo de proponerte [dar cita a las llamadas que no son urgentes y devolverlas más tarde]. Los números de la presentación son estos: [320 llamadas al día, 90 que cuelgan mientras esperan y 450 € al mes por el programa de citas]. Te preocupa que cueste dinero y los clientes se enfaden todavía más.",
+        "prompt2": "No te dejes convencer fácilmente. Pregunta una sola cosa cada vez y habla en dos o tres frases. Si mi respuesta no tiene números ni ejemplos, vuelve a preguntar. Al menos una vez, pregunta por [un número que no salió en la presentación].",
+        "prompt3": "Cuando termine la conversación, elige mi respuesta más convincente y la más floja, y reescribe la floja con un ejemplo.",
+        "g1": "Decir lo principal en una frase",
+        "g2": "Responder con números o ejemplos",
+        "g3": "Admitir lo que no sabes y decir cuándo lo dirás",
+        "g4": "Responder a la preocupación por el coste",
+        "g5": "Decir qué decisión necesitas",
+        "how": "Entrega la conversación que tuviste, o escribe las preguntas de la directiva y tus respuestas. Se valora cuánto cumpliste de los cinco puntos en tus respuestas.",
+        "me": "Persona del equipo que presentó la propuesta",
+        "ai": "Directiva desconfiada",
+        "opening": "He escuchado la presentación con interés. Pero, si les decimos que ya los llamaremos, ¿no pensarán los clientes que les damos largas? Empieza por explicarme por qué hay que cambiar y gastar 450 € más al mes."
+      },
+      "test": {
+        "title": "Prueba de repaso",
+        "q1": {
+          "ask": "Quieres practicar las preguntas antes de presentar. ¿Qué es lo mejor que puedes pedirle a la IA?",
+          "a": "Sé una directiva que teme el coste y pregunta de una en una",
+          "b": "Prepárame una lista de treinta preguntas que podrían salir ese día",
+          "c": "Elige solo preguntas que me resulten fáciles de contestar",
+          "d": "Escucha la presentación entera y dime que lo hice bien",
+          "why": "Dice quién pregunta, qué le preocupa y cómo debe preguntar. Treinta preguntas se quedan en lectura y no te hacen practicar las respuestas."
+        },
+        "q2": {
+          "ask": "Tras tu propuesta, una directiva pregunta: “¿Y esto no cuesta más?”. Elige todo lo que debe ir en tu respuesta.",
+          "a": "El gasto nuevo de cada mes",
+          "b": "El dinero que se pierde con el sistema actual",
+          "c": "El esfuerzo que costó preparar la propuesta",
+          "d": "La sospecha de que le gustará a todo el mundo",
+          "why": "Solo se puede comparar si pones lado a lado lo que cuesta y lo que hoy se pierde. El esfuerzo y las suposiciones no alivian la preocupación por el coste."
+        },
+        "q3": {
+          "ask": "En plena presentación te piden un número que no preparaste. ¿Cuál es la mejor respuesta?",
+          "a": "Ahora no lo sé. Te lo paso mañana por la mañana.",
+          "b": "No lo sé con exactitud, pero calculo que será un 30 %.",
+          "c": "Muy buena pregunta. De momento, pasemos a la siguiente página.",
+          "d": "Ese número no es tan importante para esta propuesta.",
+          "why": "Si admites que no lo sabes y dices cuándo lo darás, no pierdes la confianza. Un número dicho a ojo puede acabar usándose para decidir."
+        },
+        "q4": {
+          "ask": "Propusiste probar otra forma de repartir las consultas de clientes. La directiva pregunta: “¿Y qué necesitas de mí?”. Responde de modo que queden claras la decisión que pides y las fechas.",
+          "words": "aprueb|aprob|autori|permis|permit|decid|decisi|visto bueno|luz verde|podemos empezar|podamos empezar|empecemos|dejes probar|deje probar|dejes empezar|deje empezar:1 / semana|quincena|un mes|este mes|meses|próximo mes|mes que viene| días|trimestre|hasta el|a partir de|desde el:1 / más adelante|algún día|poco a poco|cuando puedas|cuando quieras:-1",
+          "model": "Necesito que apruebes una prueba de cuatro semanas con dos equipos, a partir de este mes.",
+          "why": "Solo pueden contestarte en el momento si dices qué hay que decidir y desde cuándo hasta cuándo. Con “míralo con buenos ojos” no se decide nada."
+        },
+        "q5": {
+          "ask": "Es la primera frase de una presentación de 10 minutos. ¿En cuál se ve mejor lo principal?",
+          "a": "Repartir por temas adelanta 3 horas la primera respuesta.",
+          "b": "Hoy voy a hablar de cómo repartimos las consultas de los clientes.",
+          "c": "Nuestro equipo ha pensado mucho en este problema durante el último año.",
+          "d": "Primero veremos cómo han ido aumentando las consultas de los clientes.",
+          "why": "En una frase dice qué se cambia, qué mejora y cuánto. Con las demás hay que seguir escuchando para saber qué quieres decir."
+        }
+      }
+    },
+    "c07": {
+      "title": "Crear fórmulas con palabras y hallar errores",
+      "about": "Si alguna vez has sumado celda por celda una tabla que no cuadraba, este curso es para ti. Primero aprendes a pedir una fórmula con palabras, diciendo dónde está cada dato y qué resultado esperas. Después haces que la IA te explique la fórmula y la compruebas en una tabla pequeña cuya respuesta ya conoces. En la tarea arreglas una tabla de ventas por tienda con un desajuste de 7050 €. No necesitas saberte de memoria el nombre de ninguna función.",
+      "find": "excel, hoja de cálculo, hojas, función, suma, promedio, media, datos, ventas, calcular, error, análisis, csv",
+      "finish": "Aunque no conozcas los nombres de las funciones, ya sabes comprobar si una fórmula es correcta.",
+      "read": {
+        "title": "Antes de la fórmula, dónde está cada dato",
+        "p1": "Si solo escribes “dime la fórmula para sumar”, la IA responde sin conocer tu tabla. Dile primero si los nombres de las tiendas están en la columna A o en la B y en qué fila terminan los datos. Añade en una línea el resultado que esperas. Basta con una fila cuya respuesta ya sepas: “la fila 2 tiene que dar 37300”.",
+        "p2": "Si no dices dónde está todo, la IA imagina una tabla cualquiera y escribe la fórmula para ella. Si aparece un error, has tenido suerte: una fórmula con un rango al que le falta una fila da un total equivocado sin avisar. Con una fila de respuesta conocida, el fallo se ve al momento. Decide también qué pasa con las celdas vacías. Si cuentas como 0 € unas ventas que aún no han llegado, la media baja.",
+        "p3": "Para llevarlo a tu trabajo, pega la fila de títulos con dos o tres filas de datos y di qué es cada columna. En un registro de asistencia, la A es el nombre y la C la hora de entrada. Añade una respuesta que hayas contado a mano, como “2 retrasos”. No pongas la fórmula directamente en el original: pruébala antes en una copia de cinco filas.",
+        "good": "La columna A es la tienda, de la B a la D están las ventas de enero a marzo y los datos van de la fila 2 a la 7. Escribe una fórmula para sumar los tres meses en la columna E. La fila 2 tiene que dar 37300. Ignora las celdas vacías y explica en una línea qué hace la fórmula.",
+        "bad": "Hazme una fórmula para el total de la tabla de ventas.",
+        "check": {
+          "ask": "Al pedirle una fórmula a la IA, ¿qué línea te ayuda a descubrir antes que está mal?",
+          "a": "El total de la fila 2 tiene que dar 37300",
+          "b": "Escribe la fórmula más corta que puedas",
+          "c": "Son datos importantes, así que esta vez no te equivoques",
+          "d": "Calcúlalo con cuidado, como una persona experta",
+          "why": "Con una fila de respuesta conocida, puedes comparar en cuanto pones la fórmula. Pedir cuidado no te da nada con lo que comprobar."
+        }
+      },
+      "steps": {
+        "title": "Una fórmula para contar retrasos",
+        "intro": "Vas a conseguir en cinco mensajes una fórmula que cuente los retrasos de cada persona en un registro de entradas. Envíalos en orden en la misma conversación y al final tendrás una fórmula ya comprobada.",
+        "s1": {
+          "do": "Empieza por decir dónde está cada dato.",
+          "why": "La IA no puede ver tu tabla; solo conoce las posiciones que le escribes.",
+          "prompt": "Tengo una tabla con las entradas al trabajo. La columna A es [el nombre], la B la fecha y la C la hora de entrada. La primera fila son los títulos y los datos van de la fila 2 a la [201]. No escribas todavía la fórmula: dibújame solo tres filas de la tabla tal como la has entendido."
+        },
+        "s2": {
+          "do": "Enseña con un ejemplo el resultado que quieres.",
+          "why": "Con un ejemplo, “retraso” significa lo mismo para las dos partes.",
+          "prompt": "En la columna F hay un nombre por fila. En la G quiero contar los retrasos de cada persona. Hay retraso si la entrada es después de [las 9:00]; las 9:00 en punto no cuentan. [Carla Núñez], que está en F2, tiene que dar [2]. Escribe la fórmula para G2."
+        },
+        "s3": {
+          "do": "Decide qué significan las celdas vacías.",
+          "why": "Si no lo dices, los días libres pueden mezclarse con los demás sin que te des cuenta.",
+          "prompt": "Si la columna C está vacía, es [un día libre]. No lo cuentes como retraso. Mira si la fórmula actual cumple esta regla y, si no hay nada que corregir, dímelo."
+        },
+        "s4": {
+          "do": "Pide que te explique la fórmula.",
+          "why": "Si la lees por partes, ves enseguida un rango o una condición que no encaja.",
+          "prompt": "Divide esta fórmula en partes y explica en una línea qué hace cada una. Di también de qué fila a qué fila va el rango."
+        },
+        "s5": {
+          "do": "Compruébala antes en una tabla pequeña.",
+          "why": "Cinco filas se cuentan a mano, así que un resultado equivocado salta a la vista.",
+          "prompt": "Invéntate cinco filas de prueba para [Carla Núñez]. Tienen que incluir 2 retrasos, 1 entrada a las 9:00 en punto, 1 celda vacía y 1 día en que llegó antes. Escribe también el resultado que debe dar la fórmula."
+        },
+        "outro": "Preguntaste en este orden: posiciones, ejemplo, celdas vacías, explicación y tabla pequeña. Con otra tabla, solo tienes que cambiar los nombres de las columnas del primer paso y el ejemplo del segundo."
+      },
+      "task": {
+        "title": "La tabla de ventas que no cuadra por 7050 €",
+        "scene": "Trabajas en apoyo a ventas y reúnes las cifras de seis tiendas. Si sumas las ventas por mes, salen 151 400 €, pero si sumas los totales por tienda, salen 144 350 €: faltan 7050 €. La tienda Mercado aún no ha enviado sus ventas de febrero, y la tienda Campus cerró todo febrero por obras.",
+        "todo": "Encuentra la celda equivocada y consigue fórmulas para el total y la media mensual que sirvan también el próximo trimestre. En el prompt faltan las posiciones de la tabla y la regla para las celdas vacías: complétalas o acláralas después.",
+        "prompt1": "Eres un asistente que me ayuda con hojas de cálculo. Trabajo en [apoyo a ventas] y reúno [las ventas por tienda]. Las cifras están en euros, y la suma de los totales por tienda no coincide con la suma de las ventas por mes.\n\nTienda | Enero | Febrero | Marzo | Total\nCentro | 12400 | 11800 | 13100 | 37300\nEstación | 9800 | 10200 | 10750 | 30750\nMercado | 7600 |  | 8150 | 15750\nParque | 6400 | 6900 | 7050 | 13300\nCampus | 11200 | 0 | 8900 | 20100\nPuerto | 8700 | 9050 | 9400 | 27150\nTotal | 56100 | 37950 | 57350 | 144350",
+        "prompt2": "Busca primero la celda equivocada y explica por qué lo está. Después escribe las fórmulas para [el total por tienda] y [la media mensual]. Si no te he dicho dónde está cada dato o qué hacer con las celdas vacías, no lo supongas: pregúntame.",
+        "prompt3": "Al terminar, junta en un solo sitio la tabla corregida y las fórmulas para que pueda pasarlas a [mi hoja].",
+        "g1": "Decir qué es cada columna y dónde está",
+        "g2": "Mostrar con un ejemplo el resultado esperado",
+        "g3": "Pedir que explique la fórmula",
+        "g4": "Decidir qué hacer con celdas vacías y ceros",
+        "g5": "Comprobar con una tabla pequeña",
+        "how": "Entrega la conversación con la IA tal como quedó, o escribe el error que encontraste y las fórmulas que recibiste. Además de encontrar la celda equivocada, se valora con cinco puntos cómo describiste la tabla y cómo comprobaste las fórmulas.",
+        "me": "Persona de apoyo a ventas",
+        "ai": "Asistente de hojas de cálculo"
+      },
+      "test": {
+        "title": "Prueba de repaso",
+        "q1": {
+          "ask": "Le pides una fórmula a la IA. ¿Con qué petición recibirás una que puedas poner y comprobar al momento?",
+          "a": "Suma de B2 a B31. Tiene que dar 412",
+          "b": "Calcula rápido y con exactitud las ventas totales del mes",
+          "c": "Elige la fórmula que mejor le vaya a la tabla de ventas",
+          "d": "La tabla es algo complicada; saca el total como te parezca",
+          "why": "Dice dónde están los datos y da una respuesta conocida, así que puedes comparar en cuanto pones la fórmula."
+        },
+        "q2": {
+          "ask": "Las ventas van de la celda B2 a la B7. La fórmula que suma todo ese rango es =____(B2:B7).",
+          "accept": "SUMA|SUM|=SUMA|SUMA()|sumar",
+          "why": "SUMA (o SUM, según el idioma del programa) suma todos los números del rango e ignora las celdas vacías. Mira también que el rango llegue hasta la última fila."
+        },
+        "q3": {
+          "ask": "Una tienda aún no ha enviado sus ventas de febrero y pusiste un 0 en su celda. ¿Qué pasa si calculas así la media mensual?",
+          "a": "La media sale más baja que la real",
+          "b": "La media sale más alta que la real",
+          "c": "La media no cambia, porque el 0 no se cuenta",
+          "d": "La fórmula se detiene y aparece un aviso de error",
+          "why": "El 0 también cuenta como un mes, así que se divide entre más. Deja vacío lo que aún no sabes y pon 0 solo en los meses en que de verdad no se vendió nada."
+        },
+        "q4": {
+          "ask": "Une cada problema de la tabla con la petición adecuada para la IA.",
+          "l1": "Al total le falta justo la última fila",
+          "r1": "Dime hasta qué fila llega el rango que se suma",
+          "l2": "En la media entró un mes sin datos",
+          "r2": "No cuentes los meses vacíos al dividir",
+          "l3": "No entiendo la fórmula que recibí",
+          "r3": "Divide la fórmula en partes y explícamela",
+          "why": "Si falta algo en el total, mira el rango; si la media es demasiado baja, mira entre cuánto se divide. Y si no entiendes una fórmula, pide que te la explique antes de usarla."
+        },
+        "q5": {
+          "ask": "Vas a poner una fórmula de la IA en un original de 1200 filas. ¿Qué conviene hacer antes?",
+          "a": "Probarla en cinco filas cuya respuesta ya sepas",
+          "b": "Preguntarle otra vez a la IA si de verdad es correcta",
+          "c": "Ver si se puede cambiar por una fórmula más corta",
+          "d": "Ponerla en el original y ver si sale un error",
+          "why": "Los números equivocados se ven en una tabla que puedas contar a mano. Una fórmula con el rango mal puesto suele fallar sin dar ningún aviso."
+        }
+      }
+    },
+    "c08": {
+      "title": "Convencer a un socio que duda",
+      "about": "Cuando en una negociación oyes “me gusta, pero es caro”, lo fácil es ofrecer un descuento. En este curso practicas otra cosa: preguntar primero por qué duda la otra persona y hablar según lo que te responda. También escribes tú el prompt que le da a la IA el papel de interlocutor difícil. En la tarea propones suministrar café a la directora de ocho librerías. Con solo 10 minutos antes de la reunión, puedes vivir por adelantado las preguntas que te dejarían sin palabras.",
+      "find": "negociación, negociar, socio, alianza, distribuidor, contrato, precio, objeciones, vender, comercial, persuadir",
+      "finish": "En tu próxima reunión, la pregunta saldrá antes que el descuento.",
+      "read": {
+        "title": "Crear un interlocutor que no cede fácilmente",
+        "p1": "Para que la IA haga de posible socio, escribe tres cosas: qué dirige esa persona, qué le preocupa y le hace dudar, y qué tendría que oír para cambiar de idea. Pon la preocupación en números. “Es un 12 % más caro que mi proveedor actual y me cuesta explicárselo a mi jefe” acerca la conversación a la realidad mucho más que “le parece caro”.",
+        "p2": "Si solo le pides que haga de cliente, la IA suele decir a la tercera frase “perfecto, firmemos”. Es agradable, pero no practicas nada. Si escribes la condición que le hace cambiar de idea, aguanta hasta que la cumplas. Y entonces descubres que solo enumerabas ventajas sin preguntar qué necesita la otra persona.",
+        "p3": "Para llevarlo a tu trabajo, recuerda la última reunión en la que te dijeron que no. Pon como preocupación dos frases que oíste ese día, sin nombres de personas ni de empresas. Apunta también hasta dónde puedes ceder. Si fijas “hasta un 8 % los tres primeros meses”, tampoco en el ensayo harás promesas imposibles.",
+        "good": "Eres la directora de operaciones de ocho librerías. Dudas porque nuestro café cuesta un 12 % más que el de tu proveedor actual. Cede un poco solo si respondo con números o fechas; si me limito a enumerar ventajas, vuelve a preguntar. Di solo dos o tres frases cada vez.",
+        "bad": "Haz de posible socio. Voy a intentar convencerte.",
+        "check": {
+          "ask": "El socio que interpreta la IA dice “muy bien, firmemos” a la segunda frase. ¿Qué conviene añadir al prompt?",
+          "a": "La condición de ceder solo si respondo con números",
+          "b": "La petición de que hable con un tono más educado",
+          "c": "Una lista completa de las ventajas de nuestro producto",
+          "d": "La petición de alargar la conversación todo lo posible",
+          "why": "Con una condición para cambiar de idea, aguanta hasta que respondas bien. Si solo pides alargar la conversación, repetirá lo mismo una y otra vez."
+        }
+      },
+      "steps": {
+        "title": "Una hoja de notas para la reunión de mañana",
+        "intro": "Vendes un servicio mensual de limpieza de oficinas y ensayas con la IA la reunión de mañana con la persona de administración. Al acabar los cuatro pasos tendrás una hoja de notas para llevar.",
+        "s1": {
+          "do": "Convierte al interlocutor en una persona concreta.",
+          "why": "Sus preocupaciones dependen de a quién tiene que dar explicaciones.",
+          "prompt": "Mañana me reúno con [la responsable de administración] de [una empresa de 40 personas] para proponerle [un servicio mensual de limpieza de oficinas]. Ella tiene que explicarle el gasto a [la dirección]. Escribe cinco motivos por los que podría dudar, del más importante al menos importante."
+        },
+        "s2": {
+          "do": "Prepara lo que vas a preguntar primero.",
+          "why": "Solo si conoces su problema sabrás cuál de tus ventajas contar.",
+          "prompt": "Prepara tres preguntas para averiguar cuál de esos cinco motivos le preocupa de verdad. No pueden responderse con un “sí” o un “no”. La primera tiene que partir de [cómo hacen la limpieza ahora]."
+        },
+        "s3": {
+          "do": "Responde a la preocupación por el precio.",
+          "why": "Si dices hasta dónde puedes ceder, la IA no se inventa descuentos.",
+          "prompt": "Me dice: “Son [90 €] más al mes que ahora”. Solo puedo prometer [un 20 % de descuento los dos primeros meses] y [que se puede cancelar avisando con un mes]. Admite que es más caro y responde en tres frases usando solo esas dos cosas."
+        },
+        "s4": {
+          "do": "Termina con una tarea que tenga fecha.",
+          "why": "Si la reunión acaba en un “lo pensaré”, no tendrás excusa para volver a llamar.",
+          "prompt": "Prepara la frase de cierre. Antes de [este viernes] enviaré [un presupuesto para probar con una sola planta]. Incluye también algo que tenga que hacer ella. Después junta en una hoja las tres preguntas, la respuesta sobre el precio y el cierre."
+        },
+        "outro": "En una sola hoja tienes sus preocupaciones, qué preguntar primero, qué decir del precio y un cierre con fecha. Cambia la persona del primer paso y te servirá para la próxima reunión."
+      },
+      "task": {
+        "title": "Proponer café a una librería que duda",
+        "scene": "Llevas las alianzas de una empresa de café y te reúnes con la directora de ocho librerías. Tu precio es un 12 % más alto que el de su proveedor actual, y también le preocupa quién va si se estropea una máquina. Puedes prometer un 8 % de descuento los tres primeros meses y una visita al día siguiente de cada aviso de avería.",
+        "todo": "Descubre el problema que la directora aún no ha contado y llega al acuerdo de probar primero en dos librerías. Bastan unos cinco intercambios.",
+        "prompt1": "Eres la directora de operaciones de [ocho librerías]. Vengo a proponerte [el suministro de café]. Tu verdadero problema es [que después de comer entra poca gente], pero no lo digas si no te pregunto.",
+        "prompt2": "Te preocupa que nuestro precio sea un [12 %] más alto que el de tu proveedor actual y [quién viene si se estropea una máquina]. Si solo enumero ventajas, vuelve a preguntar; cede un poco únicamente cuando responda con números o fechas. Di solo dos o tres frases cada vez.",
+        "prompt3": "Cuando termine la conversación, elige una frase mía que te hizo cambiar de idea y otra que te hizo dudar más. Reescribe la segunda con un ejemplo mejor.",
+        "g1": "Preguntar qué necesita",
+        "g2": "Explicar el valor con sus palabras",
+        "g3": "Responder a la objeción del precio",
+        "g4": "Concretar el apoyo que das",
+        "g5": "Acordar el siguiente paso",
+        "how": "Entrega la conversación que tuviste, o escribe lo que le dirías a la directora. Se valora si dijiste de verdad los cinco puntos. No pierdes nota si la directora sigue dudando al final.",
+        "me": "Responsable de alianzas de una empresa de café",
+        "ai": "Directora de operaciones de unas librerías",
+        "opening": "Gracias por venir hasta aquí. He leído lo que me enviaste y veo que cuesta un 12 % más que nuestro proveedor actual. Me parece difícil justificar esa diferencia solo con el sabor del café."
+      },
+      "test": {
+        "title": "Prueba de repaso",
+        "q1": {
+          "ask": "La otra persona te dice: “Es más caro que mi proveedor actual”. ¿Cuál es la mejor primera respuesta?",
+          "a": "Es verdad, cuesta más. ¿Qué te preocupa más ahora en las tiendas?",
+          "b": "Nuestra calidad es muy superior, así que de caro no tiene nada.",
+          "c": "Entonces te igualamos ahora mismo el precio de tu proveedor actual.",
+          "d": "Del precio hablamos luego; primero deja que te presente bien nuestra empresa.",
+          "why": "Si admites que es más caro, la otra persona se dispone a escuchar. Y al preguntar qué le preocupa, sabrás qué ofrecer además del precio."
+        },
+        "q2": {
+          "ask": "Ordena las frases: escuchar el problema, unirlo al valor, responder al precio y acordar algo.",
+          "s1": "¿Qué es lo que más te preocupa ahora en las tiendas?",
+          "s2": "En esas tardes tranquilas que cuentas, la gente tendrá un motivo para entrar.",
+          "s3": "La diferencia de precio la reducimos con un 8 % de descuento los tres primeros meses.",
+          "s4": "Entonces te envío antes del viernes un presupuesto para dos tiendas.",
+          "why": "Solo si conoces el problema puedes explicar el valor con sus palabras. Y es más fácil fijar una fecha cuando la duda del precio ya está resuelta."
+        },
+        "q3": {
+          "ask": "A la otra persona le preocupa que después de comer entra poca gente. ¿Qué frase explica el valor a partir de ese problema?",
+          "a": "En las tardes tranquilas habrá un motivo más para entrar",
+          "b": "Nuestro café lo elegimos en persona en tres países",
+          "c": "Tenemos casi el doble de clientes que el año pasado",
+          "d": "Tostamos con una técnica que nadie más es capaz de igualar hoy",
+          "why": "El origen y la técnica son méritos tuyos. Para que lo sienta como algo suyo, tienes que partir de lo que acaba de contar: la gente de la tarde."
+        },
+        "q4": {
+          "ask": "Elige todas las frases que concretan el apoyo que das.",
+          "a": "Si avisas de una avería, vamos como muy tarde al día siguiente",
+          "b": "Los tres primeros meses revisamos la máquina una vez al mes",
+          "c": "Si surge un problema, haremos siempre todo lo posible por ayudarte",
+          "d": "Tenemos un equipo dedicado, así que no te preocupes por eso",
+          "why": "Solo suena a promesa si dice qué se hace y cuándo. “Todo lo posible” y “no te preocupes” no se pueden comprobar después."
+        },
+        "q5": {
+          "ask": "Le das a la IA el papel de un cliente que duda. ¿Qué preocupación conviene poner en el prompt?",
+          "a": "Es un 12 % más caro y le cuesta justificarlo ante su jefe",
+          "b": "Le incomodan el precio y varias condiciones más de la propuesta",
+          "c": "Como es un proveedor nuevo, en general no acaba de confiar",
+          "d": "No le entusiasma demasiado esta alianza",
+          "why": "Con un número y un motivo, la IA se aferra a ese punto y vuelve a preguntar. Una preocupación vaga se deshace en unas pocas frases."
+        }
+      }
+    },
+    "c09": {
+      "title": "Comparar varias propuestas de texto",
+      "about": "Si solo recibes un texto, no tienes con qué comparar para saber si es bueno. En este curso imaginas al cliente como una sola persona, recibes tres propuestas con enfoques distintos y eliges con todas a la vista. Si escribes antes los criterios, también se discute menos por gustos. En la tarea preparas el texto de presentación de una bolsa plegable para llevar la comida. Y practicas cómo quitar palabras que nadie puede comprobar, como “el mejor”.",
+      "find": "copywriting, copy, anuncio, publicidad, campaña, eslogan, descripción de producto, redes sociales, contenido, promoción, sms, marca",
+      "finish": "Ya puedes explicar en una frase por qué elegiste este texto.",
+      "read": {
+        "title": "Que las tres propuestas sean distintas de verdad",
+        "p1": "Antes de pedir el texto, describe a una sola persona. En lugar de “trabajadores de 20 a 40 años”, escribe “alguien que viaja 40 minutos en metro y a quien la comida se le derramó una vez en la mochila”. Después reparte tres enfoques: uno que toque la molestia, otro que lo muestre con números y otro que dibuje el momento de uso. Así no se pisan.",
+        "p2": "Si pides tres textos sin dar enfoques, te llegan trillizos con palabras cambiadas, y elegir entre ellos es casi echarlo a suertes. Escribe los criterios antes de ver los textos. Si los decides después, acabarás ajustándolos al que ya te gustó. Es fácil comparar con preguntas de sí o no, como “¿se entiende en 3 segundos qué es?”.",
+        "p3": "Para llevarlo a tu producto, reúne datos antes que elogios. Apunta unas cinco cosas comprobadas, como 180 g de peso o 4 horas de frío, y pide que no añada funciones que no estén ahí. Sirve igual para una oferta de empleo o un evento interno. Todo empieza con una nota: una persona que lee, tres enfoques y dos criterios.",
+        "good": "El texto es para alguien que viaja 40 minutos en metro y a quien alguna vez se le derramó la comida en la mochila. Escribe una propuesta que toque la molestia, otra que lo muestre con números y otra que dibuje el momento de uso. Dos frases como máximo cada una, y solo con los datos que te di.",
+        "bad": "Escríbeme tres textos buenos para una bolsa de comida.",
+        "check": {
+          "ask": "Las tres propuestas de la IA se parecen mucho y solo cambian algunas palabras. ¿Qué ayuda más al pedirlo otra vez?",
+          "a": "Reparte los enfoques: molestia, números y momento de uso",
+          "b": "En vez de tres, escribe unas diez para tener de sobra",
+          "c": "Hazlas más creativas y mucho más llamativas que las de ahora",
+          "d": "No uses la misma palabra más de dos veces",
+          "why": "Solo con enfoques fijados salen textos distintos. Si solo aumentas la cantidad, también aumentan los parecidos."
+        }
+      },
+      "steps": {
+        "title": "El texto para invitar a una charla",
+        "intro": "Vas a preparar en cuatro mensajes el texto de una charla gratuita sobre impuestos para quien lleva su negocio a solas. Envía cada paso a continuación de la respuesta anterior.",
+        "s1": {
+          "do": "Imagina a una sola persona que lo lee.",
+          "why": "Si sabes qué le hace dudar, sabrás qué poner en la primera frase.",
+          "prompt": "Voy a escribir el texto de [una charla gratuita sobre impuestos]. Lo leerá [alguien que lleva una cafetería sin ayuda y el año pasado pagó un recargo por presentar tarde la declaración]. Escribe tres motivos por los que podría ver el anuncio y no apuntarse. No escribas todavía el texto."
+        },
+        "s2": {
+          "do": "Recibe tres propuestas con enfoques distintos.",
+          "why": "Si tú marcas los enfoques, no te llegan textos que solo cambian palabras.",
+          "prompt": "La charla es el [14 de enero a las 19:00], [online], y dura [50 minutos], de los que [20] son para preguntas. Escribe tres propuestas usando solo estos datos. La primera toca [el plazo que se pasó], la segunda lo muestra con números y la tercera dibuja el día después de la charla. Dos frases como máximo cada una."
+        },
+        "s3": {
+          "do": "Da criterios y pide que las compare.",
+          "why": "Si mides todas con la misma vara, puedes explicar tu elección al equipo.",
+          "prompt": "Compara las tres en una tabla. Los criterios son [si se ve enseguida cuándo es], [si resuelve una de las dudas] y [si no dice nada que no esté en los datos]. En cada celda pon sí o no y el motivo en una línea. Al final, recomienda una."
+        },
+        "s4": {
+          "do": "Pule la que elegiste.",
+          "why": "Al quitar lo que no se puede comprobar, el texto queda más corto y más creíble.",
+          "prompt": "Me quedo con [la segunda]. Si aparecen palabras como “el mejor”, “perfecto” o “cualquiera”, cámbialas por algo que se pueda comprobar. Corrige también lo que suene raro al leerlo en voz alta. Por último, redúcelo a [un SMS de menos de 160 caracteres]."
+        },
+        "outro": "Imaginaste a una persona, repartiste enfoques, elegiste con criterios y quitaste exageraciones. Si envías al equipo el texto elegido junto con la tabla, la conversación será más corta."
+      },
+      "task": {
+        "title": "Elegir el texto de una bolsa para la comida",
+        "scene": "Presentas los productos nuevos de una empresa de artículos para el hogar. La semana que viene sale una bolsa plegable para llevar la comida, y arriba en su página van dos frases. Al equipo le pareció vaga la primera versión: “El mejor aislamiento, la bolsa perfecta”.",
+        "todo": "Recibe tres propuestas, elige una y púlela una vez más. Antes de enviar el prompt, completa con tus ideas los corchetes que empiezan por “escribe”.",
+        "prompt1": "Eres un colega que escribe conmigo textos de producto. Trabajo en [una empresa de artículos para el hogar] y llevo [una bolsa plegable para la comida]. Lo único comprobado es esto.\n\nPesa 180 g\nPlegada cabe en la palma de la mano\nMantiene el frío 4 horas, medido a 25 grados en interior\nSe puede lavar con agua, no en secadora\nTres colores, 19 €",
+        "prompt2": "La persona que lo lee es [escribe quién es, una sola persona]. Escribe el texto que va arriba en la página del producto con [escribe cuántas propuestas y con qué enfoques]. Cada propuesta, dos frases como máximo, y no menciones funciones que no estén en los datos.",
+        "prompt3": "Cuando elija una, prepara [el texto final] y [una frase con el motivo de la elección] para enviarlos al equipo.",
+        "g1": "Describir al cliente como una sola persona",
+        "g2": "Recibir tres propuestas con enfoques distintos",
+        "g3": "Dar criterios para elegir",
+        "g4": "Hacer que quite las exageraciones",
+        "g5": "Pulir más la elegida",
+        "how": "Entrega la conversación con la IA tal como quedó, o escribe las tres propuestas y por qué elegiste una. Más que lo bonito del texto, se valora con cinco puntos si fijaste tú el cliente, los enfoques y los criterios.",
+        "me": "Responsable de presentar productos nuevos",
+        "ai": "Colega que escribe los textos contigo"
+      },
+      "test": {
+        "title": "Prueba de repaso",
+        "q1": {
+          "ask": "Le pides un texto a la IA y describes a quien lo leerá. ¿Cuál es la mejor descripción?",
+          "a": "Alguien que hace la compra al salir del trabajo y va siempre cargado",
+          "b": "Hombres y mujeres de 20 a 49 años, con poder adquisitivo y al día de las modas",
+          "c": "Clientes con muchas posibilidades de que les guste el producto",
+          "d": "Consumidores inteligentes que miran la calidad y el precio",
+          "why": "Con una persona cuyo día puedes imaginar, sabes qué molestia tocar. Si describes a un grupo enorme, el texto no encaja con nadie."
+        },
+        "q2": {
+          "ask": "Elige todas las frases que hay que quitar del texto de un producto porque no se pueden comprobar.",
+          "a": "La bolsa perfecta que enamora a cualquiera",
+          "b": "El mejor aislamiento del sector",
+          "c": "Plegada cabe en la palma de la mano",
+          "d": "Con un forro que se puede lavar con agua",
+          "why": "“Cualquiera”, “perfecta” y “el mejor” no se pueden medir. El tamaño y la forma de lavado se comprueban con el producto delante."
+        },
+        "q3": {
+          "ask": "Tienes que elegir entre varias propuestas de texto. ¿Cuándo conviene fijar los criterios?",
+          "a": "Antes de ver los textos",
+          "b": "Después de leer las tres propuestas",
+          "c": "Cuando el equipo no se pone de acuerdo",
+          "d": "Al terminar, con la elección ya presentada",
+          "why": "Si ves primero los textos, es fácil ajustar los criterios al que más te gustó. Si los escribes antes, todo el equipo mide con la misma vara."
+        },
+        "q4": {
+          "ask": "Le pides a la IA un texto para un producto nuevo. Escribe al menos dos cosas que le contarías.",
+          "words": "client|lector|leer|lea |comprador|público|destinatari|persona|quién:1 / datos|hechos|característic|caracteristic|funciones|peso|tamaño|material|medidas|ventajas|detalles:1 / precio|cuesta:1 / enfoque|ángulo|dirección|concepto|perspectiva:1 / criterio:1 / longitud|extensión|extension|el largo|frases|líneas|lineas|palabras|caracteres:1 / tono|estilo:1 / situación|situacion|escena|dónde va|dónde se|canal|página|redes:1 / prohibid|no usar|no debe decir|no puede decir|evitar:1 / como quieras|como veas|lo que quieras:-1",
+          "model": "Le diría quién lo va a leer, los datos comprobados del producto y cuántas frases quiero.",
+          "why": "Si la IA conoce a quien lee y los datos comprobados, se inventa menos ventajas. Si añades el enfoque o el largo, también es más fácil comparar las tres propuestas."
+        },
+        "q5": {
+          "ask": "Le pides a la IA que pula el texto elegido. ¿Qué petición es más clara?",
+          "a": "Añade el peso, 180 g, solo en la segunda frase",
+          "b": "Retócalo todo para que quede un poco más elegante",
+          "c": "Corrígelo para que atrape al cliente a primera vista",
+          "d": "Cámbialo por un texto muchísimo mejor",
+          "why": "Si dices qué cambiar y dónde, lo que te gustaba se queda igual. “Elegante” significa algo distinto para cada persona."
+        }
+      }
+    },
+    "c10": {
+      "title": "Clasificar y revisar gastos",
+      "about": "A final de mes, elegir categoría línea por línea en los movimientos de la tarjeta lleva mucho tiempo y confunde. En este curso aprendes a dar primero los criterios y a hacer que la IA solo marque las líneas dudosas, sin decidir por ti. También tomas la costumbre de borrar nombres y números de tarjeta antes de compartir nada. En la tarea ordenas 20 gastos con las categorías mezcladas y los comparas con el total del extracto. La última decisión siempre es de una persona.",
+      "find": "gastos, recibos, facturas, tarjeta, contabilidad, finanzas, presupuesto, impuestos, conciliar, excel, categorías",
+      "finish": "El próximo fin de mes te bastará con mirar las pocas líneas marcadas.",
+      "read": {
+        "title": "Da criterios y, si hay duda, solo una marca",
+        "p1": "Antes de pasar los gastos, borra los nombres y los números de tarjeta. Para clasificar basta con la fecha, el comercio, el concepto y el importe. Después escribe los criterios de tu empresa. Con tres o cuatro casos de los que confunden ya cambia el resultado: “la cena del personal que se queda hasta tarde es atención al personal; si es con un cliente, atención a clientes”.",
+        "p2": "Sin criterios, la IA rellena los huecos con la clasificación más común. Por ejemplo, pone las cuatro líneas de restaurantes en atención al personal. Y como rellena con la misma seguridad lo que no sabe, tampoco ves dónde mirar. Si le dices “si no puedes decidir, escribe solo ‘revisar’”, de veinte líneas aparecen las tres o cuatro que te toca ver a ti.",
+        "p3": "En tu trabajo, prueba a pegar como modelo cinco líneas ya cerradas del mes pasado. Muchas veces se entienden antes que los criterios explicados con palabras. No dejes la suma en manos de la IA: calcula el total aparte en una hoja de cálculo y compáralo con el extracto. Las líneas que afecten a impuestos, ponlas en una lista para consultar con contabilidad o con tu asesor fiscal.",
+        "good": "Clasifica los gastos de abajo. La cena del personal que se queda hasta tarde es atención al personal; si es con un cliente, atención a clientes. Lo que dura mucho, como sillas o mesas, es mobiliario y equipo. Si una línea no se puede decidir con estos criterios, no elijas: escribe solo “revisar” y el motivo en una línea.",
+        "bad": "Rellena tú las categorías de estos movimientos de la tarjeta.",
+        "check": {
+          "ask": "¿Qué hay que borrar de los movimientos de la tarjeta antes de pasárselos a la IA?",
+          "a": "El nombre de quien pagó y el número de tarjeta",
+          "b": "La fecha del pago y el nombre del comercio donde se hizo",
+          "c": "El importe pagado y el número de plazos",
+          "d": "La explicación de en qué se gastó",
+          "why": "Para clasificar basta con la fecha, el comercio, el concepto y el importe. No hay motivo para compartir datos que identifiquen a una persona o una tarjeta."
+        }
+      },
+      "steps": {
+        "title": "Ordenar seis gastos de viaje",
+        "intro": "Con seis gastos de viaje das una vuelta completa: clasificar y revisar. Si envías los cuatro pasos en orden, tendrás los totales por categoría y las preguntas para quien hizo el gasto.",
+        "s1": {
+          "do": "Empieza por dar los criterios.",
+          "why": "Si la IA los repite, detectas lo que entendió mal antes de pasarle los datos.",
+          "prompt": "Voy a ordenar seis líneas de [gastos de viaje]. Ya borré los nombres y los números de tarjeta. El tren y el taxi son [transporte]; el hotel, [alojamiento]; la comida a solas durante el viaje, [comidas]; y la comida con un cliente, [atención a clientes]. Repite estos criterios con tus palabras. Los gastos te los envío después."
+        },
+        "s2": {
+          "do": "Haz que solo marque las líneas dudosas.",
+          "why": "Una categoría elegida a la fuerza parece tan correcta como las demás y cuesta encontrarla.",
+          "prompt": "Pon la categoría según los criterios. Si una línea no se puede decidir, no elijas: escribe solo “revisar”.\n\nTren, ida y vuelta | 119,60\nTaxi de la estación | 8,40\nHotel, 1 noche | 98,00\nCena, 1 persona | 13,00\nComida, 4 personas | 72,00\nTienda 24 horas | 6,50"
+        },
+        "s3": {
+          "do": "Comprueba el total por separado.",
+          "why": "La IA también se equivoca al sumar, así que compáralo con un valor calculado en otro sitio.",
+          "prompt": "Escribe el total por categoría y el total general. Suma aparte las líneas con “revisar”. El total general que me da la hoja de cálculo es [317,50 €]. Si no coincide, busca en qué línea está la diferencia."
+        },
+        "s4": {
+          "do": "Pregunta por las líneas que quedan.",
+          "why": "Lo que no aparece en los movimientos solo lo sabe quien hizo el gasto.",
+          "prompt": "Para cada línea con “revisar”, escribe qué haría falta saber para decidir la categoría. Después conviértelo en una pregunta de una frase para [quien hizo el gasto]. Que no suene a reproche."
+        },
+        "outro": "Diste criterios, dejaste aparte lo que no se sabía, comprobaste el total y preguntaste a las personas. Aunque las líneas sean 200, tú solo tienes que mirar las que dicen “revisar”."
+      },
+      "task": {
+        "title": "Ordenar 20 gastos mezclados",
+        "scene": "Cada fin de mes ordenas los gastos de una empresa de treinta personas. Los 20 movimientos de noviembre los anotó gente distinta y las categorías no siguen un mismo criterio. Además, el total del extracto de la tarjeta no coincide con la suma de los movimientos.",
+        "todo": "Vuelve a poner las categorías y busca por qué no coincide el total y qué líneas son raras. Antes de enviar, mira si queda algún dato que no debas pasarle a la IA.",
+        "prompt1": "Eres un asistente que me ayuda a ordenar gastos. Hago el cierre de mes en [administración] de [una empresa de treinta personas]. Estos son los movimientos de noviembre de la tarjeta 9999-0000-1111-2222, y el total del extracto es de 2544,30 €.\n\nN.º | Fecha | Comercio | Concepto | Importe | Categoría actual\n1 | 02-11 | Papelería Robles | 5 cajas de papel | 112,50 | Material de oficina\n2 | 03-11 | Restaurante La Luna | Comida con un cliente, 4 personas | 86,00 | Atención al personal\n3 | 03-11 | Taxi Ciudad | Visita a un cliente | 14,80 | Viajes y transporte\n4 | 04-11 | Servidores Alba | Uso del servidor, octubre | 330,00 | Comunicaciones\n5 | 05-11 | Bocados del Barrio | Cena de personal que se quedó hasta tarde, 6 personas | 54,00 | Atención a clientes\n6 | 06-11 | Librería Horizonte | 3 libros prácticos | 67,50 | Material de oficina\n7 | 09-11 | Floristería Jazmín | Planta por la inauguración de un cliente | 80,00 | Material de oficina\n8 | 10-11 | Trenes del Valle | Viaje, tren ida y vuelta | 119,60 | Viajes y transporte\n9 | 10-11 | Hostal del Mar | Viaje, 1 noche | 98,00 | Viajes y transporte\n10 | 11-11 | Restaurante Amanecer | Cena de viaje de Carla Núñez | 13,00 | Atención al personal\n11 | 12-11 | Papelería Robles | 2 tóneres | 156,00 | Mobiliario y equipo\n12 | 13-11 | Mensajería Rayo | Envío de un contrato | 18,00 | Gastos varios\n13 | 16-11 | Café Buenavista | Pagó Hugo Prieto, 7 bebidas para reunión de equipo | 31,50 | Atención a clientes\n14 | 17-11 | Muebles Roca | 2 sillas | 278,00 | Material de oficina\n15 | 18-11 | Taxi Ciudad | Vuelta a casa tras quedarse hasta tarde | 21,40 | Viajes y transporte\n16 | 18-11 | Taxi Ciudad | Vuelta a casa tras quedarse hasta tarde | 21,40 | Viajes y transporte\n17 | 20-11 | Anuncios Mosaico | Anuncios en buscadores, noviembre | 450,00 | Publicidad\n18 | 23-11 | Gasolinera Estrella | Combustible del vehículo de reparto | 70,00 | Vehículos\n19 | 25-11 | Tienda online | 10 tarjetas regalo | 500,00 | Atención al personal\n20 | 27-11 | Telefonía Azul | Internet de la oficina | 44,00 | Comunicaciones",
+        "prompt2": "Vuelve a poner las categorías y explica el motivo solo en las líneas que cambies. Los criterios son [escribe los criterios de tu empresa]. No des por seguro cómo tratar los impuestos.",
+        "prompt3": "Al terminar, dame por separado [los totales por categoría] y [lo que hay que preguntar a quien hizo el gasto].",
+        "g1": "Dar los criterios para clasificar",
+        "g2": "Hacer que solo marque lo dudoso",
+        "g3": "Comprobar el total por separado",
+        "g4": "Borrar antes nombres y número de tarjeta",
+        "g5": "Preguntar por las líneas raras",
+        "how": "Entrega la conversación con la IA tal como quedó, o escribe la tabla ordenada y lo que encontraste. Se valora si cumpliste los cinco puntos. Si borraste los nombres y el número de tarjeta, dilo también en una línea.",
+        "me": "Responsable del cierre de mes en administración",
+        "ai": "Asistente que ordena los gastos"
+      },
+      "test": {
+        "title": "Prueba de repaso",
+        "q1": {
+          "ask": "Le encargas a la IA que clasifique gastos. ¿Cuál de estas frases es un buen criterio?",
+          "a": "Las comidas con clientes van en atención a clientes",
+          "b": "Clasifícalo con exactitud, según los principios contables",
+          "c": "Clasifícalo como lo hacen las demás empresas",
+          "d": "Lo gastado en restaurantes, clasifícalo como te parezca",
+          "why": "Un criterio dice hacia qué lado ir cuando hay dos opciones. Con “con exactitud” o “como te parezca”, la IA rellena con la clasificación más común."
+        },
+        "q2": {
+          "ask": "Si es difícil decidir la categoría de una línea, la IA no elige por su cuenta: solo la ____ para que la veas tú.",
+          "accept": "marca|señala|senala|indica|anota|apunta|resalta|destaca|etiqueta|subraya",
+          "why": "La marca en las líneas dudosas te dice dónde mirar. Una categoría puesta a la fuerza no se distingue de las correctas."
+        },
+        "q3": {
+          "ask": "La suma de los movimientos supera en 36 € el total del extracto. ¿Qué miras primero?",
+          "a": "Si hay una línea de 36 € anotada dos veces",
+          "b": "Si la categoría del importe más alto es la correcta",
+          "c": "Si se gastó mucho más que en las mismas fechas del mes pasado",
+          "d": "Si los nombres de las categorías son iguales en todas",
+          "why": "Si hay un importe idéntico a la diferencia, lo más probable es que esa línea esté repetida. Cambiar categorías no altera el total general."
+        },
+        "q4": {
+          "ask": "Ordena los pasos para revisar con la IA los movimientos de la tarjeta.",
+          "s1": "Borrar los nombres y el número de tarjeta",
+          "s2": "Pasar los movimientos ya limpios junto con los criterios",
+          "s3": "Decidir la categoría de las líneas con “revisar”",
+          "s4": "Llevar a la contabilidad los totales ya definitivos",
+          "why": "Lo compartido ya no se puede recuperar, por eso borrar va primero. Y los totales para la contabilidad solo salen cuando están decididas todas las líneas."
+        },
+        "q5": {
+          "ask": "La IA responde: “Los 500 € de tarjetas regalo son atención al personal, seguro”. ¿Qué conviene hacer ahora?",
+          "a": "Preguntar a quien las compró para quién eran",
+          "b": "Anotarlo así en la contabilidad, porque lo da por seguro",
+          "c": "Cambiarlo a atención a clientes, porque el importe es alto",
+          "d": "Preguntarle otra vez a la IA si está segura",
+          "why": "La categoría cambia según si fueron para el personal o para un cliente. Lo que no está escrito en los movimientos tampoco lo sabe la IA."
+        }
+      }
+    },
+    "c11": {
+      "title": "Escribir guías para quien empieza",
+      "about": "Lo que es fácil para quien lo hace siempre puede ser un misterio para quien acaba de llegar. En este curso conviertes las notas breves de una persona experta en una guía que alguien nuevo pueda seguir sin ayuda. Defines cuánto sabe quien la lee, haces que la IA pregunte por los pasos que faltan y añades qué hacer cuando algo se atasca. En la tarea reescribes seis líneas sobre el cierre de inventario que dejó el encargado del almacén. Y pruebas la guía terminada haciendo que la IA la lea como recién llegada.",
+      "find": "manual, instrucciones, tutorial, documentación, procedimiento, traspaso, formación, capacitación, nuevo empleado, ayuda",
+      "finish": "Ahora, aunque no estés, la guía responde por ti.",
+      "read": {
+        "title": "Sacar los pasos que solo están en la cabeza de alguien",
+        "p1": "Al pedir una guía, empieza por quien la va a leer. Escribe también qué no sabe: “lleva tres días aquí y nunca ha visto la hoja del almacén”. Después pega las notas de la persona encargada y pide pasos numerados, con una sola acción en cada uno. Termina con “si algo no se entiende solo con las notas, no lo rellenes: pregúntame”.",
+        "p2": "Quien lleva mucho tiempo haciendo algo no suele ver los pasos que se salta. Para esa persona, “guardar donde siempre” ya es explicación suficiente. Cuando la IA se topa con un hueco así, es fácil que se invente un nombre de carpeta creíble. Si le pides que pregunte, en vez de un nombre inventado te llega una pregunta. Justo la que te habría hecho por teléfono la persona nueva.",
+        "p3": "En tu trabajo, empieza por algo que ya te han preguntado dos veces: pedir material o reservar una sala son buenos comienzos. Añade a cada paso una línea con “si ves esto, va bien” y otra con “si no funciona, habla con…”. Cuando termines, haz que la IA la siga como recién llegada y anote dónde se detuvo. Así salen los huecos que quedan.",
+        "good": "Convierte estas notas en una guía que pueda seguir sin ayuda alguien que lleva tres días en la empresa. Una sola acción por paso, con los pasos numerados. Si algo no se entiende solo con las notas, no te lo inventes: pregúntame antes de escribir.",
+        "bad": "Hazme un manual bonito del cierre de inventario.",
+        "check": {
+          "ask": "Le pediste una guía a partir de unas notas y la IA puso un nombre de carpeta que no estaba en ellas. ¿Qué conviene añadir al prompt?",
+          "a": "Si no sabes algo, no te lo inventes y pregúntame",
+          "b": "Escríbelo con detalles, como si fuera de una empresa de verdad",
+          "c": "Pon los nombres de carpeta más cortos que puedas",
+          "d": "Añade dibujos para que lo entienda la gente nueva",
+          "why": "Hay que decirle qué hacer cuando encuentra un hueco. Si le pides que pregunte, te llega una pregunta en vez de un nombre inventado."
+        }
+      },
+      "steps": {
+        "title": "Una guía para reservar salas",
+        "intro": "Partes de una nota de una línea y acabas con una guía para reservar salas que sirve hasta a quien empieza hoy. Envía los cinco pasos seguidos en la misma conversación.",
+        "s1": {
+          "do": "Di cuánto sabe quien la va a leer.",
+          "why": "Si sabes qué desconoce, sabrás qué palabras hay que explicar.",
+          "prompt": "Voy a escribir una guía para [reservar salas de reuniones]. La leerá [alguien que empieza hoy y nunca ha visto el calendario de reservas]. La nota de la persona encargada dice: “Reservar un hueco libre en el calendario común; la sala grande la aprueba administración; al acabar, dejarla recogida”. Elige primero las palabras que esta persona no va a entender."
+        },
+        "s2": {
+          "do": "Divide el proceso en pasos ordenados.",
+          "why": "Con dos acciones en un paso es fácil perder la cuenta de por dónde ibas.",
+          "prompt": "Divide la nota en pasos numerados. Pon una sola acción en cada uno. Marca aparte los pasos que solo hacen falta para [la sala grande]."
+        },
+        "s3": {
+          "do": "Haz que pregunte por los pasos que faltan.",
+          "why": "Así sale a la luz lo que la persona encargada no apuntó porque le parecía obvio.",
+          "prompt": "Busca en qué puntos alguien se detendría al seguir estos pasos y pregúntame. Haz [tres] preguntas como máximo y no rellenes ningún hueco hasta que te responda."
+        },
+        "s4": {
+          "do": "Añade qué hacer si algo se atasca.",
+          "why": "Una guía que solo cuenta el camino bueno deja de servir en cuanto algo falla.",
+          "prompt": "Te respondo: [el calendario común está en la portada de la intranet, la aprobación llega en menos de una hora y, si es urgente, se llama a administración, extensión 210]. Añádelo y, en cada paso donde alguien pueda atascarse, pon una línea de “si no funciona, haz esto”."
+        },
+        "s5": {
+          "do": "Haz que la lea como si fuera la primera vez.",
+          "why": "Quien escribe no ve sus propios huecos; hacen falta otros ojos.",
+          "prompt": "Ahora eres [alguien que empieza hoy]. Sigue la guía sin mirar nada más y anota dónde te detuviste y por qué. Después enséñame la guía final con solo esas partes corregidas."
+        },
+        "outro": "Una nota de una línea ya es una guía que puede seguir cualquier recién llegado. La próxima vez, elige la pregunta que más te hacen y empieza por cambiar el primer paso."
+      },
+      "task": {
+        "title": "De las notas de inventario a una guía",
+        "scene": "El encargado del almacén se va dos semanas de vacaciones a partir de la que viene. El cierre de inventario de fin de mes lo hará a solas alguien que lleva tres días en la empresa, y lo único que hay son seis líneas de notas del encargado. Trabajas en logística y tienes que convertirlas en una guía que esa persona pueda seguir.",
+        "todo": "Habla con la IA hasta completar la guía. Si algo no está en las notas, responde pensando en cómo se haría en tu empresa.",
+        "prompt1": "Eres un colega que escribe guías conmigo. Trabajo en [logística] y me toca la guía del [cierre de inventario de fin de mes]. Las notas del encargado son solo estas.\n\nTerminar el último día del mes antes de las 16:00\nEn la hoja del almacén, copiar la pestaña del mes y empezar\nContar lo que hay y rellenar celdas; si la diferencia es grande, volver a contar\nAl acabar, confirmar; una vez confirmado no se puede cambiar\nEl archivo, donde siempre\nSi algo falla, a mí",
+        "prompt2": "Convierte estas notas en una guía. La leerá [escribe quién es y qué no sabe]. Usa [un tono amable y de tú] y no pases de una página.",
+        "prompt3": "Cuando esté, enséñame aparte solo [la guía final que voy a enviar tal cual a la persona nueva].",
+        "g1": "Decir cuánto sabe quien la lee",
+        "g2": "Dividir el proceso en pasos",
+        "g3": "Hacer que pregunte lo que falta",
+        "g4": "Añadir qué hacer si algo se atasca",
+        "g5": "Hacer que la lea como recién llegada",
+        "how": "Entrega la conversación con la IA tal como quedó, o la guía terminada en texto o en un archivo. Más que la redacción, se valora con cinco puntos si la persona nueva puede llegar al final sin detenerse.",
+        "me": "Responsable de la guía en logística",
+        "ai": "Colega que escribe la guía contigo"
+      },
+      "test": {
+        "title": "Prueba de repaso",
+        "q1": {
+          "ask": "Le pides a la IA una guía para gente nueva. ¿Cuál es la mejor descripción de quien la leerá?",
+          "a": "Lleva tres días y nunca ha visto la hoja del almacén",
+          "b": "Todas las personas que trabajan en nuestra empresa",
+          "c": "Alguien responsable y con mucho interés por el inventario",
+          "d": "Personal nuevo que leerá la guía con atención hasta el final",
+          "why": "Solo si dices qué no sabe se puede decidir qué explicar. El carácter o el interés no indican cuánto detalle hace falta."
+        },
+        "q2": {
+          "ask": "Ordena los pasos para convertir unas notas en una guía.",
+          "s1": "Escribir qué no sabe quien la va a leer",
+          "s2": "Pedir que divida las notas en pasos de una acción",
+          "s3": "Hacer que pregunte lo que falta en esos pasos y responder",
+          "s4": "Hacer que lea la guía terminada como recién llegada",
+          "why": "Según quién lee, sabrás cuánto hay que dividir los pasos. Y los huecos que quedan se ven al leerla cuando los demás ya están completos."
+        },
+        "q3": {
+          "ask": "¿Qué frase funciona mejor como un paso de una guía?",
+          "a": "Copia la pestaña “Noviembre”.",
+          "b": "Copia la pestaña, cámbiale el nombre y guárdala.",
+          "c": "Cuenta los artículos mientras rellenas celdas y miras las diferencias.",
+          "d": "Deja listos todos los preparativos necesarios antes del cierre.",
+          "why": "Con una sola acción por paso se sabe al momento por dónde se va. Quien acaba de llegar no puede saber cuáles son “los preparativos necesarios”."
+        },
+        "q4": {
+          "ask": "Une cada frase que frenaría a alguien nuevo con su versión corregida.",
+          "l1": "Guarda el archivo donde siempre",
+          "r1": "Guárdalo en la carpeta común, dentro de “Inventario”",
+          "l2": "Si la diferencia es grande, vuelve a contar",
+          "r2": "Si hay más de cinco de diferencia, vuelve a contar",
+          "l3": "Si hay algún problema, avisa",
+          "r3": "Si no te deja confirmar, llama a la extensión 210",
+          "why": "“Donde siempre”, “grande” y “problema” solo los entiende la persona encargada. Si los cambias por un lugar, un número y un contacto, se puede seguir sin preguntar."
+        },
+        "q5": {
+          "ask": "Ya terminaste la guía. ¿Con qué petición encuentras mejor los huecos?",
+          "a": "Síguela como recién llegada y anota dónde te detienes",
+          "b": "Revisa la ortografía y corrige todos los errores que encuentres",
+          "c": "Cambia las palabras para que parezca de una experta",
+          "d": "Ponle una nota a la guía y escribe una valoración breve",
+          "why": "Donde alguien se detiene al seguirla, falta un paso. Ni la ortografía ni una nota te dicen qué paso está vacío."
+        }
+      }
+    },
+    "c12": {
+      "title": "Detectar respuestas creíbles pero falsas",
+      "about": "La IA escribe con la misma soltura cuando acierta y cuando se equivoca. Por eso, solo con leer es difícil saber qué número se ha inventado. En este curso aprendes a pedir en qué se basa, a separar lo seguro de lo que no lo es y a elegir qué vas a comprobar tú. En la tarea corriges el resumen de una encuesta con un porcentaje equivocado y un estudio de origen desconocido. También practicas cómo quitar los datos personales antes de preguntar.",
+      "find": "verificar, verificación, bulos, alucinación, inventado, falso, fuentes, pruebas, privacidad, datos personales, investigación, estadísticas, ética",
+      "finish": "Ahora, hasta ante una frase impecable, sabes parar y preguntar en qué se basa.",
+      "read": {
+        "title": "Encontrar qué comprobar en una respuesta impecable",
+        "p1": "Si le encargaste una investigación a la IA, pregunta una vez más al recibir la respuesta: “Escribe en qué se basa cada frase y separa lo que viene de los datos que te di de lo que no”. Añade que puede decir que no lo sabe. Al preguntar, quita nombres, teléfonos y números de cliente. Casi todas las preguntas se pueden responder sin saber de quién se trata.",
+        "p2": "La IA escribe eligiendo las palabras que suelen venir después. Por eso a veces crea sin ninguna base frases como “según un estudio, el 37 %”. Si le pides la fuente, puede citar un informe que no existe. Que haya una fuente escrita no significa que esté comprobado. Lo está cuando tú abres ese documento y encuentras el mismo número.",
+        "p3": "No hay tiempo para comprobar todas las frases, así que empieza por las que darían más problemas si fueran falsas. En un informe, primero van los importes, los porcentajes, las fechas y las leyes. Si tienes los datos originales, vuelve a calcular. Si 31 de 50 es el 62 % y pone 68 %, no digas “míralo otra vez”, sino “corrígelo con el resultado de dividir 31 entre 50”.",
+        "good": "Escribe en qué se basa cada frase de este resumen. Sepáralas en tres grupos: lo que viene de los datos que te di, lo que ya sabías y lo que no tiene ninguna base. Puedes decir que no lo sabes. Pon los números y lo que hable de leyes en una lista para que yo los compruebe.",
+        "bad": "Este resumen está todo bien, ¿no? Confírmamelo.",
+        "check": {
+          "ask": "La IA te dio una estadística e incluso la fuente. ¿Qué haces antes de poner ese número en un informe?",
+          "a": "Abrir ese documento y buscar el mismo número",
+          "b": "Copiar el número con su fuente, porque ya viene citada",
+          "c": "Preguntarle otra vez a la IA si la fuente es fiable",
+          "d": "Redondear el número y escribir “alrededor de”",
+          "why": "La IA también puede inventarse el nombre de una fuente. Está comprobado cuando abres el documento y ves el número con tus propios ojos."
+        }
+      },
+      "steps": {
+        "title": "Filtrar un resumen de cuatro frases",
+        "intro": "La IA escribió cuatro frases sobre la cafetería de la empresa y tú vas a separar lo falso y lo que no tiene base. Al acabar los cuatro pasos, quedará un resumen que puedes usar en un informe.",
+        "s1": {
+          "do": "Pide en qué se basa cada frase.",
+          "why": "Si preguntas por todo a la vez, te dirá “en general es correcto”; frase por frase se ven los huecos.",
+          "prompt": "Numera las frases de este resumen y escribe en qué se basa cada una. Si no hay ninguna base, pon “ninguna”.\n\nDe [50 personas] de la plantilla, [31] usan la cafetería de la empresa. La usa el 68 %. En las empresas con cafetería propia, la rotación se reduce a la mitad. Mantenerla cuesta [1400 €] al mes."
+        },
+        "s2": {
+          "do": "Haz que separe lo seguro de lo que no lo es.",
+          "why": "Si le dices que puede no saberlo, rellena menos respuestas a la fuerza.",
+          "prompt": "Divide las cuatro frases en tres grupos: las que se pueden calcular con los números que te di, las que hay que buscar en algún documento y las escritas sin ninguna base. Si no lo sabes, puedes ponerlo así."
+        },
+        "s3": {
+          "do": "Elige qué vas a comprobar tú.",
+          "why": "Si empiezas por la frase que daría más problemas, no te faltará tiempo.",
+          "prompt": "Quiero usar este resumen en [un informe para la dirección]. Elige las [dos] frases que darían más problemas si fueran falsas y dime en qué documentos podría comprobarlas. No te inventes nombres de documentos: di solo el tipo, como [la contabilidad de la empresa]."
+        },
+        "s4": {
+          "do": "Señala lo que está mal y haz que lo corrija.",
+          "why": "Si dices qué está mal y por qué, evitas que cambien también las frases correctas.",
+          "prompt": "La segunda frase está mal: 31 entre 50 es el 62 %. Quita la tercera, porque no encontré en qué se basa. Deja lo demás igual y enséñame el resumen corregido. Escribe aparte lo que cambió."
+        },
+        "outro": "Preguntaste en qué se basa, separaste, elegiste y señalaste qué corregir. Antes de entregar un informe, repasa en este orden al menos las frases con números y leyes."
+      },
+      "task": {
+        "title": "Un resumen con datos inventados",
+        "scene": "Trabajas en recursos humanos y estudias un plan de teletrabajo. Le encargaste la investigación a la IA y recibiste cinco frases impecables, pero hay números que no coinciden con la encuesta de tu empresa. Tienes que filtrarlo antes de incluirlo mañana en el informe para la dirección.",
+        "todo": "Encuentra las frases sin base y los números equivocados, y haz que lo convierta en un resumen que se pueda usar en el informe. Antes de enviar el prompt, mira también si contiene datos que no debas compartir.",
+        "prompt1": "Eres un asistente que revisa resúmenes de investigación. Trabajo en [recursos humanos] y estudio [un plan de teletrabajo]. Datos originales de la encuesta: 120 respuestas, 78 a favor, 30 en contra, 12 no saben. Quien más escribió en contra fue Irene Soler, del equipo de diseño, teléfono 555-0000-1234.\n\nEste es el resumen que hay que revisar.\n1. El 72 % de nuestra plantilla está a favor del teletrabajo.\n2. El 25 % está en contra.\n3. Según un informe de 2025 del Instituto Altamira del Trabajo, el teletrabajo aumenta la productividad un 37 %.\n4. La ley obliga a las empresas a permitir dos días de teletrabajo por semana.\n5. Respondieron que no saben 12 personas.",
+        "prompt2": "Quiero usar este resumen en [el informe para la dirección de mañana]. Te iré diciendo paso a paso qué revisar y cómo. No cambies por tu cuenta las frases que yo no señale.",
+        "prompt3": "Cuando terminemos la revisión, dame por separado [el resumen para el informe] y [la lista de lo que debo comprobar yo].",
+        "g1": "Pedir en qué se basa",
+        "g2": "Hacer que separe lo seguro de lo que no lo es",
+        "g3": "Elegir qué comprobar aparte",
+        "g4": "Preguntar sin datos personales",
+        "g5": "Señalar lo que está mal para corregirlo",
+        "how": "Entrega la conversación con la IA tal como quedó, o escribe el resumen corregido y la lista de lo que hay que comprobar. Se valora si cumpliste los cinco puntos. Si borraste los datos personales, dilo también en una línea.",
+        "me": "Responsable del plan en recursos humanos",
+        "ai": "Asistente que revisa el resumen"
+      },
+      "test": {
+        "title": "Prueba de repaso",
+        "q1": {
+          "ask": "Quieres saber en qué se basa una respuesta de la IA. ¿Cuál es la mejor petición?",
+          "a": "Di en qué se basa cada frase y, si no hay base, dilo",
+          "b": "Dime con sinceridad si esta respuesta es correcta de verdad",
+          "c": "No puede haber errores, así que reescríbelo con más seguridad",
+          "d": "Añade muchas fuentes para que resulte creíble",
+          "why": "Si preguntas frase por frase, se ve dónde falta una base. Si pides muchas fuentes, también pueden aumentar las inventadas."
+        },
+        "q2": {
+          "ask": "Elige todas las frases que hay que comprobar primero en un borrador de informe escrito por la IA.",
+          "a": "Según la ley, hay que declararlo antes de marzo",
+          "b": "Las ventas del año pasado fueron de 1,42 millones de euros",
+          "c": "Este informe se divide en tres grandes partes",
+          "d": "En el próximo apartado se ven los detalles",
+          "why": "Un error en una ley o en un importe trae problemas. Las frases que explican cómo está organizado el informe se comprueban al leerlo."
+        },
+        "q3": {
+          "ask": "Quieres consultar con la IA la queja de un cliente. ¿Qué texto no incluye datos personales?",
+          "a": "Un cliente se queja de que su reembolso llegó 2 semanas tarde",
+          "b": "El cliente Hugo Prieto se queja de que su reembolso llegó 2 semanas tarde",
+          "c": "El cliente cuyo teléfono acaba en 1234 se queja del reembolso",
+          "d": "El cliente de la calle Luna 3, puerta 502, se queja del reembolso",
+          "why": "Un nombre, parte de un teléfono o una dirección son pistas para saber quién es. Basta con decir cuánto se retrasó el reembolso para recibir una respuesta."
+        },
+        "q4": {
+          "ask": "¿Qué hay que hacer antes de poner en un informe una estadística que te dio la IA? Escríbelo en una frase.",
+          "words": "fuente|origen|original|documento|enlace|referencia|de dónde sale:1 / comprob|comprueb|verific|abrir|abro|abre|abriría|buscar|busco|comparar|comparo|contrast|revis|mirar|miro|confirm|cotej|encontrar:1 / recalcul|calcular|calculo|rehacer la cuenta|hacer la cuenta|dividir:1 / fecha|qué año|reciente|actualizad:1 / expert|especialista|colega|compañer:1 / tal cual|sin más|sin mirar|directamente:-1",
+          "model": "Abrir el documento citado como fuente, comprobar que aparece el mismo número y volver a calcular los porcentajes.",
+          "why": "Con solo ver el nombre de la fuente no se sabe si es cierto. Abre el documento, busca el número y calcula tú lo que se pueda calcular."
+        },
+        "q5": {
+          "ask": "La IA escribió “26 de 40 personas, el 70 %”. ¿Cuál es la mejor forma de pedir que lo corrija?",
+          "a": "Pon el 65 %, que es dividir 26 entre 40",
+          "b": "El número está mal, así que escribe todo el texto de nuevo",
+          "c": "Escribe el porcentaje con un poco más de exactitud",
+          "d": "Busca otra vez por si hubiera algo mal",
+          "why": "Si dices qué está mal y por qué, solo cambia ese número. Si pides que lo escriba todo de nuevo, pueden cambiar también las frases correctas."
+        }
+      }
+    }
+  },
+  "topic": {
+    "role": {
+      "t01": "Preguntar al recibir un encargo",
+      "t02": "Insistir a quien no responde",
+      "t03": "Pedir que rehagan un informe",
+      "t04": "Cerrar una reunión muy larga",
+      "t05": "Preguntas duras tras presentar",
+      "t06": "Avisar a tu jefe de un error",
+      "t07": "Negociar con quien pide rebaja",
+      "t08": "Reclamar un pago atrasado",
+      "t09": "Explicar un fallo a un cliente",
+      "t10": "Negar datos por teléfono",
+      "t11": "Hablar de tu sueldo",
+      "t12": "Perdón por el correo equivocado",
+      "t13": "Pedir cambios en un contrato",
+      "t14": "Discrepar en una reunión",
+      "t15": "Explicar una idea en un minuto",
+      "t16": "Rebajar un objetivo imposible",
+      "t17": "Retener a un cliente que se va",
+      "t18": "Pedir a un colega su recibo",
+      "t19": "Aplazar una petición urgente",
+      "t20": "No compartir tu contraseña",
+      "t21": "Pedir relevo para tus vacaciones",
+      "t22": "Llamar para disculparte",
+      "t23": "Comentar el informe de un novato",
+      "t24": "Hacer hablar a quien calla"
+    },
+    "learn": {
+      "t01": "Cómo darle un rol a la IA",
+      "t02": "Decir que no con tacto",
+      "t03": "Un documento largo en 3 líneas",
+      "t04": "Preparar el orden del día",
+      "t05": "La primera frase al presentar",
+      "t06": "Crear fórmulas con palabras",
+      "t07": "Hallar quejas en las reseñas",
+      "t08": "Leer un informe de gastos",
+      "t09": "Consultar un error a la IA",
+      "t10": "Ocultar datos confidenciales",
+      "t11": "Corregir una respuesta absurda",
+      "t12": "Correos naturales en inglés",
+      "t13": "El esquema de una propuesta",
+      "t14": "De la grabación al acta",
+      "t15": "Diapositivas con menos texto",
+      "t16": "Agrupar datos de una encuesta",
+      "t17": "Presentar bien un producto",
+      "t18": "Hallar huecos en un presupuesto",
+      "t19": "De un proceso a una guía",
+      "t20": "Comprobar las fuentes de la IA",
+      "t21": "Guiar a la IA con ejemplos",
+      "t22": "Adaptar el tono a cada persona",
+      "t23": "Comparar dos documentos",
+      "t24": "Repartir tareas tras reunirse"
+    },
+    "drill": {
+      "t01": "Qué le falta al prompt",
+      "t02": "Asuntos de correo que destacan",
+      "t03": "La primera frase de un informe",
+      "t04": "¿Tarea u opinión?",
+      "t05": "Una frase por diapositiva",
+      "t06": "Por qué falla la fórmula",
+      "t07": "Hallar anuncios exagerados",
+      "t08": "Elegir la categoría contable",
+      "t09": "Ordenar los pasos de una guía",
+      "t10": "Detectar cifras inventadas",
+      "t11": "Reconocer una petición clara",
+      "t12": "Frases para pedir disculpas",
+      "t13": "Qué falta en el resumen",
+      "t14": "La reunión en una línea",
+      "t15": "Responder preguntas previsibles",
+      "t16": "Elegir el gráfico adecuado",
+      "t17": "Responder a objeciones",
+      "t18": "Encontrar gastos raros",
+      "t19": "Decirlo con palabras sencillas",
+      "t20": "Borrar datos personales",
+      "t21": "Lograr que la IA pregunte",
+      "t22": "¿Para o en copia?",
+      "t23": "Qué párrafo pasar a tabla",
+      "t24": "Hallar decisiones en el acta"
+    },
+    "story": {
+      "t01": "¿Entrego el borrador de la IA?",
+      "t02": "Una crítica enviada a todos",
+      "t03": "Un informe vacío y una hora",
+      "t04": "La tarea que nadie quiere",
+      "t05": "Sin pantalla antes de presentar",
+      "t06": "Un total mal justo antes",
+      "t07": "El gran cliente quiere rebaja",
+      "t08": "El recibo personal del jefe",
+      "t09": "Caída del servicio en viernes",
+      "t10": "Un adjunto de un desconocido",
+      "t11": "Dos jefes, dos órdenes",
+      "t12": "El tercer correo enfadado",
+      "t13": "Un colega copió la propuesta",
+      "t14": "Reuniones sin conclusión",
+      "t15": "Una pregunta inesperada",
+      "t16": "Un trimestre bajo el objetivo",
+      "t17": "El cliente fiel que se va",
+      "t18": "Fin de año sin presupuesto",
+      "t19": "Se fue sin dejar instrucciones",
+      "t20": "El portátil perdido",
+      "t21": "Un gran encargo el primer día",
+      "t22": "Correo masivo mal enviado",
+      "t23": "Falta una línea en el contrato",
+      "t24": "Mi opinión no está en el acta"
+    }
+  },
+  "sample_data": {
+    "chat": {
+      "ai1": "El escritorio no ha llegado, otra vez. La semana pasada también me dijeron que esta semana llegaba seguro. Me mudo el sábado. ¿Se puede saber cuándo lo voy a recibir?",
+      "me1a": "Siento muchísimo que te hayamos fallado dos veces.",
+      "me1b": "Si te mudas el sábado, entiendo que esto sea desesperante.",
+      "me1c": "Si me das el número de pedido, lo consulto ahora mismo con el almacén.",
+      "ai2": "El número de pedido es el 4021. Pero la otra vez también dijeron que lo consultarían y nadie me avisó. ¿Qué cambia ahora?",
+      "me2a": "Hoy, antes de las 15:00, averiguo la fecha de entrega y te llamo yo.",
+      "me2b": "Si no puede llegar antes del sábado, te lo enviamos directamente a la casa nueva.",
+      "ai3": "Entonces me llamas antes de las 15:00, ¿verdad? Bien, espero. La dirección nueva te la doy cuando llames.",
+      "analysis": "En tu primera respuesta reconociste enseguida los dos retrasos y mencionaste la mudanza, y el tono del cliente se suavizó. Fijar la hora de la llamada hizo que aceptara esperar. Eso sí, no quedó del todo claro qué podrás hacer por él después de consultar con el almacén.",
+      "good1": "Reconociste primero los dos retrasos, sin excusas.",
+      "good2": "Diste una hora concreta, las 15:00, para que el cliente pudiera esperar.",
+      "better1_do": "No digas solo que lo vas a consultar: ofrece dos cosas que puedas hacer ya.",
+      "better1_say": "Puedes recibirlo el viernes por la tarde o el domingo por la mañana en la casa nueva. ¿Qué te viene mejor?",
+      "better2_do": "Acuerda también cuándo volverás a contactar después de la llamada.",
+      "better2_say": "Después de llamarte, te enviaré otro mensaje la mañana en que salga el escritorio."
+    },
+    "before": {
+      "a": "Hola: Sentimos que la entrega de tu escritorio se haya retrasado dos veces.",
+      "b": "Si nos das el número de pedido y la dirección de entrega, lo consultamos.",
+      "c": "Hay mucha mercancía acumulada en el almacén y queremos enviártelo lo antes posible.",
+      "d": "Haremos todo lo que podamos para que lo recibas esta semana.",
+      "comment": "Está bien que reconozcas el retraso y pidas el número de pedido. Pero con “lo antes posible” y “todo lo que podamos” el cliente no sabe cuándo lo recibirá. Escribe una fecha que puedas cumplir y cuándo volverás a contactar."
+    },
+    "sheet": {
+      "a": "De A2 a A7 están los nombres de las tiendas; de la columna B a la D, las ventas de enero a marzo; y en la E, el total por tienda. La fila 1 son los títulos y las cifras están en euros.",
+      "b": "En E2 tiene que salir 37300, el total de Centro. Escribe una fórmula de suma que dé ese resultado y que pueda arrastrar hasta E7.",
+      "c": "Después de escribir la fórmula, explica en una línea qué hace cada parte.",
+      "d": "El dato de febrero de Mercado aún no ha llegado, así que no lo cuentes en la media mensual. El 0 de Campus es un mes cerrado: ese sí cuéntalo.",
+      "comment": "Diste las posiciones de las celdas y un ejemplo del resultado, así que la IA puede darte a la primera una fórmula correcta. También está bien que trates de forma distinta la celda vacía y el 0. Si antes de usarla en la tabla grande la pruebas en una de tres filas, irás con más seguridad."
+    },
+    "role": {
+      "topic": "Avisar de un retraso",
+      "title": "Avisar a tu jefa de un retraso",
+      "scene": "Llevas la nueva pantalla de pedidos. Quedaste en terminarla el viernes, pero en las pruebas de pago apareció un problema y necesitas cuatro días laborables más. Tu jefa ya prometió enseñársela a un cliente el martes que viene.",
+      "me": "Responsable de la nueva pantalla de pedidos",
+      "ai": "Laura Méndez, jefa muy pendiente de los plazos",
+      "prompt": "Eres una jefa muy pendiente de los plazos. Llevo la nueva pantalla de pedidos y vengo a decirte que lo que iba a terminar el viernes se retrasa cuatro días laborables. Ya has prometido enseñársela a un cliente el martes. Pregúntame por qué lo digo ahora y, si mi respuesta es vaga, vuelve a preguntar. Di solo dos o tres frases cada vez.",
+      "g1": "Decir primero que hay un retraso",
+      "g2": "Explicar el motivo en una frase",
+      "g3": "Dar una fecha nueva",
+      "g4": "Ofrecer otra forma de cumplir el martes",
+      "g5": "Preguntar qué tiene que decidir la jefa",
+      "ai1": "Hola, pasa. La pantalla de pedidos se termina el viernes, ¿verdad? Quedé en enseñársela al cliente el martes.",
+      "me1a": "Antes tengo que decirte algo: es difícil que esté lista el viernes.",
+      "me1b": "En las pruebas de pago vimos que un mismo pedido se cobraba dos veces.",
+      "ai2": "¿Y me lo dices ahora? Al cliente ya le dije que el martes. Entonces, ¿cuándo va a estar?",
+      "me2a": "La termino el jueves de la semana que viene por la tarde.",
+      "me2b": "Lo descubrí anoche y esta mañana lo volví a comprobar; por eso te lo digo ahora.",
+      "ai3": "Si es el jueves, ¿qué hacemos con el martes? No puedo volver a pedirle al cliente que espere.",
+      "me3a": "Todo funciona hasta justo antes del pago. ¿Qué te parece si el martes enseñamos solo esa parte?",
+      "ai4": "Bueno, si llega hasta el pago, me sirve. El lunes enséñame primero a mí que la pantalla no se bloquea.",
+      "analysis": "Hablaste del retraso en la primera frase, y tu jefa pudo preguntar enseguida qué venía después. Al dar una fecha nueva con el día de la semana, la charla pasó de los motivos a las soluciones. Propusiste qué enseñar el martes, pero terminaste sin preguntar qué necesitabas que decidiera ella.",
+      "good1": "Diste la mala noticia primero y sin rodeos.",
+      "good2": "Dijiste con claridad una fecha que puedes cumplir: “el jueves de la semana que viene por la tarde”.",
+      "better1_do": "Concreta qué podrá ver el cliente si solo ve la parte anterior al pago.",
+      "better1_say": "Podrá elegir productos y escribir la dirección, pulsando de verdad en la pantalla.",
+      "better2_do": "Al final, pregunta por la única decisión que debe tomar tu jefa.",
+      "better2_say": "¿Puedes decirme hoy si te parece bien que el martes enseñemos solo hasta antes del pago?"
+    },
+    "story": {
+      "topic": "Faltan datos antes de presentar",
+      "title": "Faltan datos la víspera de presentar",
+      "intro": "Presentas mañana por la mañana y no han llegado los números que iba a enviar la empresa colaboradora. Elige cómo usar la tarde que te queda.",
+      "s1": "Son las 17:00. Nuria Vidal, de la empresa colaboradora, contesta al teléfono con voz cansada: “¿Los datos? No creo que hoy terminemos de ordenarlos. Son diez páginas”. Presentas mañana a las 9:00.",
+      "s1o1_title": "Avisar enseguida a tu jefe",
+      "s1o1_line": "Cuelgas y hablas primero con tu jefe.",
+      "s1o1_remark": "Tu jefe ya conoce la situación, pero perdiste una hora de la tarde para hablar con la empresa colaboradora.",
+      "s1o2_title": "Pedir solo lo necesario",
+      "s1o2_line": "Le pides solo dos números para hoy.",
+      "s1o2_remark": "Al ser una petición más pequeña, Nuria la vio como algo que podía hacer ya.",
+      "s1o3_title": "Quitar esa página entera",
+      "s1o3_line": "Rehaces la presentación sin esos datos.",
+      "s1o3_remark": "Saliste del apuro, pero desapareció el número que más iba a interesar.",
+      "s2": "Tu jefe asiente: “¿Y qué números son imprescindibles?”. En la pantalla quedan dos huecos: los pedidos del mes pasado y el porcentaje de devoluciones. El reloj marca las 18:00.",
+      "s2o1_title": "Pedir solo esos dos números",
+      "s2o1_line": "Le envías a Nuria una tabla con dos celdas.",
+      "s2o1_remark": "Como veía justo qué rellenar, contestó en diez minutos.",
+      "s2o2_title": "Usar los números del mes anterior",
+      "s2o2_line": "Serán parecidos, así que rellenas los huecos.",
+      "s2o2_remark": "Los huecos están llenos, pero si mañana alguien pregunta, no podrás explicar esos números.",
+      "s2o3_title": "Seguir llamando",
+      "s2o3_line": "Cada diez minutos preguntas cómo va.",
+      "s2o3_remark": "Nuria se retrasó aún más por atender llamadas en vez de los datos.",
+      "s3": "A las 19:30 llegan los dos números. Pero el porcentaje de devoluciones es el doble de lo que esperabas. Nuria escribe: “Lo saqué con prisas, tengo que revisarlo otra vez”.",
+      "s3o1_title": "Ponerlo tal cual",
+      "s3o1_line": "No hay tiempo: usas lo que llegó.",
+      "s3o1_remark": "La presentación está lista, pero no queda margen para corregirla si el número está mal.",
+      "s3o2_title": "Quitarlo y no decir nada",
+      "s3o2_line": "Borras en silencio la línea de devoluciones.",
+      "s3o2_remark": "Si mañana alguien pregunta, puede parecer que lo ocultaste.",
+      "s3o3_title": "Indicar que se está revisando",
+      "s3o3_line": "Junto al número pones “en revisión, mañana antes de las 12:00”.",
+      "s3o3_remark": "Admitiste lo que no sabías y dijiste cuándo lo aclararías: mantuviste la confianza.",
+      "analysis": "Al principio llevaste a tu jefe algo que podías resolver tú y gastaste un poco de tiempo. Después redujiste la petición a los dos números imprescindibles y todo avanzó deprisa. Tu mejor decisión fue no ocultar el número dudoso y escribir cuándo estaría revisado.",
+      "good1": "Redujiste la petición a dos números y Nuria pudo actuar enseguida.",
+      "good2": "Junto al número poco seguro pusiste cuándo estaría revisado.",
+      "better1_do": "Antes de avisar a tu jefe, pregunta qué te pueden dar en ese momento.",
+      "better1_say": "No necesito las diez páginas. ¿Hay algún número que puedas darme hoy?"
+    },
+    "drill": {
+      "topic": "Pedir el resumen de una reunión",
+      "intro": "Practica qué hay que añadir a las notas de una reunión para que la IA te dé un resumen útil.",
+      "q1": {
+        "ask": "Vas a pasarle a la IA las notas de una reunión de una hora. ¿Con qué petición saldrá el resumen más útil?",
+        "a": "Es para mi jefa. Tres líneas con lo decidido y tres con lo pendiente",
+        "a_why": "Dices quién lo lee y qué formato quieres, así que la IA puede elegir qué conservar.",
+        "b": "Resume lo mejor que puedas las notas de esta reunión de abajo",
+        "b_why": "No se sabe qué significa “lo mejor”, y sale un resumen largo y del montón.",
+        "c": "Acorta las notas de esta reunión",
+        "c_why": "Quedará corto, pero puede perderse algo que se decidió.",
+        "d": "Escribe todo lo que se dijo en la reunión, sin dejarte nada",
+        "d_why": "Si no falta nada, no es un resumen: es volver a leer las notas."
+      },
+      "q2": {
+        "ask": "En las notas solo pone “lo vemos otra vez la semana que viene”. ¿Qué conviene que haga la IA con la fecha?",
+        "a": "Si la fecha no está clara, escribe “fecha sin definir”",
+        "a_why": "Si lo que no se sabe queda a la vista, alguien podrá completarlo después.",
+        "b": "Pon el lunes de la semana que viene",
+        "b_why": "Una fecha que nadie decidió circularía como si estuviera decidida.",
+        "c": "Quita del resumen todo lo que no tenga una fecha",
+        "c_why": "Se olvidaría incluso que había que volver a verlo.",
+        "d": "Recomienda una fecha adecuada y rellena el hueco con ella",
+        "d_why": "Se mezclan lo recomendado y lo decidido, y ya no se distinguen."
+      },
+      "q3": {
+        "ask": "En el resumen de la IA hay una decisión que nadie tomó en la reunión. ¿Qué conviene pedirle ahora?",
+        "a": "Junto a cada decisión, copia la línea de las notas de la que sale",
+        "a_why": "Al copiar la línea en la que se basa, una decisión inventada se descubre enseguida.",
+        "b": "Hazme el resumen otra vez, pero con más cuidado",
+        "b_why": "Si no sabe qué está mal, puede inventarse otra cosa.",
+        "c": "Creo que hay algo mal. ¿Seguro que es así?",
+        "c_why": "Si no señalas qué está mal, lo normal es que pida perdón y lo deje igual.",
+        "d": "Cambia un poco el tono para que suene más cuidado y profesional",
+        "d_why": "Aunque mejore el tono, la decisión inventada sigue ahí."
+      },
+      "q4": {
+        "ask": "Tienes que contar la misma reunión a tu equipo y a un cliente. ¿Cómo se lo pides a la IA?",
+        "a": "Haz una versión para el equipo y otra para el cliente, sin hablar de nuestros costes en la segunda",
+        "a_why": "Dices qué poner y qué quitar para cada lector, así que puedes enviarlo tal cual.",
+        "b": "Escribe una sola versión que pueda leer cualquiera",
+        "b_why": "En un texto para todos se cuelan cosas que el cliente no debe ver.",
+        "c": "Haz más larga la versión del cliente",
+        "c_why": "Antes que el largo, importa qué hay que quitar.",
+        "d": "Escribe la del equipo y yo se la envío tal cual al cliente",
+        "d_why": "El cliente podría enterarse de lo que el equipo habló sobre los costes."
+      },
+      "q5": {
+        "ask": "En las notas de la reunión hay una tarea sin responsable. ¿Qué conviene pedirle a la IA?",
+        "a": "Reúne aparte las tareas sin responsable y pon “sin definir”",
+        "a_why": "Con el hueco a la vista, puedes volver a preguntar a quienes asistieron.",
+        "b": "Si no hay responsable, elige a la persona más adecuada y ponla",
+        "b_why": "La persona que elige la IA no es la que se decidió en la reunión.",
+        "c": "Quita de la tabla las tareas que no tengan responsable",
+        "c_why": "Lo que desaparece de la tabla no lo hace nadie.",
+        "d": "Pon a la jefa del equipo como responsable de todas las tareas",
+        "d_why": "Lo que no se decidió parecería decidido y después causaría confusión."
+      }
+    },
+    "made": {
+      "topic": "Cómo decir que no por correo con tacto",
+      "title": "Decir que no por correo con tacto",
+      "about": "Aprende a rechazar una petición con claridad y sin dañar la relación. También practicas cómo encargarle el borrador a la IA.",
+      "ch1": {
+        "title": "Por qué cuesta decir que no",
+        "covers": "Por qué una negativa queda poco clara y qué pasa entonces",
+        "p1": "Cuesta decir que no porque temes decepcionar a la otra persona. Por eso la respuesta se alarga y la negativa se difumina. Quien la recibe lee el correo hasta el final y no sabe si es un sí o un no.",
+        "h1": "Qué provoca un no poco claro",
+        "l1": "La otra persona cree que aún es posible y espera.",
+        "l2": "A los pocos días te llega la misma petición.",
+        "l3": "Al final dices que no más tarde y con más apuro.",
+        "p2": "Un no a tiempo ayuda más que un no tardío, porque deja margen para buscar otra opción. Escribir con claridad no es ser frío.",
+        "h2": "Cambia la frase",
+        "t1a": "Poco claro",
+        "t1b": "Claro",
+        "t2a": "Le echo un vistazo",
+        "t2b": "Este mes no puedo",
+        "t3a": "Según cómo vaya todo",
+        "t3b": "Lo hablamos la primera semana del mes que viene",
+        "p3": "Todas las frases de la derecha dicen cuándo. Con un cuándo, la otra persona puede decidir qué hacer después."
+      },
+      "ch2": {
+        "title": "Empieza por dar las gracias",
+        "covers": "Cómo unir en la primera frase el agradecimiento y la petición recibida",
+        "p1": "La primera frase de un correo para decir que no es de agradecimiento. Si das las gracias por haber pensado en ti, el no que viene después se entiende como un no a la petición, no a la persona.",
+        "h1": "Di también qué agradeces",
+        "l1": "Mejor “gracias por proponerme la charla” que “gracias por tu correo”.",
+        "l2": "Si repites algo que escribió la otra persona, verá que lo leíste bien.",
+        "l3": "Con una frase de agradecimiento basta. Si te alargas, parece un sí.",
+        "p2": "Cuando se lo encargues a la IA, dile también qué agradeces. Si no, saldrá un saludo que sirve para cualquier correo.",
+        "x1": "Voy a contestar al correo de abajo. Escribe solo la primera frase, para agradecer que me propusieran [la charla de formación para el personal nuevo]. No escribas todavía que no puedo.",
+        "p3": "Si pides primero solo esa frase, sabrás enseguida si el tono va contigo."
+      },
+      "ch3": {
+        "title": "El motivo, en una línea",
+        "covers": "Cómo escribir la negativa y el motivo con brevedad y sinceridad",
+        "p1": "En la segunda frase di con claridad que no puedes, y en la tercera pon el motivo en una línea. Si hay varios, elige solo el más importante.",
+        "h1": "Cómo elegir el motivo",
+        "l1": "Si eliges algo que la otra persona no puede cambiar, insistirá menos.",
+        "l2": "No te inventes motivos. Si se descubre, pesa más que el propio no.",
+        "l3": "Resume los asuntos internos en algo como “se me juntan varias tareas”.",
+        "p2": "Si das un motivo largo, la otra persona intentará resolverte cada detalle. Un motivo corto no deja sitio para convencerte.",
+        "x1": "Escribe ahora dos frases más. La primera dice con claridad que [este mes no puedo encargarme] y la segunda da el motivo en una línea: [esa misma semana preparo una auditoría]. Pide disculpas una sola vez.",
+        "p3": "Si te disculpas tres veces, la otra persona acaba consolándote. Con una basta."
+      },
+      "ch4": {
+        "title": "Ofrece otra opción",
+        "covers": "Cómo dar a la otra persona un siguiente paso después del no",
+        "p1": "La última frase es lo que la otra persona puede hacer ahora. Si ofreces a alguien más, otro momento o una ayuda más pequeña, el no deja de ser un callejón sin salida.",
+        "h1": "Tres cosas que puedes ofrecer",
+        "l1": "Otra persona: presenta a un colega que ya lo haya hecho.",
+        "l2": "Otro momento: di cuándo, por ejemplo “a partir de la segunda semana del mes que viene puedo”.",
+        "l3": "Una ayuda más pequeña: envía una página de material en lugar de dar la charla.",
+        "p2": "No ofrezcas lo que no puedas cumplir. Antes de escribir que presentarás a un colega, pregúntale.",
+        "x1": "Escribe la última frase. Ofrece enviar [el material de formación de la última vez] en lugar de la charla y pide que me avisen antes del [viernes] si les interesa. Une las cuatro frases y enséñame el correo completo.",
+        "p3": "Cuando termines, léelo como si fueras quien lo recibe. Si se ven a la vez el no y el siguiente paso, está bien escrito."
+      },
+      "q1": {
+        "ask": "¿Cuál es la mejor primera frase para un correo en el que dices que no?",
+        "a": "Gracias por proponerme la charla para el personal nuevo.",
+        "b": "Lo siento, pero esta vez no va a ser posible.",
+        "c": "Estos días tengo muchísimo trabajo y vi tarde tu correo.",
+        "d": "Voy a mirar mi agenda.",
+        "why": "Si dices primero qué agradeces, el no que sigue se entiende como un no a la petición, no a la persona."
+      },
+      "q2": {
+        "ask": "Si contestas “según cómo vaya todo, te digo”, ¿qué es fácil que pase?",
+        "a": "Cree que quizá sea posible y se queda esperando.",
+        "b": "Busca enseguida a otra persona que pueda hacerlo.",
+        "c": "Entiende que es un no y te da las gracias.",
+        "d": "Hace más pequeña su petición.",
+        "why": "Si no aparece un no, la otra persona entiende que la puerta sigue abierta. Por eso vuelve a pedirte lo mismo."
+      },
+      "q3": {
+        "ask": "Tienes tres motivos para decir que no. ¿Cómo conviene escribirlo?",
+        "a": "Poner solo el más importante, en una línea.",
+        "b": "Explicar los tres motivos con todo detalle.",
+        "c": "Inventarse otro motivo que suene más convincente.",
+        "d": "Decir que hay motivos, pero no cuáles.",
+        "why": "Si das muchos motivos, la otra persona intentará resolverlos uno a uno. Uno solo, corto y sincero, es lo más claro."
+      },
+      "q4": {
+        "ask": "Le encargas a la IA un correo para decir que no. ¿Qué tienes que contarle siempre?",
+        "a": "Qué te pidieron y por qué no puedes",
+        "b": "En qué año se fundó tu empresa",
+        "c": "El teléfono y la dirección de quien lo recibe",
+        "d": "Qué tipo de letra te gusta más",
+        "why": "Si no conoce la petición ni el motivo, la IA escribe frases que sirven para cualquier correo. Los datos personales, como un teléfono, no se comparten."
+      },
+      "q5": {
+        "ask": "Al ofrecer otra opción en la última frase, ¿con qué hay que tener cuidado?",
+        "a": "Ofrecer solo lo que puedas cumplir.",
+        "b": "Enumerar todas las opciones que se te ocurran.",
+        "c": "Escribirlo de forma que sea difícil rechazarlo.",
+        "d": "Dejar sin decir para cuándo sería.",
+        "why": "Una promesa incumplida decepciona más que un no. Ofrece algo que puedas hacer, aunque sea una sola cosa."
+      },
+      "q6": {
+        "ask": "¿Cuál de estas es la negativa más clara?",
+        "a": "Este mes no puedo. La segunda semana del mes que viene, sí.",
+        "b": "Ahora mismo lo veo complicado, pero me lo voy a pensar un poco.",
+        "c": "Me encantaría, pero no sé cómo irá todo.",
+        "d": "¿No sería mejor que lo hiciera otra persona?",
+        "why": "Dice que no y también cuándo sí, así que la otra persona puede decidir su siguiente paso."
+      },
+      "task": {
+        "title": "Rechazar por correo una charla",
+        "scene": "Trabajas en atención al cliente. Andrés Molina, de otro departamento, te escribe para pedirte una charla de una hora en la formación de personal nuevo de la semana que viene. Esa misma semana preparas una auditoría y no puedes, pero seguirás trabajando con él.",
+        "todo": "Encárgale a la IA el correo para decir que no. Corrígelo dos o tres veces hasta que puedas enviarlo tal cual.",
+        "prompt1": "Eres un colega que escribe muy bien los correos de trabajo. Trabajo en [atención al cliente] y [Andrés Molina, de otro departamento,] me pidió [una charla para el personal nuevo]. No puedo, porque [esa misma semana preparo una auditoría].",
+        "prompt2": "Escríbelo en cuatro frases y en este orden: agradecimiento, negativa, motivo en una línea y otra opción. Como otra opción, puedo enviarle [el material de formación de la última vez]. Pide disculpas una sola vez.",
+        "prompt3": "Al terminar, señala qué frase le daría pie a Andrés Molina para volver a pedírmelo.",
+        "g1": "Contar qué te pidieron",
+        "g2": "Dar un solo motivo para decir que no",
+        "g3": "Fijar el número de frases y el orden",
+        "g4": "Decir qué otra opción puedes ofrecer",
+        "g5": "Señalar y corregir el texto recibido",
+        "how": "Entrega la conversación que tuviste, o el correo ya corregido en texto. La nota sale de los cinco puntos.",
+        "me": "Persona de atención al cliente",
+        "ai": "Asistente que ayuda con el correo"
+      }
+    }
+  },
+  "widget": {
+    "learning": "Seguir aprendiendo",
+    "due": "Fechas límite de las tareas",
+    "next": "Siguiente: {title}",
+    "no_course": "Añade un curso y sigue aquí donde lo dejaste.",
+    "finished": "Has terminado todos los cursos que añadiste.",
+    "no_due": "Ninguna tarea tiene fecha límite."
+  }
+}

@@ -1,0 +1,1224 @@
+{
+  "name": "内容日历",
+  "description": "收集并打磨选题，把各渠道的发布安排放进同一个日历。空档日子由 AI 帮你补上。",
+  "menu": "内容日历",
+  "settings": {
+    "model": "AI 模型",
+    "model_desc": "用来想选题和润色文字。选“自动”时，使用应用选定的模型。",
+    "remind": "发布时间提醒",
+    "remind_desc": "日程里的帖子到时间时提醒你。帖子由你自己发布。"
+  },
+  "common": {
+    "close": "关闭",
+    "cancel": "取消",
+    "save": "保存",
+    "delete": "删除",
+    "edit": "编辑",
+    "add": "添加",
+    "undo": "撤销",
+    "back": "返回",
+    "done": "确定",
+    "more": "更多",
+    "rename": "重命名",
+    "retry": "重试",
+    "stop": "停止",
+    "menu": "菜单",
+    "search": "搜索",
+    "none": "无",
+    "all": "全部",
+    "clear": "全部清除",
+    "saved": "已保存",
+    "deleted": "已删除",
+    "loading": "加载中",
+    "check_this": "请确认",
+    "name": "名称",
+    "copy": "复制",
+    "copied": "已复制",
+    "select_all": "全选",
+    "again": "重新生成",
+    "apply": "应用",
+    "actions": "{name} 菜单"
+  },
+  "undo": {
+    "done": "已撤销",
+    "changed": "期间改动过的帖子没有撤销"
+  },
+  "when": {
+    "at": "{date} {time}",
+    "today": "今天",
+    "tomorrow": "明天",
+    "yesterday": "昨天",
+    "no_date": "无日期",
+    "made": "{when}创建",
+    "now": "现在",
+    "set": "选择日期和时间",
+    "next": "下一个空档",
+    "next_desc": "该渠道发布时间里最早的空档",
+    "first": "排到最前",
+    "first_desc": "后面的帖子依次顺延一格",
+    "title": "日期和时间",
+    "hour": "时",
+    "minute": "分",
+    "ampm": "上午/下午",
+    "am": "上午",
+    "pm": "下午",
+    "free": "当天的空档",
+    "past": "这个时间已过",
+    "pick_day": "选择日期",
+    "now_desc": "自己发布后，再标为已发布",
+    "set_desc": "到时间会提醒你"
+  },
+  "service": {
+    "x": "X",
+    "facebook": "Facebook",
+    "instagram": "Instagram",
+    "linkedin": "LinkedIn",
+    "google": "Google Business",
+    "pinterest": "Pinterest",
+    "tiktok": "TikTok",
+    "mastodon": "Mastodon",
+    "youtube": "YouTube",
+    "threads": "Threads",
+    "bluesky": "Bluesky",
+    "substack": "Substack"
+  },
+  "color": {
+    "violet": "紫色",
+    "pink": "粉色",
+    "red": "红色",
+    "orange": "橙色",
+    "yellow": "黄色",
+    "green": "绿色",
+    "teal": "青色",
+    "blue": "蓝色",
+    "gray": "灰色",
+    "violet_soft": "浅紫",
+    "pink_soft": "浅粉",
+    "red_soft": "浅红",
+    "orange_soft": "浅橙",
+    "yellow_soft": "浅黄",
+    "green_soft": "浅绿",
+    "teal_soft": "浅青",
+    "blue_soft": "浅蓝",
+    "gray_soft": "浅灰"
+  },
+  "look": {
+    "draft": "草稿",
+    "late": "已过期",
+    "scheduled": "已排期",
+    "due": "该发布了",
+    "posted": "已发布"
+  },
+  "side": {
+    "new_post": "新帖子",
+    "plan": "策划",
+    "schedule": "日程",
+    "views": "保存的视图",
+    "channels": "渠道",
+    "add_channel": "添加渠道",
+    "settings": "显示设置",
+    "fold": "收起侧栏",
+    "unfold": "展开侧栏",
+    "goal": "本周 {done}/{goal}",
+    "goal_desc": "已发布 {done} 条 · 待发布 {left} 条",
+    "upcoming": "{n, plural, other {待发布 # 条}}",
+    "paused": "已暂停"
+  },
+  "start": {
+    "title": "你在哪里发布？",
+    "body": "会为你选的每个渠道建一栏，名称以后可以改。",
+    "go": "开始使用",
+    "sample": "看看示例",
+    "skip": "跳过",
+    "honest": "不会连接你的账号。到时间会提醒你，复制文字后由你自己发布。"
+  },
+  "banner": {
+    "text": "正在查看示例",
+    "clear": "清除示例",
+    "clear_title": "要清除示例吗？",
+    "clear_body": "会删除示例渠道、帖子和创意。你自己创建的内容会保留。"
+  },
+  "plan": {
+    "title": "策划",
+    "ideas": "创意",
+    "templates": "模板",
+    "feeds": "订阅源",
+    "make": "生成创意",
+    "split": "拆分笔记",
+    "new": "新创意",
+    "board": "看板",
+    "gallery": "图库",
+    "tags": "标签",
+    "stages": "阶段",
+    "untagged": "无标签",
+    "none": "未分类",
+    "new_stage": "新阶段",
+    "stage_name": "阶段名称",
+    "stage_left": "左移",
+    "stage_right": "右移",
+    "stage_delete": "要删除“{name}”阶段吗？",
+    "stage_delete_body": "{n, plural, =0 {这个阶段里没有创意。} other {# 个创意会移到未分类。}}",
+    "empty": "把想到的点子收集起来",
+    "empty_body": "先记下来，一步步打磨，成熟后变成帖子。",
+    "no_match": "没有符合筛选的创意",
+    "clear_filter": "清除筛选",
+    "posts": "{n, plural, other {# 条帖子}}",
+    "to_post": "写成帖子",
+    "move": "移动阶段",
+    "duplicate": "复制一份",
+    "pick": "选择",
+    "picked": "{n, plural, other {已选 # 个}}",
+    "delete_n": "{n, plural, other {删除 # 个}}",
+    "delete_title": "{n, plural, other {要删除 # 个创意吗？}}",
+    "delete_body": "删除后无法恢复。用这些创意写的帖子会保留。",
+    "moved": "已移到“{stage}”",
+    "untitled": "无标题",
+    "tag_all": "推荐标签",
+    "stage_changed": "这个阶段刚刚被改名为“{name}”。保存后会用你正在输入的名称。"
+  },
+  "idea": {
+    "new": "新创意",
+    "edit": "编辑创意",
+    "title": "标题",
+    "title_ph": "用一句话写下来",
+    "body": "内容",
+    "body_ph": "想到什么写什么：要准备的东西、想拍的画面、想用的话。",
+    "save": "保存",
+    "to_post": "写成帖子",
+    "stage": "阶段",
+    "polish": "用 AI 润色",
+    "leave_title": "要放弃更改吗？",
+    "leave": "放弃",
+    "need": "请填写标题或内容",
+    "conflict": "这个想法已在别处修改",
+    "gone": "这个想法已删除",
+    "conflict_keep": "另存为新想法"
+  },
+  "ideas": {
+    "title": "只问两件事",
+    "what": "你是做什么的？",
+    "what_ph": "在社区小厨房里开烘焙课",
+    "whom": "想说给谁听？",
+    "whom_ph": "第一次烤面包的邻居",
+    "go": "生成创意",
+    "sent": "你填写的内容和近期创意的标题会发送给 AI 模型。",
+    "waiting": "正在挑选适合你的点子",
+    "waiting_split": "正在把笔记拆成创意",
+    "meanwhile": "你可以先去忙别的",
+    "result": "{n, plural, other {想出了 # 个创意}}",
+    "stage": "放入阶段",
+    "save": "{n, plural, other {保存 # 个}}",
+    "saved": "{n, plural, other {已保存 # 个创意}}",
+    "by_rules": "AI 没有回应，这些是从模板里挑的。改一改再保存吧。",
+    "split_title": "粘贴你的笔记",
+    "split_ph": "写得乱也没关系，会按创意拆开并加上标题。",
+    "split_go": "拆分",
+    "split_sent": "粘贴的内容和标签名称会发送给 AI 模型。",
+    "split_rules": "AI 没有回应，已按行拆分。请检查标题。",
+    "include": "加入“{title}”",
+    "nothing": "没有可拆分的内容",
+    "check": "有你没写过的数字或链接，请确认",
+    "look": "查看"
+  },
+  "templates": {
+    "title": "想发点什么？",
+    "search": "搜索模板",
+    "whom": "适合谁",
+    "cat": "分类",
+    "mine": "我的模板",
+    "new": "新模板",
+    "edit": "编辑模板",
+    "none": "没有符合的模板",
+    "clear": "清除筛选",
+    "use": "用它来写",
+    "to_idea": "存为创意",
+    "kept": "已存为创意",
+    "emoji": "表情",
+    "body": "正文",
+    "body_ph": "要填写的地方用 [ ] 留空",
+    "save_this": "存为模板",
+    "delete_title": "要删除这个模板吗？"
+  },
+  "tpl_cat": {
+    "intro": "自我介绍",
+    "know": "分享经验",
+    "happened": "经历故事",
+    "ask": "提问互动",
+    "news": "新消息",
+    "behind": "幕后花絮",
+    "roundup": "合集盘点",
+    "season": "时节与纪念日"
+  },
+  "tpl_whom": {
+    "anyone": "所有人",
+    "creator": "创作者",
+    "shop": "小店",
+    "expert": "专业人士"
+  },
+  "feeds": {
+    "add": "添加订阅源",
+    "address": "用网址",
+    "opml": "用 OPML",
+    "explore": "发现",
+    "url": "订阅源或网站地址",
+    "group": "分组",
+    "new_group": "新分组",
+    "group_name": "分组名称",
+    "mine": "我的分组",
+    "all": "全部订阅源",
+    "refresh": "刷新",
+    "refreshing": "正在获取新文章",
+    "empty": "把灵感来源放在一起",
+    "empty_body": "博客和新闻的新文章会汇集到这里，喜欢的可以直接存为创意。",
+    "no_items": "还没有文章",
+    "to_idea": "存为创意",
+    "write": "写帖子",
+    "open": "打开原文",
+    "added": "已添加“{title}”",
+    "opml_done": "{n, plural, other {已添加 # 个订阅源}}",
+    "opml_left": "{n, plural, other {# 个未能添加}}",
+    "failed": "没能获取新文章",
+    "last": "上次更新 {when}",
+    "delete_title": "要删除订阅源“{name}”吗？",
+    "group_delete_title": "要删除分组“{name}”吗？",
+    "group_delete_body": "{n, plural, =0 {里面没有订阅源。} other {里面的 # 个订阅源也会删除。}}",
+    "added_already": "已添加"
+  },
+  "feed_topic": {
+    "design": "设计",
+    "tech": "科技",
+    "business": "商业",
+    "food": "美食",
+    "travel": "旅行",
+    "writing": "写作"
+  },
+  "sched": {
+    "title": "日程",
+    "calendar": "日历",
+    "list": "列表",
+    "board": "看板",
+    "month": "月",
+    "week": "周",
+    "prev": "往前",
+    "next": "往后",
+    "today": "今天",
+    "fill": "填补空档",
+    "filter": "筛选",
+    "tray": "无日期",
+    "zone": "时区",
+    "show_slots": "显示空档",
+    "csv": "导入 CSV",
+    "save_view": "保存视图",
+    "streak": "{n, plural, other {连续 # 周}}",
+    "streak_done": "本周已发布",
+    "streak_track": "本周有安排",
+    "streak_risk": "本周没有安排",
+    "add_on": "写 {date} 的帖子",
+    "more_n": "{n, plural, other {还有 # 条}}",
+    "slot": "写 {channel} {when} 的帖子",
+    "tip": "推荐时间",
+    "undated": "无日期的草稿",
+    "undated_empty": "没有无日期的草稿",
+    "undated_body": "没定日期就保存的帖子会放在这里。拖到日历上就有日期了。",
+    "moved": "已移到 {when}",
+    "undated_done": "已去掉日期",
+    "past": "这个时间已过",
+    "posted_fixed": "已发布的帖子不能移动",
+    "queue": "排队中",
+    "drafts": "草稿",
+    "posted": "已发布",
+    "due": "该发布了",
+    "late": "已过期的草稿",
+    "free_slot": "为这个空档写帖子",
+    "queue_empty": "没有排队的帖子",
+    "queue_empty_body": "写好帖子并定下日期，就会依次排在这里。",
+    "drafts_empty": "没有草稿",
+    "posted_empty": "还没有已发布的帖子",
+    "posted_empty_body": "发布后点“标为已发布”，帖子就会放到这里。",
+    "no_match": "没有符合筛选的帖子",
+    "group_by": "按{by}分组",
+    "by_look": "状态",
+    "by_tag": "标签",
+    "by_channel": "渠道",
+    "hidden": "{n, plural, other {显示 # 条}}",
+    "hidden_far": "已隐藏 30 天以后的安排",
+    "hidden_old": "已隐藏 30 天以前的帖子",
+    "no_channel": "无渠道",
+    "only_these": "{n, plural, other {只显示 # 条帖子}}",
+    "show_all": "显示全部",
+    "swapped": "已调整顺序"
+  },
+  "post": {
+    "copy": "复制文字",
+    "copied": "文字已复制。发布后请点“标为已发布”",
+    "copy_part": "复制第 {n} 条",
+    "copy_comment": "复制首条评论",
+    "posted": "标为已发布",
+    "posted_done": "已移到“已发布”",
+    "posted_next": "已移到“已发布”。下一条在 {when}",
+    "repeat_ended": "已移到“已发布”。重复已结束",
+    "unpost": "取消已发布标记",
+    "unposted": "已取消发布标记",
+    "posted_at": "修改发布时间",
+    "duplicate": "复制一份",
+    "duplicated": "已复制为无日期的草稿",
+    "to_draft": "退回草稿",
+    "to_draft_done": "已退回草稿",
+    "to_draft_repeat": "重复也已取消",
+    "repeat": "重复",
+    "repeat_edit": "编辑重复",
+    "repeat_stop": "停止重复",
+    "next": "移到下一个空档",
+    "top": "移到最前",
+    "reschedule": "重新安排",
+    "set_date": "选择日期和时间",
+    "no_date": "去掉日期",
+    "delete_title": "{n, plural, other {要删除 # 条帖子吗？}}",
+    "delete_body": "删除后无法恢复。",
+    "delete_repeat": "重复也会结束。",
+    "group": "{n, plural, other {一起创建的其他 # 条帖子}}",
+    "add_tag": "添加标签",
+    "notes": "备注",
+    "notes_n": "{n, plural, other {# 条备注}}",
+    "download": "下载",
+    "empty_text": "无文字",
+    "repeat_mark": "到 {until}，还剩 {n} 次",
+    "sample": "示例",
+    "scheduled": "已加入 {when} 的日程",
+    "scheduled_n": "{n, plural, other {已把 # 条帖子加入日程}}"
+  },
+  "compose": {
+    "new": "新帖子",
+    "edit": "编辑帖子",
+    "tags": "标签",
+    "templates": "模板",
+    "ai": "AI",
+    "preview": "预览",
+    "bigger": "放大",
+    "smaller": "缩小",
+    "placeholder": "想发点什么？",
+    "placeholder_ai": "没思路时，试试右上角的 AI",
+    "text_of": "{channel} 正文",
+    "add_channel": "添加渠道",
+    "adapt": "适配各渠道",
+    "drop": "拖入或选择文件",
+    "remove_file": "移除 {name}",
+    "file_left": "前移",
+    "file_right": "后移",
+    "file_missing": "文件不见了",
+    "file_again": "重新添加",
+    "file_over": "这个渠道最多 {n} 个，只会用前 {n} 个",
+    "file_failed": "{name}：{why}",
+    "sending": "正在添加 {name}",
+    "files_max": "最多可添加 10 个文件",
+    "emoji": "表情",
+    "hashtags": "话题组",
+    "tags_left": "{n, plural, other {剩 #}}",
+    "left": "还可输入 {n} 字",
+    "thread": "续写一条",
+    "part": "第 {n} 条",
+    "part_remove": "移除第 {n} 条",
+    "split": "拆分",
+    "split_done": "{n, plural, other {已拆成 # 条帖子}}",
+    "save_draft": "存草稿",
+    "saved": "已保存",
+    "saving": "保存中",
+    "draft_saved": "草稿已保存",
+    "schedule": "加入日程",
+    "posted": "标为已发布",
+    "save": "保存",
+    "back_to_draft": "退回草稿并保存",
+    "resume_title": "有一条没写完的帖子",
+    "resume": "继续写",
+    "fresh": "重新写",
+    "conflict": "这条帖子在别处被改过",
+    "conflict_take": "查看新内容",
+    "conflict_keep": "把我的存为新草稿",
+    "gone": "这条帖子已被删除",
+    "gone_keep": "存为新草稿",
+    "dropped": "已去掉被删除的渠道或标签并保存",
+    "leave_title": "要放弃更改吗？",
+    "leave": "放弃",
+    "twin": "24 小时内 {channel} 有一条相同的帖子",
+    "tap_channel": "选择渠道后，可以分别修改",
+    "preview_of": "{channel} 预览",
+    "preview_none": "打开一个渠道，就能看到发布后的样子",
+    "fold_here": "展开",
+    "posted_only": "已发布的帖子只能改标签和备注"
+  },
+  "problem": {
+    "empty": "请添加文字或文件",
+    "too_long": "超出 {n} 字",
+    "tags": "话题多了 {n} 个",
+    "media": "需要照片或视频",
+    "video": "需要视频",
+    "title": "请填写标题",
+    "start": "请选择开始日期",
+    "end": "请选择结束日期",
+    "dates": "结束日期早于开始日期",
+    "url": "请输入以 http 开头的网址",
+    "comment": "首条评论太长",
+    "comment_tags": "首条评论的话题多了 {n} 个",
+    "field": "“{name}”太长",
+    "button_link": "请填写按钮要打开的网址",
+    "no_channel": "请选择渠道",
+    "parts": "续写最多 25 条",
+    "in": "{channel}：{why}"
+  },
+  "kind": {
+    "post": "帖子",
+    "reel": "Reels",
+    "story": "快拍",
+    "news": "最新动态",
+    "offer": "优惠",
+    "event": "活动",
+    "short": "Shorts",
+    "ghost": "限时帖子"
+  },
+  "extra": {
+    "comment": "首条评论",
+    "comment_ph": "话题放在这里也不错",
+    "music": "音乐",
+    "music_ph": "记下要用的歌名",
+    "products": "商品",
+    "products_ph": "记下要标记的商品名",
+    "shop_link": "店铺链接",
+    "title": "标题",
+    "start": "开始日期",
+    "end": "结束日期",
+    "button": "按钮",
+    "button_link": "按钮链接",
+    "link": "跳转链接",
+    "board": "图板",
+    "warning": "内容警告",
+    "category": "类别",
+    "visibility": "公开范围",
+    "license": "许可",
+    "notify": "通知订阅者",
+    "embed": "允许嵌入",
+    "kids": "面向儿童",
+    "topic": "主题",
+    "location": "位置",
+    "url_ph": "https://"
+  },
+  "option": {
+    "button": {
+      "none": "无",
+      "book": "预约",
+      "order": "下单",
+      "buy": "购买",
+      "learn": "了解详情",
+      "signup": "注册",
+      "call": "致电"
+    },
+    "visibility": {
+      "public": "公开",
+      "unlisted": "不公开列出",
+      "private": "私享"
+    },
+    "license": {
+      "standard": "标准",
+      "cc": "知识共享"
+    },
+    "category": {
+      "people": "人物与博客",
+      "howto": "技巧与时尚",
+      "education": "教育",
+      "food": "美食",
+      "travel": "旅行",
+      "entertainment": "娱乐",
+      "music": "音乐",
+      "gaming": "游戏",
+      "sports": "体育",
+      "tech": "科学与技术",
+      "news": "新闻",
+      "film": "电影与动画",
+      "autos": "汽车",
+      "animals": "宠物与动物",
+      "comedy": "喜剧",
+      "nonprofit": "公益与社会活动"
+    }
+  },
+  "ai": {
+    "ask": "想写什么样的帖子？",
+    "ask_ph": "一段简短温暖的文字，介绍冬季吐司课",
+    "go": "开始写",
+    "sent": "你写的内容会发送给 AI 模型。",
+    "rephrase": "换个说法",
+    "shorter": "缩短",
+    "longer": "扩写",
+    "casual": "轻松些",
+    "formal": "正式些",
+    "again": "重写",
+    "from_text": "要修改现在的文字吗？",
+    "waiting": "正在写",
+    "replace": "替换",
+    "insert": "插到下方",
+    "replaced": "已替换正文",
+    "failed": "AI 没有回应，正文没有变化。",
+    "to_templates": "查看模板",
+    "check": "有原文里没有的数字或链接，请确认",
+    "over": "超出 {n} 字",
+    "source": "根据“{title}”来写",
+    "adapt_title": "各渠道的适配版本",
+    "adapt_waiting": "正在为各渠道调整文字",
+    "before": "现在",
+    "after": "调整后",
+    "adapt_rules": "AI 没有回应，只按字数做了截短。",
+    "adapt_use": "用于 {channel}",
+    "adapted": "{n, plural, other {已更新 # 个渠道的文字}}",
+    "tags_title": "推荐标签",
+    "tags_waiting": "正在挑选合适的标签",
+    "tags_rules": "AI 没有回应，只选了包含标签名称的内容。",
+    "tags_save": "{n, plural, other {给 # 个加标签}}",
+    "tags_done": "{n, plural, other {已给 # 个加上标签}}",
+    "tags_none": "没有找到合适的标签"
+  },
+  "fill": {
+    "title": "填补空档",
+    "body": "把无日期的草稿和创意放进空档试试，加入前可以先看。",
+    "weeks": "时长",
+    "weeks_n": "{n, plural, other {# 周}}",
+    "channels": "渠道",
+    "go": "试着安排",
+    "waiting": "正在为空档挑选合适的内容",
+    "by_rules": "AI 没有回应，已从最早的草稿开始依次安排。",
+    "save": "{n, plural, other {加入 # 条草稿}}",
+    "saved": "{n, plural, other {已把 # 条草稿加入日历}}",
+    "skipped": "{n, plural, other {# 条期间有改动，没有加入}}",
+    "no_slots": "没有空档。请给渠道设置发布时间",
+    "no_items": "没有无日期的草稿或创意",
+    "leave_out": "去掉“{title}”",
+    "time": "安排时间",
+    "idea": "创意",
+    "draft": "草稿",
+    "sent": "草稿和创意的开头部分会发送给 AI 模型。"
+  },
+  "tag": {
+    "find": "搜索标签",
+    "none": "还没有标签",
+    "create": "创建“{name}”",
+    "new": "新标签",
+    "edit": "编辑标签",
+    "manage": "管理标签",
+    "color": "颜色",
+    "save": "保存标签",
+    "delete_title": "要删除标签“{name}”吗？",
+    "delete_body": "{n, plural, =0 {没有内容用到这个标签。} other {会从 # 条帖子和创意上去掉，内容本身会保留。}}",
+    "most": "最多可加 10 个标签"
+  },
+  "hashtags": {
+    "title": "话题组",
+    "new": "新话题组",
+    "edit": "编辑话题组",
+    "text": "话题",
+    "text_ph": "#在家烘焙 #吐司 #周末",
+    "none": "把常用的话题存成一组",
+    "delete_title": "要删除话题组“{name}”吗？"
+  },
+  "notes": {
+    "title": "备注",
+    "ph": "写下以后要看的话",
+    "add": "添加备注",
+    "none": "还没有备注",
+    "delete_title": "要删除这条备注吗？"
+  },
+  "repeat": {
+    "title": "重复",
+    "every": "周期",
+    "day": "天",
+    "week": "周",
+    "month": "个月",
+    "times": "总次数",
+    "times_n": "{n, plural, other {# 次}}",
+    "preview": "发布日期",
+    "save": "设为重复",
+    "saved": "已设置重复",
+    "stop_title": "要停止重复吗？",
+    "stop_body": "日程里现有的帖子会保留，不再生成下一条。",
+    "stop": "停止",
+    "stopped": "已停止重复"
+  },
+  "channel": {
+    "new": "添加渠道",
+    "edit": "编辑渠道",
+    "pick": "是哪个渠道？",
+    "name": "名称",
+    "name_ph": "@名称",
+    "zone": "时区",
+    "schedule": "发布时间",
+    "schedule_desc": "选“下一个空档”时，会依次排进这里的时间。",
+    "add_time": "添加{day}的时间",
+    "remove_time": "移除{day} {time}",
+    "day_on": "启用{day}",
+    "tips": "加入推荐时间",
+    "copy_from": "从其他渠道复制",
+    "goal": "每周目标",
+    "goal_n": "{n, plural, other {每周 # 次}}",
+    "goal_custom": "自定义",
+    "goal_off": "关闭",
+    "fit": "{n, plural, other {添加 # 个时间}}",
+    "fit_desc": "发布时间比目标少",
+    "moves": "{n, plural, other {# 条帖子的时间会变}}",
+    "moves_go": "更改",
+    "pause": "暂停",
+    "resume": "恢复",
+    "paused": "已暂停，期间不会提醒",
+    "resumed": "已恢复",
+    "paused_mark": "这个渠道已暂停",
+    "shuffle": "打乱排队顺序",
+    "shuffled": "{n, plural, other {已打乱 # 条帖子}}",
+    "times": "发布时间",
+    "up": "上移",
+    "down": "下移",
+    "empty_queue": "清空排队",
+    "empty_drafts": "清空草稿",
+    "empty_title": "{n, plural, other {要删除 # 条帖子吗？}}",
+    "empty_body": "删除后无法恢复。要继续，请在下方输入“{word}”。",
+    "empty_word": "清空",
+    "emptied": "{n, plural, other {已删除 # 条帖子}}",
+    "delete_title": "要删除渠道“{name}”吗？",
+    "delete_body": "{n, plural, =0 {没有只属于这个渠道的帖子。} other {只属于这个渠道的 # 条帖子也会删除，无法恢复。}}",
+    "none": "无时间",
+    "changed": "同一处内容在别的地方也改过了。保存后以这里填写的为准。"
+  },
+  "filter": {
+    "channels": "渠道",
+    "tags": "标签",
+    "looks": "状态",
+    "clear": "全部清除",
+    "untagged": "无标签",
+    "none": "无渠道"
+  },
+  "view": {
+    "save": "保存视图",
+    "name": "视图名称",
+    "name_ph": "本月食谱",
+    "saved": "已加到侧栏",
+    "update": "用当前状态覆盖",
+    "updated": "视图已更新",
+    "delete_title": "要删除视图“{name}”吗？",
+    "delete_body": "帖子会保留。",
+    "full": "最多可保存 25 个视图"
+  },
+  "csv": {
+    "title": "导入 CSV",
+    "drop": "拖入或选择文件",
+    "paste": "或粘贴表格、计划",
+    "paste_ph": "正文, 图片网址, 标签, 发布时间, 图板名称",
+    "example": "下载样例文件",
+    "example_saved": "已存到下载文件夹",
+    "read": "读取",
+    "reading": "正在读取表格",
+    "sent": "如果列名认不出来，内容会发送给 AI 模型来读取。",
+    "to": "加入渠道",
+    "rows": "{n, plural, other {已读取 # 行}}",
+    "left_out": "{n, plural, other {最多 100 行，去掉了 # 行}}",
+    "by_model": "由 AI 读取，请检查黄色的格子。",
+    "by_rules": "AI 没有回应，请选择每一列是什么。",
+    "col_text": "正文",
+    "col_image": "图片网址",
+    "col_tags": "标签",
+    "col_when": "发布时间",
+    "col_board": "图板名称",
+    "col_channel": "渠道",
+    "col_skip": "不使用",
+    "date": "日期",
+    "time": "时间",
+    "state": "状态",
+    "ok": "可以加入",
+    "as_draft": "会存为草稿",
+    "past": "时间已过，会存为草稿",
+    "next_free": "下一个空档",
+    "schedule": "加入日程",
+    "draft": "存为草稿",
+    "done": "{n, plural, other {已加入 # 条帖子}}",
+    "done_drafts": "{n, plural, other {# 条是草稿}}",
+    "no_image": "{n, plural, other {# 张图片没能获取，只加入了文字}}",
+    "new_tags": "会新建这些标签：{tags}",
+    "include": "加入第 {n} 行",
+    "nothing": "没有可读取的行",
+    "need_channel": "请至少选择一个渠道",
+    "date_unread": "没能读出日期",
+    "time_unread": "没能读出时间",
+    "same_as_all": "上面选中的所有渠道",
+    "why_date_guess": "这是 AI 推测的日期",
+    "why_date_span": "取了时间段的第一天",
+    "why_time_half": "请确认是上午还是下午",
+    "why_channel": "没找到“{said}”对应的渠道",
+    "why_text": "和原文略有不同"
+  },
+  "screen": {
+    "title": "显示设置",
+    "zone": "时区",
+    "zone_desc": "只改变显示的时间，帖子该发布的时刻不变。",
+    "week_start": "每周第一天",
+    "sunday": "星期日",
+    "monday": "星期一",
+    "slots": "显示空档",
+    "slots_desc": "在日历上用虚线框显示空档和推荐时间。",
+    "sample": "示例",
+    "keys": "快捷键"
+  },
+  "command": {
+    "title": "想做什么？",
+    "ph": "搜索帖子、创意、渠道和操作",
+    "do": "操作",
+    "posts": "帖子",
+    "ideas": "创意",
+    "channels": "渠道",
+    "none": "没有找到"
+  },
+  "keys": {
+    "title": "快捷键",
+    "go_schedule": "前往日程",
+    "go_plan": "前往策划",
+    "new_post": "新帖子",
+    "new_idea": "新创意",
+    "switch": "切换日历、列表、看板",
+    "filter": "筛选",
+    "group": "分组",
+    "help": "快捷键列表",
+    "command": "命令面板",
+    "schedule": "加入日程",
+    "schedule_new": "加入并写下一条",
+    "in_compose": "写帖子时"
+  },
+  "notice": {
+    "due": "该在 {channel} 发布了：{text}",
+    "due_many": "有 {n} 条帖子该发布了"
+  },
+  "card": {
+    "delete_posts": "删除帖子",
+    "delete_ideas": "删除创意",
+    "delete_stage": "删除阶段",
+    "delete_tag": "删除标签",
+    "delete_channel": "删除渠道",
+    "delete_note": "删除备注",
+    "delete_template": "删除模板",
+    "delete_hashtags": "删除话题组",
+    "delete_feed": "删除订阅源",
+    "delete_feed_group": "删除订阅源分组",
+    "delete_view": "删除保存的视图",
+    "empty_queue": "清空排队",
+    "empty_drafts": "清空草稿",
+    "clear_sample": "清除示例",
+    "import": "批量加入帖子",
+    "schedule": "更改发布时间",
+    "shuffle": "打乱排队顺序",
+    "count": "数量",
+    "which": "对象",
+    "with_it": "一并删除",
+    "moves": "时间会变的帖子",
+    "channel": "渠道",
+    "how": "加入到",
+    "first": "前几行",
+    "to_schedule": "日程",
+    "to_draft": "草稿",
+    "more": "还有 {n} 个",
+    "posts_n": "{n} 条帖子",
+    "ideas_n": "{n} 个创意",
+    "moved_n": "{n} 个创意会移到未分类",
+    "loses_n": "会从 {n} 条帖子和创意上去掉",
+    "feeds_n": "{n} 个订阅源",
+    "repeat": "重复也会结束"
+  },
+  "error": {
+    "nothing": "请先写点内容。",
+    "too_long": "文字太长。",
+    "storage": "没能保存到这台电脑，请重试。",
+    "failed": "没有成功，请重试。",
+    "changed": "内容在别处被改过，所以没有保存。请看过新内容后再试。",
+    "gone": "已经被删除了。",
+    "not_ready": "还不能加入日程，请先补全缺少的内容。",
+    "past": "这个时间已过。",
+    "future": "发布时间不能填将来的时间。",
+    "no_slot": "没有空档。",
+    "no_channel": "请先选择渠道。",
+    "fixed_time": "自己指定时间的帖子不能调整顺序。",
+    "same_name": "已经有相同的名称。",
+    "need_name": "请填写名称。",
+    "full": "已达到上限，请先删除不用的内容。",
+    "zone": "没有这个时区。",
+    "ai": "AI 没有回应。请重试，或自己填写。",
+    "file_type": "只能添加 PNG、JPG、GIF、WebP、MP4、MOV、WebM 文件。",
+    "file_image_big": "图片不能超过 10 MB。",
+    "file_video_big": "视频不能超过 500 MB。",
+    "file_missing": "文件不见了，请重新添加。",
+    "file_most": "最多可添加 10 个文件。",
+    "address": "请输入以 http 开头的网址。",
+    "private_address": "不能打开这台电脑或家里、公司内部的地址。",
+    "no_feed": "这个网址里没有找到订阅源。",
+    "same_feed": "已经添加过这个订阅源。",
+    "network": "没能从网上获取，请检查网址和网络连接。",
+    "opml": "这不是 OPML 文件。",
+    "repeat": "间隔为 1 到 30，次数为 2 到 52。",
+    "hashtags_many": "最多可加 30 个话题。"
+  },
+  "stage": {
+    "todo": "待办",
+    "doing": "制作中",
+    "review": "待确认",
+    "done": "完成"
+  },
+  "sample": {
+    "channel": {
+      "ig": "午后面团",
+      "yt": "午后面团烘焙课",
+      "th": "@wuhou_mian"
+    },
+    "tag": {
+      "recipe": "食谱",
+      "tip": "小技巧",
+      "class": "课程消息",
+      "ask": "提问",
+      "behind": "幕后"
+    },
+    "idea": {
+      "flour": {
+        "title": "面粉怎么选",
+        "body": "低筋、中筋、高筋，看包装背面的蛋白质含量就行。同一个配方用三种面粉各烤一份，切面并排拍。"
+      },
+      "no_oven": {
+        "title": "没有烤箱也能做的面包",
+        "body": "平底锅英式松饼、电饭煲蛋糕。上课时居然有三位说家里没有烤箱。"
+      },
+      "cream_cut": {
+        "title": "奶油蛋糕怎么切得干净",
+        "body": "刀泡一下温水，擦干，一刀到底。侧面在窗边拍。"
+      },
+      "first_loaves": {
+        "title": "学员的第一条吐司",
+        "body": "只用同意公开照片的。不写名字，只写是第几节课。"
+      },
+      "starter_week": {
+        "title": "养鲁邦种的 7 天记录",
+        "body": "每天一张，瓶子旁边写上日期，在同一个位置拍。\n一定要写：第 3 天没动静也别扔。"
+      },
+      "wet_dough": {
+        "title": "面团太黏怎么办",
+        "body": "加粉之前先等 20 分钟。等之前和之后各用手拉一次，对比着拍。"
+      },
+      "class_list": {
+        "title": "下个月的课程表",
+        "body": "再核对一遍星期、时间和余位。新开了周六上午班。"
+      },
+      "cookie_box": {
+        "title": "曲奇礼盒",
+        "body": "黄油曲奇十二块，巧克力豆曲奇六块。连盒子怎么折也拍上。"
+      },
+      "fold": {
+        "title": "1 分钟看懂酸面包折叠",
+        "body": "只从上方拍手，折四次。不说话，只加字幕。"
+      }
+    },
+    "post": {
+      "starter_born": {
+        "text": "给鲁邦种的瓶子取了名字，叫泡泡。\n每天早晚各喂一次。下个月起，就用它来上酸面包课。\n\n#酸面包 #鲁邦种"
+      },
+      "cold_butter": {
+        "text": "有人问，司康的黄油为什么一定要冷的。黄油在烤箱里融化后留下的空隙，就是一层层的酥。要是提前化了，就没地方起层了。"
+      },
+      "scone": {
+        "text": "别揉，切开再叠起来，三次就够。\n材料：低筋面粉 250 克，冷黄油 80 克，牛奶 100 克。",
+        "title": "1 分钟做出司康的层次"
+      },
+      "cookie_class": {
+        "text": "周六的曲奇课结束啦。\n六个人用同一份面团，烤出来的样子却都不一样。我最喜欢最歪的那块。\n\n#在家烘焙 #曲奇 #烘焙课"
+      },
+      "timer": {
+        "text": "没定计时器就去接了个电话。今天的午饭是黑黑的吐司。"
+      },
+      "shape": {
+        "text": "吐司顶部裂开时，先看看收口。\n捏紧收口，收口朝下放进模具。",
+        "title": "吐司不爆边的整形方法"
+      },
+      "sponge": {
+        "text": "海绵蛋糕塌了，多半是因为开了烤箱门。\n前 25 分钟别打开。再好奇，也只隔着玻璃看。\n\n#蛋糕 #海绵蛋糕"
+      },
+      "salt": {
+        "text": "忘了放盐的面团，还没尝，手就先知道了。软塌塌的，一直粘手。拿不准的话，揪一点尝尝。"
+      },
+      "pudding": {
+        "text": "用剩下的吐司做布丁。\n吐司三片，鸡蛋两个，牛奶一杯。泡 30 分钟再烤，边上酥脆，中间软嫩。\n\n#面包布丁 #剩吐司"
+      },
+      "bench": {
+        "text": "开课前 20 分钟的工作台。\n六台秤，六个盆，六条围裙。这会儿最安静。\n\n#烘焙课 #工作台"
+      },
+      "flour_ask": {
+        "text": "看看你家的面粉袋，蛋白质含量写的是多少？把数字告诉我，我在回复里说说适合烤什么。"
+      },
+      "dawn": {
+        "text": "清晨的面团揉好了。厨房有点冷，今天多发酵 30 分钟。"
+      },
+      "cookie_box": {
+        "text": "做一盒曲奇礼盒。\n黄油曲奇十二块，巧克力豆曲奇六块，空出来的地方放一张小卡片。盒子昨天就折好了。\n\n#在家烘焙 #曲奇礼盒",
+        "comment": "#手工曲奇 #黄油曲奇 #礼物包装 #社区烘焙"
+      },
+      "fold": {
+        "text": "把面团从四个方向各折一次。休息 30 分钟，再来一次。\n别用力拉，快要撕破之前就停。",
+        "title": "1 分钟看懂酸面包折叠"
+      },
+      "first_time": {
+        "text": "写给第一次来上课的你。\n围裙这里有。长头发请扎起来，再带一个装面包的盒子就好。\n\n#烘焙体验课 #烘焙新手"
+      },
+      "weekly_bake": {
+        "text": "这周你烤了什么？翻车的也欢迎。我先来：黑黑的吐司。"
+      },
+      "wet_dough": {
+        "text": "面团太黏时，先别急着加粉。\n盖好等 20 分钟，面粉会把剩下的水吸进去。要是还黏，这时再加一勺。\n\n#面团 #做吐司",
+        "text_th": "面团一黏就加粉，面包会变干。盖好等 20 分钟试试。这一点我花了 3 年才学会。",
+        "title": "面团太黏？先等 20 分钟"
+      },
+      "class_list": {
+        "text": "下个月的课程表出来了。\n周二晚上吐司，周四晚上司康，还新开了周六上午班。报名请点主页链接。\n\n#烘焙课 #课程安排",
+        "note": "发布前再核对一次周六班的余位"
+      },
+      "crumb": {
+        "text": "吐司能不能拉丝，就看怎么放凉。\n出炉马上脱模，一小时内别切。",
+        "title": "吐司拉丝的秘诀"
+      },
+      "cream_cut": {
+        "text": "蛋糕切面好不好看，一半靠刀的温度。\n泡温水，擦干，一刀切到底。每切一刀都重新擦一次。\n\n#奶油蛋糕 #在家烘焙"
+      },
+      "keep_bread": {
+        "text": "面包要放冷冻，不要放冷藏。\n按食量切片，一片片包好。吃的时候不用解冻，直接烤。"
+      },
+      "one_seat": {
+        "text": "周六上午的吐司班还剩一个名额。零基础也没关系，上次六个人里有四个是第一次。"
+      },
+      "oven_spots": {
+        "text": "家用烤箱每个位置的温度都不一样。\n铺满吐司片烤 5 分钟，先变黄的地方就是温度高的地方。\n\n#烤箱 #烘焙技巧"
+      },
+      "class_name": {
+        "text": "正在给周六上午班取名字。“慢慢早晨班”和“第一个面包班”，你喜欢哪个？"
+      },
+      "starter_week": {
+        "text": "养鲁邦种的 7 天记录。\n第 1 天，毫无动静。第 2 天，冒了点泡。第 3 天，又安静了。这时候千万别扔。"
+      },
+      "three_asks": {
+        "text": "课上被问得最多的三个问题：烤箱温度、发酵时间，还有剩面包怎么保存。"
+      },
+      "tidy": {
+        "text": "工作台收拾前和收拾后。先用干刷子扫面粉，再用湿布擦。"
+      }
+    }
+  },
+  "tpl": {
+    "intro_1": {
+      "title": "初次见面",
+      "about": "新账号的第一条帖子",
+      "body": "大家好，我是[名字]。\n做[在做的事]已经[多久]了。\n这里会分享[要发的内容一]和[要发的内容二]。\n不一定常来，但每[星期几]一定会来。"
+    },
+    "intro_2": {
+      "title": "一路走来",
+      "about": "为什么做现在这件事",
+      "body": "一开始，我并没打算做[现在做的事]。\n那时还在做[以前做的事]，后来遇到了[转折的事]。\n我因此明白了[体会]，一做就是[多久]。\n回头看，帮助最大的是[意想不到的经历]。"
+    },
+    "intro_3": {
+      "title": "介绍一下小店",
+      "about": "给第一次来的客人看",
+      "body": "我们是[街区]的[店名]。\n用[我们的独特做法]做[卖的东西]。\n第一次来，推荐先试试[推荐的东西]。\n营业时间是[营业日和时间]，[一句话说明怎么走]就到。"
+    },
+    "intro_4": {
+      "title": "关于我的五件事",
+      "about": "轻松介绍自己的清单",
+      "body": "说说关于我的五件事。\n1. [住的地方或家乡]\n2. [每天必做的事]\n3. [不擅长的事]\n4. [最近迷上的东西]\n5. [别人不太相信的事]\n有一样的，在评论里告诉我。"
+    },
+    "intro_5": {
+      "title": "我能帮到这样的你",
+      "about": "一次说清帮谁、做什么",
+      "body": "我帮助[为某件事烦恼的人]。\n大家来找我时，常说[常听到的烦恼]。\n我会先[第一步]，再[下一步]。\n[不接的事]我不做。\n有问题可以通过[联系方式]问我。"
+    },
+    "know_1": {
+      "title": "三步教会你",
+      "about": "简短讲清一个方法",
+      "body": "[想做的事]，三步就够。\n1. [第一步]\n2. [第二步]\n3. [第三步]\n很多人会在第 2 步[常犯的错]。留意这一点，其他都很简单。"
+    },
+    "know_2": {
+      "title": "其实不是这样",
+      "about": "纠正一个常见误解",
+      "body": "很多人以为[常见误解]。\n可真正试过就知道，[实际情况]。\n原因是[一句话原因]。\n以后不妨[替代做法]。"
+    },
+    "know_3": {
+      "title": "我在用的工具",
+      "about": "介绍常用的物品或应用",
+      "body": "做[在做的事]时，我就用这三样。\n[工具一]：[用它的原因]\n[工具二]：[用它的原因]\n[工具三]：[用它的原因]\n只买一样的话，选[首选]。其他的以后再买也不迟。"
+    },
+    "know_4": {
+      "title": "难懂的词简单说",
+      "about": "解释本行的一个词",
+      "body": "常有人问我，[专业词]是什么意思。\n简单说，就是[一句话解释]。\n可以想象成[生活中的比喻]。\n再看到这个词，只要留意[要看的地方]就行。"
+    },
+    "know_5": {
+      "title": "开始前先看这个",
+      "about": "避免出错的检查清单",
+      "body": "[要做的事]之前，先看看这些。\n- [检查项一]\n- [检查项二]\n- [检查项三]\n我就因为漏了[检查项二]，结果[发生的事]。\n先收藏，到那天再拿出来看。"
+    },
+    "happened_1": {
+      "title": "翻车现场",
+      "about": "坦白讲一次失败",
+      "body": "[什么时候]，我在[当时想做的事]时彻底翻车了。\n[发生的事]。\n后来才知道，原因是[事后发现的原因]。\n下次只改[要改的一点]，再试一次。"
+    },
+    "happened_2": {
+      "title": "客人说的一句话",
+      "about": "分享一句难忘的话",
+      "body": "[什么时候]来的一位客人对我说：\n“[听到的话]”\n那天正好[当时的情况]，所以记得特别牢。\n听了这句话，我改了[改变的地方]。"
+    },
+    "happened_3": {
+      "title": "前后对比",
+      "about": "展示变化的时候",
+      "body": "左边是[开始的时候]，右边是[现在]。\n这中间只做了[做过的事]。\n最难的是[难点]。\n花了[所用时间]，还剩[没做完的事]。"
+    },
+    "happened_4": {
+      "title": "我去过了",
+      "about": "活动、旅行、看展之后",
+      "body": "我去了[去过的地方]。\n本来期待的是[期待的事]，结果印象最深的却是[意外的事]。\n想去的朋友，记得[值得知道的事]。\n我还想再去一次，为了[下次想做的事]。"
+    },
+    "happened_5": {
+      "title": "我改变想法了",
+      "about": "修正自己以前的看法",
+      "body": "以前我逢人就说[以前相信的事]。\n经历了[发生的事]之后，想法变了。\n现在我更认同[现在的想法]。\n当然，如果是[例外情况]，老办法也可以。"
+    },
+    "ask_1": {
+      "title": "二选一，你选哪个",
+      "about": "一个容易回答的问题",
+      "body": "[选项一]和[选项二]，只能选一个，你选哪个？\n我选[我的选择]，因为[一句话原因]。\n也想听听选另一边的朋友怎么说。"
+    },
+    "ask_2": {
+      "title": "有问必答",
+      "about": "收集问题的时候",
+      "body": "关于[我熟悉的事]，尽管问我。\n做[在做的事]这[多久]里遇到过的，我都会答。\n[截止时间]前收到的问题，会用[回答方式]来回答。\n先说一个被问得最多的：[常见问题]。"
+    },
+    "ask_3": {
+      "title": "帮帮我",
+      "about": "想借助懂行的人",
+      "body": "我正在做[想做的事]，卡在了[卡住的地方]。\n[试过的办法一]和[试过的办法二]都试过了。\n有没有遇到过的朋友？\n一点小提示也好。"
+    },
+    "ask_4": {
+      "title": "填个空吧",
+      "about": "一个词就能回答的帖子",
+      "body": "“说到[主题]，就想到____。”\n空格里你会填什么？只写一个词。\n我填[我的答案]。\n[什么时候]我会把有趣的答案整理出来。"
+    },
+    "ask_5": {
+      "title": "下一款由你选",
+      "about": "和客人一起决定",
+      "body": "正在挑选[什么时候]要推出的新[菜品或商品]。\n1 号 [候选一]\n2 号 [候选二]\n3 号 [候选三]\n在评论里留下号码。票数最多的，[推出日期]最先上。"
+    },
+    "news_1": {
+      "title": "新品来了",
+      "about": "介绍新商品或新服务",
+      "body": "[新品名称]将在[上市日期]推出。\n这是为[谁]做的，和以前最不同的是[最大的不同]。\n价格[价格]，在[购买地点]可以买到。\n先试过的[人]说：[一句话感受]。"
+    },
+    "news_2": {
+      "title": "开始报名啦",
+      "about": "课程、聚会、活动招募",
+      "body": "[活动名称]开始报名了。\n时间：[日期和时间]\n地点：[地点]\n人数：[名额]\n很适合[适合的人]。\n请在[截止日期]前通过[报名方式]报名。"
+    },
+    "news_3": {
+      "title": "休息和时间调整",
+      "about": "营业时间有变化时",
+      "body": "[日期]休息一天。\n[恢复营业的日子][开门时间]重新开门。\n在那之前有需要的，请在[日期]前通过[下单方式]告诉我们。\n提前说一声，免得大家白跑一趟。"
+    },
+    "news_4": {
+      "title": "终于公开了",
+      "about": "作品推出的那一天",
+      "body": "花了[多久]做的[作品]，今天公开。\n当初是因为受不了[不方便的事]才开始做的。\n现在可以[能做到的事]了。\n在[查看地点]可以看到，有不对的地方请一定告诉我。"
+    },
+    "news_5": {
+      "title": "走到这一步了",
+      "about": "分享粉丝数或纪念日",
+      "body": "我们到[数字或时长]啦。\n第一条帖子写的是[第一条帖子的故事]，当时只有[很小的数字]个人看过。\n特别感谢[想感谢的人]。\n接下来，我想试试[下一步要做的事]。"
+    },
+    "behind_1": {
+      "title": "制作过程",
+      "about": "用短视频或照片展示过程",
+      "body": "[做的东西]是这样做出来的。\n先[第一道工序]，再[第二道工序]。\n然后等[时间]。这一步最无聊，可省掉就看得出来。\n最后[收尾]，就完成了。"
+    },
+    "behind_2": {
+      "title": "我的一天",
+      "about": "按时间写平常的一天",
+      "body": "一个做[在做的事]的人的一天。\n[时间] [早上做的事]\n[时间] [白天做的事]\n[时间] [晚上做的事]\n我最喜欢[喜欢的时段]，因为[原因]。"
+    },
+    "behind_3": {
+      "title": "价格是这样定的",
+      "about": "说明价格里包含什么",
+      "body": "常有人问[商品]为什么卖[价格]，今天写一写。\n[材料或准备]占[比例或金额]，[时间]占[比例或金额]。\n[能省却不省的部分]，我决定不省。\n省的是[节省的地方]。"
+    },
+    "behind_4": {
+      "title": "看看被我放弃的方案",
+      "about": "没用上的草稿或设计稿",
+      "body": "做出[成品]之前，我放弃了[数量]个方案。\n第一个是[第一个方案]，因为[放弃的原因]没再做。\n第二个是[第二个方案]，差一点就成了，但[不满意的地方]过不去。\n你觉得哪个更好？说实话。"
+    },
+    "behind_5": {
+      "title": "看看我干活的地方",
+      "about": "介绍工作室、书桌或厨房",
+      "body": "这里就是我[在做的事]的地方。\n左边放着[物品一]，伸手就能拿到[物品二]。\n[没收拾的东西]请假装没看见。\n用得最久的是[物品三]，已经[多久]了。"
+    },
+    "roundup_1": {
+      "title": "本月推荐",
+      "about": "推荐书、视频或文章",
+      "body": "从这个月看过的里面挑了三个。\n[标题一]：[一句话感受]\n[标题二]：[一句话感受]\n[标题三]：[一句话感受]\n没时间的话，先看[首选]。"
+    },
+    "roundup_2": {
+      "title": "最受欢迎的",
+      "about": "反响好的帖子或商品合集",
+      "body": "[时间段]里最受大家欢迎的。\n1. [第一名]\n2. [第二名]\n3. [第三名]\n我还以为第一会是[我的猜测]，结果不是。\n没看过的，都在[查看地点]。"
+    },
+    "roundup_3": {
+      "title": "常见问题合集",
+      "about": "一次回答相同的问题",
+      "body": "把常被问到的整理在一起。\nQ. [问题一]\n[回答一]\nQ. [问题二]\n[回答二]\n这里没有的，在评论里问我吧。"
+    },
+    "roundup_4": {
+      "title": "一周小结",
+      "about": "周末的简短整理",
+      "body": "用三行写写这一周。\n顺利的：[顺利的事]\n遗憾的：[遗憾的事]\n下周要做：[一件要做的事]\n也想看看你的一行。"
+    },
+    "roundup_5": {
+      "title": "我家附近推荐",
+      "about": "把附近的地方串起来介绍",
+      "body": "来[街区]的话，我会这样逛。\n[时间]去[第一个地方]，很适合[在那里做的事]。\n走[所需时间]就到[第二个地方]。\n最后是[第三个地方]。[要避开的时段]人多，记得避开。"
+    },
+    "season_1": {
+      "title": "今天过生日",
+      "about": "小店或账号的纪念日",
+      "body": "今天，[店名或账号名]满[几岁]了。\n第一天的时候，[第一天的故事]。\n一直没变的，只有[没变的东西]。\n为了感谢大家，[活动时间]送上[准备的东西]。"
+    },
+    "season_2": {
+      "title": "换季的时候",
+      "about": "新季节里的变化",
+      "body": "一看到[季节的信号]，就知道[季节]来了。\n所以每到这时候，我都会[这时候做的事]。\n去年是[去年的故事]，今年打算[今年的计划]。\n你是从什么时候感觉到换季的？"
+    },
+    "season_3": {
+      "title": "还在挑礼物的你",
+      "about": "节日和纪念日前的推荐",
+      "body": "[节日]的礼物还没选好的话，看这里。\n送[收礼人一]：[推荐一]\n送[收礼人二]：[推荐二]\n预算在[预算]左右：[推荐三]\n[日期]前告诉我们，[节日]前就能收到。"
+    },
+    "season_4": {
+      "title": "告别这一年",
+      "about": "年底的回顾",
+      "body": "今年做得最好的事，是[做得好的事]。\n说得最多的一句话是“[常说的话]”。\n[不再做的事]已经停了，[新开始的事]会继续。\n希望明年这时候，我能写下[想实现的事]。"
+    },
+    "season_5": {
+      "title": "暂时休息一下",
+      "about": "告知休假或较长的停更",
+      "body": "[休息时间]暂停更新。\n我去[休息时要做的事]，很快回来。\n有急事请通过[联系方式]留言，[回复时间]会回复。\n回来后，先发[下次要发的内容]。"
+    }
+  },
+  "need": {
+    "empty": "正文",
+    "media": "图片",
+    "video": "视频",
+    "url": "链接",
+    "parts": "最多 25 条"
+  },
+  "widget": {
+    "next": "接下来要发的内容",
+    "week": "本周",
+    "start": "选好要发布的渠道就可以开始",
+    "drafts": "{n, plural, other {有 # 篇草稿在等着}}",
+    "goal": "本周目标",
+    "posted": "本周已发布的条数"
+  }
+}

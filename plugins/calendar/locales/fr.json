@@ -84,6 +84,7 @@
     "move_to": "Déplacer les événements vers",
     "deleted": "Calendrier supprimé",
     "last": "C’est le seul calendrier : impossible de le supprimer.",
+    "gone": "Ce calendrier est déjà supprimé",
     "saved": "Calendrier enregistré"
   },
   "color": {
@@ -102,12 +103,15 @@
     "subscriptions": "Abonnements",
     "work_notes": "Notes de travail",
     "class_timetable": "Cours",
+    "job_applications": "Candidatures",
+    "quotes_invoices": "Devis et factures",
+    "content_calendar": "Calendrier de contenu",
     "count": "{n, plural, one {# date} many {# dates} other {# dates}} sur cette période",
     "none": "Installer pour l’afficher ici",
     "failed": "Lecture impossible",
     "retry": "Réessayer",
     "waiting": "Lecture en cours",
-    "partial": "Affichage partiel à cause du filtre de Notes de travail"
+    "partial_posts": "Affichage partiel : il y a trop de publications"
   },
   "grid": {
     "more": "{n, plural, one {# de plus} many {# de plus} other {# de plus}}",
@@ -165,7 +169,8 @@
     "only": "Ce jour seulement",
     "all": "Tous",
     "back": "Annuler",
-    "prepares": "Temps pour préparer une échéance"
+    "prepares": "Temps pour préparer une échéance",
+    "clash": "Modifié ailleurs entre-temps : {now}. Si vous validez, votre saisie est conservée"
   },
   "repeat": {
     "none": "Jamais",
@@ -199,7 +204,11 @@
     "open": "Ouvrir dans {source}",
     "prepare": "Prévoir du temps",
     "fixed": "Impossible de la modifier ici. Changez-la dans sa source et le calendrier suivra.",
-    "prepare_title": "Préparer : {title}"
+    "prepare_title": "Préparer : {title}",
+    "apply": "{name} : date limite",
+    "owes": "{name} : à recevoir",
+    "draft": "Brouillon · {name}",
+    "untitled": "Publication sans texte"
   },
   "write": {
     "title": "Coller un texte",
@@ -264,6 +273,13 @@
     "busy_line": "Mieux vaut ne rien ajouter ce jour-là.",
     "see_day": "Voir ce jour",
     "stopped": "Analyse arrêtée"
+  },
+  "widget": {
+    "next": "À venir",
+    "month": "Ce mois-ci",
+    "empty": "Ajoutez un événement et il s’affichera ici",
+    "part": "Liste partielle",
+    "failed": "Certaines dates d’autres sources n’ont pas pu être lues"
   },
   "card": {
     "delete": "Supprimer des événements",

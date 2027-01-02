@@ -32,5 +32,6 @@ SCREENS.home = (() => {
         box(t('part.inquiries'), 'asks', [[t('home.asks'), Object.values(d.asks).reduce((a, b) => a + b, 0), { step: 'new' }, true], [t('kind.ship'), d.asks.ship, { step: 'new', kind: 'ship' }], [t('kind.refund'), d.asks.refund, { step: 'new', kind: 'refund' }]])),
       ran.length ? section(t('home.ran'), btn(nameOf('auto'), () => open('auto')), plainTable([t('auto.at'), t('auto.part'), t('auto.work'), t('auto.result')], ran.map((j) => [j.last_at, t('part.' + j.part), t('auto.name.' + j.id), jobResult(j)]))) : null)
   }
-  return { needs: ['home'], view }
+  // The menu at the left stays on the part the person was in.
+  return { needs: ['home'], view, at: () => 'part-' + lastPart, to: (at) => { const part = at?.slice(5); lastPart = MENU.some((m) => m[0] === part) ? part : 'sell' } }
 })()

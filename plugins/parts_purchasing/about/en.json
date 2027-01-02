@@ -1,0 +1,69 @@
+{
+  "short": {
+    "title": "Compare supplier quotations side by side and order"
+  },
+  "screens": {
+    "home": {
+      "title": "Today’s work at a glance",
+      "body": "Late deliveries, pending approvals, quotations to pick and low parts are all on the first screen."
+    },
+    "compare": {
+      "title": "Quotations side by side",
+      "body": "Compare line by line with freight and currency evened out. Totals show whether to use one supplier or split the order."
+    },
+    "stock": {
+      "title": "Stock for each vessel",
+      "body": "Parts below the minimum are marked “Low”. Your data stays on this computer."
+    }
+  },
+  "steps": {
+    "needs": {
+      "title": "Click “Requisition low parts”",
+      "body": "The quantities to fill are already entered. Check them and create the requisition."
+    },
+    "compare": {
+      "title": "When quotations arrive, click “Pick the cheapest”",
+      "body": "This is the screen after the requisition is approved and quotations are entered. You can pick other prices too."
+    },
+    "order": {
+      "title": "Click “Create orders”",
+      "body": "You get a draft order for each supplier. Download the purchase order and send it from your own email."
+    }
+  },
+  "flow": {
+    "from": {
+      "stock": {
+        "title": "Stock by vessel",
+        "body": "Enter it by hand or import an xlsx or csv file"
+      },
+      "text": {
+        "title": "Vessel requests and supplier quotations",
+        "body": "Pasted text or a file. Photos and scanned PDFs can’t be read"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Read the text and fill in the fields (or type them yourself)"
+      },
+      "need": {
+        "title": "Work out what is short"
+      },
+      "compare": {
+        "title": "Compare quotations, converting currencies at fetched rates"
+      },
+      "letter": {
+        "title": "Write emails, which you send yourself"
+      }
+    },
+    "to": {
+      "order": {
+        "title": "Purchase order",
+        "body": "Printable document and csv"
+      },
+      "stock": {
+        "title": "Updated stock",
+        "body": "Received quantities are added when you confirm receipt"
+      }
+    }
+  }
+}

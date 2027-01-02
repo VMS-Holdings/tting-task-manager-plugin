@@ -168,7 +168,6 @@
     "turn_on": "Activar",
     "turn_off": "Desactivar",
     "remove": "Eliminar",
-    "remove_confirm": "¿Eliminar?",
     "model_error": "Falló la última ejecución: {error}",
     "portfolio": "Cartera del {date}",
     "entry": "Precio de compra",
@@ -191,7 +190,9 @@
     "watch_add": "Añadir",
     "no_watch": "No hay acciones en la lista de seguimiento.",
     "saved_to": "Guardado en {path}",
-    "errors": "{count, plural, one {No se pudo recopilar # elemento} many {No se pudieron recopilar # de elementos} other {No se pudieron recopilar # elementos}}"
+    "errors": "{count, plural, one {No se pudo recopilar # elemento} many {No se pudieron recopilar # de elementos} other {No se pudieron recopilar # elementos}}",
+    "filter": "Mostrar",
+    "date": "Fecha del informe"
   },
   "error": {
     "no_report": "Todavía no hay informe para esto.",
@@ -205,7 +206,7 @@
     "crashed": "El informe se detuvo inesperadamente.",
     "need_contact": "Primero escriba su correo para la SEC en la pantalla Inversores.",
     "bad_email": "Escriba una dirección de correo.",
-    "no_13f": "Esta empresa no ha presentado ningún informe 13F.",
+    "no_holdings": "Esta empresa no ha presentado ningún informe 13F.",
     "sec_refused": "La SEC rechazó la solicitud. Revise su correo o inténtelo de nuevo en diez minutos.",
     "no_prices": "No se pudieron leer los precios. Inténtelo de nuevo en un momento.",
     "no_price": "No se encontró el precio de este valor.",
@@ -217,7 +218,8 @@
     "bad_account": "No se puede leer el registro de la cuenta simulada. Empiece la cuenta de nuevo para volver a usarla.",
     "no_targets": "No hay valores entre los que repartir el presupuesto.",
     "no_orders": "No hay órdenes pendientes.",
-    "not_read_yet": "Este inversor aún no se ha leído. Ábralo una vez en la pantalla Inversores de la aplicación."
+    "not_read_yet": "Este inversor aún no se ha leído. Ábralo una vez en la pantalla Inversores de la aplicación.",
+    "failed": "Algo salió mal. Inténtalo de nuevo."
   },
   "card": {
     "add": "¿Añadir este modelo de GitHub?",
@@ -262,6 +264,7 @@
     "contact_title": "Su correo para la SEC",
     "contact_body": "La Comisión de Bolsa y Valores de EE. UU. (SEC) pide una dirección de contacto a quien descarga informes. Su correo se guarda en este equipo y solo se envía a la SEC.",
     "contact_save": "Guardar",
+    "contact_cancel": "Cancelar",
     "contact_now": "Correo enviado a la SEC: {email}",
     "contact_edit": "Cambiar",
     "email": "Correo electrónico",
@@ -363,13 +366,25 @@
     "done": "Aprobada",
     "refused": "Rechazada",
     "gain": "Resultado {amount}",
-    "reset": "Empezar de nuevo",
-    "reset_confirm": "¿Borrar todo?"
+    "reset": "Empezar de nuevo"
   },
   "stop": {
     "max": "Un valor puede ocupar hasta el {pct} % de la cuenta. Caben como máximo {limit} más.",
     "cash": "El {pct} % de la cuenta se mantiene en efectivo. Ahora se pueden gastar como máximo {limit}.",
     "shares": "La cuenta no tiene tanto. Se pueden vender como máximo {limit}.",
     "price": "No se encontró el precio."
+  },
+  "widget": {
+    "signals": "Señales",
+    "account": "Cuenta simulada",
+    "waiting": "Por aprobar",
+    "no_report": "Aún no hay informe. Ábrelo y pulsa “Ejecutar ahora”.",
+    "no_report_short": "Sin informe",
+    "no_watched": "Tus acciones no están en los últimos informes.",
+    "no_watched_short": "Fuera del informe",
+    "as_of": "Al {date}",
+    "no_account": "Aún no hay presupuesto. Repártelo como un inversor.",
+    "no_account_short": "Sin presupuesto",
+    "unreadable": "No se puede leer. Ábrela."
   }
 }

@@ -1,14 +1,21 @@
 {
+  "short": {
+    "title": "Write a name, get a greeting"
+  },
   "screens": {
     "greet": {
       "title": "Greetings",
-      "body": "Write who you want to greet. AI makes a greeting for each, and you check them before saving."
+      "body": "Write who you want to greet. AI makes a greeting for each, and you check them before saving, up to 20 at a time. They are kept here and not sent to anyone."
     }
   },
   "steps": {
     "greet": {
       "title": "Write who to greet and click “Make greetings”",
-      "body": "Several people at once are fine. Change a row or leave it out, then save."
+      "body": "What you write is sent to the AI model set in the app. When AI does not answer, each name between commas gets the greeting from the settings."
+    },
+    "save": {
+      "title": "Check the greetings and save them",
+      "body": "Change a greeting or clear its check mark to leave it out. What you save or delete can be undone right after."
     }
   }
 }

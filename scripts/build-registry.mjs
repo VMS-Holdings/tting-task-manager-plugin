@@ -7,17 +7,32 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { ROOT, languages, pluginIds, readJson, flatten, releaseNotes, semverCmp, parseArgs, isMain } from './lib.mjs'
+import { APPS, ROOT, languages, pluginIds, readJson, flatten, releaseNotes, semverCmp, parseArgs, isMain } from './lib.mjs'
 import { gate } from './i18n-gate.mjs'
+import { headlineOf, tileOf, withWords } from './about/about.mjs'
 
 const TAG_RE = /^([a-z][a-z0-9_]{1,40})-v(\d+\.\d+\.\d+)$/
 /** The introduction of a plugin is released apart from its bundles: `<id>-about-v<n>`, one pack per language (scripts/about/). */
 const ABOUT_TAG_RE = /^([a-z][a-z0-9_]{1,40})-about-v(\d+)$/
 const ABOUT_ASSET_RE = /^([a-z][a-z0-9_]{1,40})-about-([A-Za-z-]+)\.tar\.gz$/
+/** The video of that page, one per language, in the same release. Apart from the pack, so that the page does not wait for it. */
+const SHORT_ASSET_RE = /^([a-z][a-z0-9_]{1,40})-short-([A-Za-z-]+)\.mp4$/
 const ASSET_RE = /^([a-z][a-z0-9_]{1,40})-(\d+\.\d+\.\d+)-([a-z0-9-]+)\.tar\.gz$/
 
 /** Apps up to 0.1.159 print a category they do not know as a raw text key, so they keep an old one and newer apps read `shelf`. */
 const OLD_APP_CATEGORY = 'productivity'
+
+/** tting-os began from this version of tting-task-manager, and runs every plugin that one could. */
+const OS_BEGAN_AT = '0.1.154'
+
+/** The apps a version runs in, with the lowest version of each. A manifest from before `apps` only names one of tting-task-manager. */
+export function appsOf(man) {
+  if (man.apps) return man.apps
+  const own = (man.permissions?.app ?? []).some((p) => /^process[:.]/.test(p))
+  return { ...(!own && semverCmp(man.minAppVersion, OS_BEGAN_AT) <= 0 && { [APPS[0]]: '0.1.0' }), [APPS[1]]: man.minAppVersion }
+}
+
+const readIf = (file) => (existsSync(file) ? readJson(file) : null)
 
 /** Localized text of a "$t:key" manifest field for every required language. */
 export function localized(pluginDir, value, langs) {
@@ -32,8 +47,9 @@ export function localized(pluginDir, value, langs) {
  * Pure part, so it can be tested without GitHub.
  * releases: [{ tag, publishedAt, assets: [{ name, url, size, sha256 }] }]
  * manifestAt(id, version) -> plugin.json as it was at that release
+ * fileAt(tag, id, name) -> a JSON file of the plugin as it was at that tag, null when there is none
  */
-export function buildRegistry({ repo, serial, now, releases, gateResult, pluginsDir, langs, manifestAt }) {
+export function buildRegistry({ repo, serial, now, releases, gateResult, pluginsDir, langs, manifestAt, fileAt = () => null }) {
   const downloads = `https://github.com/${repo}/releases/download/`
   const versionsById = new Map()
   for (const r of releases) {
@@ -55,6 +71,7 @@ export function buildRegistry({ repo, serial, now, releases, gateResult, plugins
       version,
       manifestVersion: man.manifestVersion,
       minAppVersion: man.minAppVersion,
+      apps: appsOf(man),
       ...(r.publishedAt ? { releasedAt: r.publishedAt } : {}),
       ...(notes ? { notes } : {}),
       assets,
@@ -67,14 +84,28 @@ export function buildRegistry({ repo, serial, now, releases, gateResult, plugins
     if (!t) continue
     const [, id, n] = t
     const packs = {}
+    const shorts = {}
     for (const a of r.assets) {
-      const m = ABOUT_ASSET_RE.exec(a.name)
-      if (!m || m[1] !== id || !a.sha256) continue
-      if (!a.url.startsWith(downloads)) throw new Error(`${a.name}: ${a.url} is not a release of ${repo}, so the app would refuse it`)
-      packs[m[2]] = { url: a.url, sha256: a.sha256, size: a.size }
+      for (const [re, into] of [[ABOUT_ASSET_RE, packs], [SHORT_ASSET_RE, shorts]]) {
+        const m = re.exec(a.name)
+        if (!m || m[1] !== id || !a.sha256) continue
+        if (!a.url.startsWith(downloads)) throw new Error(`${a.name}: ${a.url} is not a release of ${repo}, so the app would refuse it`)
+        into[m[2]] = { url: a.url, sha256: a.sha256, size: a.size }
+      }
     }
-    const complete = langs.required.every((l) => packs[l])
-    if (complete && Number(n) > (aboutById.get(id)?.version ?? 0)) aboutById.set(id, { version: Number(n), packs })
+    const complete = (all) => langs.required.every((l) => all[l])
+    if (complete(packs) && Number(n) > (aboutById.get(id)?.version ?? 0)) aboutById.set(id, { version: Number(n), packs, ...(complete(shorts) && { shorts }) })
+  }
+
+  /**
+   * What the app draws until the video arrives: its color and first line. The plugin may have changed since the video was made, so they are
+   * read as of the tag it was released with. A page released before its plugin was merged has no files there, and a page without a video has nothing to match.
+   */
+  const opening = (id, about) => {
+    const at = (name) => (about.shorts ? fileAt(`${id}-about-v${about.version}`, id, name) : null) ?? readIf(join(pluginsDir, id, name))
+    const page = at('about/about.json')
+    const headline = page && Object.fromEntries(langs.required.map((l) => [l, headlineOf(withWords(page, at(`about/${l}.json`) ?? {}))]))
+    return { tile: tileOf(at('plugin.json')), ...(headline && langs.required.every((l) => headline[l]) && { headline }) }
   }
 
   const passed = new Set(gateResult.passed)
@@ -88,6 +119,7 @@ export function buildRegistry({ repo, serial, now, releases, gateResult, plugins
     const dir = join(pluginsDir, id)
     const m = readJson(join(dir, 'plugin.json'))
     versions.sort((a, b) => semverCmp(b.version, a.version))
+    const about = aboutById.get(id)
     plugins.push({
       id,
       channel: m.channel ?? 'stable',
@@ -96,7 +128,7 @@ export function buildRegistry({ repo, serial, now, releases, gateResult, plugins
       publisher: m.publisher,
       name: localized(dir, m.name, langs),
       description: localized(dir, m.description, langs),
-      ...(aboutById.has(id) ? { about: aboutById.get(id) } : {}),
+      ...(about && { ...opening(id, about), about }),
       versions,
     })
   }
@@ -133,7 +165,7 @@ function withSha256(repo, releases) {
     for (const r of releases) {
       if (!TAG_RE.test(r.tag) && !ABOUT_TAG_RE.test(r.tag)) continue
       for (const a of r.assets) {
-        if (!a.name.endsWith('.tar.gz')) continue
+        if (!/\.(tar\.gz|mp4)$/.test(a.name)) continue
         if (a.digest?.startsWith('sha256:')) { a.sha256 = a.digest.slice(7); continue }
         const side = r.assets.find((x) => x.name === `${a.name}.sha256`)
         if (!side) continue
@@ -145,10 +177,9 @@ function withSha256(repo, releases) {
   return releases
 }
 
-function manifestAtTag(id, version) {
-  const r = spawnSync('git', ['show', `${id}-v${version}:plugins/${id}/plugin.json`], { cwd: ROOT, encoding: 'utf8' })
-  if (r.status === 0) return JSON.parse(r.stdout)
-  return readJson(join(ROOT, 'plugins', id, 'plugin.json'))
+function fileAtTag(tag, id, name) {
+  const r = spawnSync('git', ['show', `${tag}:plugins/${id}/${name}`], { cwd: ROOT, encoding: 'utf8' })
+  return r.status === 0 ? JSON.parse(r.stdout) : null
 }
 
 function previousRegistry(repo, releases) {
@@ -187,12 +218,15 @@ if (isMain(import.meta.url)) {
     gateResult: gate(pluginIds()),
     pluginsDir: join(ROOT, 'plugins'),
     langs,
-    manifestAt: manifestAtTag,
+    manifestAt: (id, version) => fileAtTag(`${id}-v${version}`, id, 'plugin.json') ?? readJson(join(ROOT, 'plugins', id, 'plugin.json')),
+    fileAt: fileAtTag,
   })
   mkdirSync(out, { recursive: true })
   const file = join(out, 'registry.json')
   writeFileSync(file, JSON.stringify(registry, null, 2) + '\n')
   for (const d of registry.delisted) console.log(`::warning::${d.id} is delisted (${d.reason})`)
+  const silent = registry.plugins.filter((p) => !p.about?.shorts).map((p) => p.id)
+  if (silent.length) console.log(`::warning::no video on the page of ${silent.join(', ')}: node scripts/about/make.mjs and publish.mjs`)
 
   if (prev.registry && comparable(prev.registry) === comparable(registry)) {
     console.log(`[registry] unchanged since registry-v${prev.serial}; nothing to publish`)

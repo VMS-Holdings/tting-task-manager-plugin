@@ -1,0 +1,25 @@
+{
+  "short": { "title": "Write it once, get a polished resume" },
+  "screens": {
+    "finish": { "title": "What you see is what the PDF gets", "body": "Click any text on the page to edit it, and use “Auto fit” to fill exactly one page." },
+    "form": { "title": "Stuck? AI writes the next line", "body": "Nothing is saved until you add it. Numbers AI doesn't know are left blank, never made up." },
+    "templates": { "title": "18 templates", "body": "Preview each one with your own content. Your text stays the same when you switch." }
+  },
+  "steps": {
+    "new": { "title": "Click “New resume” and give it a name", "body": "Already have a resume? You can import a PDF or Word file instead." },
+    "write": { "title": "Fill in each section and save", "body": "Add your contact details, experience, education and skills one at a time. You can write it all without AI." },
+    "pdf": { "title": "Pick a template in “Finish” and download", "body": "The PDF or Word file goes to your Downloads folder." }
+  },
+  "flow": {
+    "from": {
+      "career": { "title": "Your experience and education", "body": "Enter it just once" },
+      "old": { "title": "An older resume", "body": "PDF, Word or pasted text" }
+    },
+    "work": {
+      "write": { "title": "Write and polish sentences" },
+      "check": { "title": "Spot weak words and missing numbers" },
+      "lay": { "title": "Lay it out in your template" }
+    },
+    "to": { "file": { "title": "Resume in PDF or Word", "body": "Your data stays on this computer" } }
+  }
+}

@@ -1,0 +1,100 @@
+/* Attendance, exams, the classes and files coming in: what style.css does not already draw. */
+.bar { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--edge2); min-width: 0; }
+.bar h2 { font-size: 16px; }
+.wraps { flex-wrap: wrap; }
+.hint.wrap { overflow-wrap: anywhere; }
+
+/* ---------- a month to pick a day from ---------- */
+.cal { width: 264px; padding: 10px; gap: 8px; }
+.cal b { text-align: center; }
+.cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.cal-days .hint { padding: 4px 0; }
+.cal-days button { height: 32px; padding: 0; text-align: center; border-radius: 8px; }
+.cal-days button[aria-current="date"] { box-shadow: inset 0 0 0 1px var(--brand); }
+.cal-days button[aria-pressed="true"], .cal-days button[aria-pressed="true"]:hover:not(:disabled) { background: var(--brand); color: var(--on-brand); font-weight: 700; }
+
+/* ---------- the classes ---------- */
+.person.short { min-height: 56px; }
+.person.short .face { width: 32px; height: 32px; font-size: 13px; }
+.person .link { font-size: 14px; color: inherit; text-align: left; }
+.person .field { max-width: 320px; }
+.foot.adding { align-items: flex-start; padding: 12px 16px; }
+
+/* ---------- an exam being put in ---------- */
+.dialog .notice { border-radius: 0; padding: 8px 20px; }
+.halves .row b { font-weight: 650; }
+.tags .chip { max-width: 100%; padding-right: 3px; }
+.tags input:disabled { display: none; }
+.drop { border: 0; background: none; padding: 0; width: 24px; height: 24px; margin: -2px 0; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; color: inherit; }
+.drop:hover { background: var(--edge); }
+.taker { padding: 6px 0; }
+.taker:last-child { border-bottom: 0; }
+.taker.worded { grid-template-columns: 20px 32px minmax(60px, 1fr) minmax(0, 2.4fr); }
+
+/* ---------- files coming in ---------- */
+.dialog.narrow { width: min(720px, calc(100% - 32px)); }
+.dialog > header .cut { flex: 0 1 auto; }
+.landing-page { padding: 20px; display: flex; flex-direction: column; gap: 16px; overflow: auto; }
+.landing { flex: none; padding: 18px 12px; }
+.landing .row { justify-content: center; }
+.notice.edge { flex: none; border-radius: 0; padding: 8px 20px; }
+.sheets { flex: none; display: flex; gap: 4px; padding: 8px 20px 0; overflow-x: auto; scrollbar-width: thin; border-bottom: 1px solid var(--edge); }
+.sheets button { border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; background: none; padding: 7px 14px; font-size: 13px; font-weight: 600; color: var(--text2); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.sheets button:hover { background: var(--soft); }
+.sheets button[aria-selected="true"] { background: var(--soft); border-color: var(--edge); color: var(--brand-ink); }
+.choices { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; padding: 10px 20px; border-bottom: 1px solid var(--edge); }
+.choices .field { width: auto; min-width: 84px; max-width: 280px; }
+.choices .field.wrong, .grid .wrong, .examcard .wrong { border-color: var(--ask); background-color: var(--ask-soft); }
+.reading.whole { grid-template-columns: minmax(0, 1fr); }
+.grid .stick { max-width: 320px; }
+.grid select.role { width: auto; min-width: 72px; max-width: 130px; padding: 0 22px 0 8px; background-position: right 11px top 50%, right 6px top 50%; }
+.grid thead th.why { font-weight: 400; color: var(--text3); }
+.grid thead th.why label { display: inline-flex; align-items: center; gap: 5px; color: var(--ask-ink); }
+.grid thead .check { width: 16px; height: 16px; }
+.grid td.stick > span { display: flex; align-items: center; gap: 6px; }
+.grid td.stick button { border: 0; cursor: pointer; }
+.grid td.stick button.icon { width: 24px; height: 24px; margin-left: auto; }
+.grid td.stick button.chip:hover { box-shadow: inset 0 0 0 1px currentColor; }
+.grid td .field { height: 26px; width: 110px; padding: 0 8px; border-radius: 6px; font-size: 12px; }
+.grid td.fixing { padding: 0 4px; }
+.grid td.fixing .field { width: 76px; text-align: center; }
+.grid [data-fix] { cursor: text; }
+.grid [data-fix]:focus-visible { outline-offset: -2px; }
+.below { position: sticky; left: 0; padding: 12px 16px; }
+.sign-row button.chip { border: 0; margin-left: auto; }
+.sign-row.ask button.chip { background: var(--card); }
+.examcard { border: 1px solid var(--edge); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.examcard.off { background: var(--soft); }
+.examcard .field { padding: 0 8px; }
+.examcard select.field { padding-right: 22px; background-position: right 11px top 50%, right 6px top 50%; }
+.examcard .row { gap: 6px; }
+.examcard .row > .hint { white-space: nowrap; }
+.examcard .row > .gap { white-space: normal; }
+.t-ask { color: var(--ask-ink); }
+.foot.wraps > .row:last-child { margin-left: auto; }
+.foot .problem { border: 0; background: none; padding: 4px 0; color: var(--ask-ink); font-size: 13px; font-weight: 600; text-align: right; }
+.foot .problem:not(:disabled):hover { text-decoration: underline; text-underline-offset: 3px; }
+.foot .problem:disabled { cursor: default; }
+.finished { flex: 1; padding: 44px 24px 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+.finished > .ico { width: 56px; height: 56px; border-radius: 50%; align-items: center; justify-content: center; background: var(--here-soft); color: var(--here-ink); }
+.finished h2 { font-size: 18px; }
+
+@media (max-width: 899px) {
+  .taker, .taker.worded { grid-template-columns: 20px 32px minmax(60px, 1fr) auto; }
+  .taker .remark { grid-column: 3 / -1; }
+  .reading:not(.whole) { grid-template-columns: minmax(0, 1fr) 268px; }
+}
+@media (max-width: 699px) {
+  .reading .gridwrap { flex: none; max-height: 46vh; }
+  .reading.whole .gridwrap { max-height: none; }
+}
+@media (max-width: 620px) {
+  .person:not(.short) { flex-wrap: wrap; padding: 12px 16px; }
+  .person:not(.short) .name { flex: 0 1 auto; max-width: 50%; }
+  .person .seg { order: 5; width: 100%; }
+  .person .seg button { flex: 1; min-width: 0; padding: 0 4px; }
+  .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .tiles .btn { grid-column: 1 / -1; min-height: 44px; }
+  .past { flex-wrap: wrap; padding: 8px 0; gap: 4px 12px; }
+  .past .cut { flex-basis: 70%; }
+}

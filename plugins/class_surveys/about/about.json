@@ -1,0 +1,78 @@
+{
+  "short": { "title": "$t:short.title" },
+  "icon": "ship",
+  "screens": [
+    {
+      "image": "home",
+      "title": "$t:screens.home.title",
+      "body": "$t:screens.home.body"
+    },
+    {
+      "image": "plan",
+      "title": "$t:screens.plan.title",
+      "body": "$t:screens.plan.body"
+    },
+    {
+      "image": "schedule",
+      "title": "$t:screens.schedule.title",
+      "body": "$t:screens.schedule.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-read",
+      "title": "$t:steps.read.title",
+      "body": "$t:steps.read.body"
+    },
+    {
+      "image": "step-check",
+      "title": "$t:steps.check.title",
+      "body": "$t:steps.check.body"
+    },
+    {
+      "image": "step-letter",
+      "title": "$t:steps.letter.title",
+      "body": "$t:steps.letter.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.certs.title",
+        "body": "$t:flow.from.certs.body"
+      },
+      {
+        "title": "$t:flow.from.ports.title",
+        "body": "$t:flow.from.ports.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.read.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.dates.title"
+      },
+      {
+        "title": "$t:flow.work.choose.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.write.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.schedule.title",
+        "body": "$t:flow.to.schedule.body"
+      },
+      {
+        "title": "$t:flow.to.letter.title",
+        "body": "$t:flow.to.letter.body"
+      }
+    ]
+  }
+}

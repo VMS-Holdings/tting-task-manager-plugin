@@ -1,0 +1,66 @@
+{
+  "short": {
+    "title": "Month end: see only what does not fit"
+  },
+  "screens": {
+    "share": {
+      "title": "Different names, side by side",
+      "body": "The ledger, application and bank statement appear on one line. A person has to press to link. With AI suggestions on, depositor names, memos and journal text go to the AI model chosen in the app."
+    },
+    "spend": {
+      "title": "Over-split project costs at a glance",
+      "body": "Compare the actual payment with the amount split to each project. Corrected amounts keep the original value. It does not judge eligibility."
+    },
+    "close": {
+      "title": "Every figure with its source rows",
+      "body": "Copy this month's figures and open the rows behind each one. Closing fixes the figures and locks the data."
+    }
+  },
+  "steps": {
+    "import": {
+      "title": "Paste a bank table and preview it",
+      "body": "xlsx, xls, csv and tsv files work too. You check before saving. Nothing is fetched from banks or card companies directly."
+    },
+    "link": {
+      "title": "Compare both and press ‘Link this deposit’",
+      "body": "Before you press, you see what the gap will be after linking."
+    },
+    "close": {
+      "title": "Check this month's figures under ‘Close’",
+      "body": "If cases are left, you have to write a reason before closing."
+    }
+  },
+  "flow": {
+    "from": {
+      "money": {
+        "title": "Money data",
+        "body": "Member register, member shares, bank statement, books, expense approvals"
+      },
+      "work": {
+        "title": "Project data",
+        "body": "Card payments, cost split, projects, service records"
+      }
+    },
+    "work": {
+      "compare": {
+        "title": "Compare both sides monthly"
+      },
+      "suggest": {
+        "title": "Rank deposits and read journals"
+      },
+      "close": {
+        "title": "A person checks and closes"
+      }
+    },
+    "to": {
+      "list": {
+        "title": "List of cases to check",
+        "body": "Matching items appear only as counts"
+      },
+      "figures": {
+        "title": "Closing figures and report",
+        "body": "Copy and paste. Nothing is sent or filed for you"
+      }
+    }
+  }
+}

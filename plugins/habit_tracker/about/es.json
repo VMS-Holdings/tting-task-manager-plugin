@@ -1,0 +1,53 @@
+{
+  "short": { "title": "Una línea sobre hoy registra todos tus hábitos" },
+  "screens": {
+    "found": {
+      "title": "Anota en una línea",
+      "body": "Escribe de una vez todo lo que hiciste y la IA separa la fecha y la cantidad de cada hábito. También puedes añadir lo que olvidaste ayer."
+    },
+    "week": {
+      "title": "La tabla de la semana",
+      "body": "Mira de un vistazo qué hiciste cada día y cuánto has cumplido esta semana. Pulsa una casilla para corregirla."
+    },
+    "look": {
+      "title": "Repaso de 4 semanas",
+      "body": "Reúne los días que más fallan y los motivos que anotaste. Si un hábito te pesa, puedes bajar la meta o quitar un día."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Escribe lo que hiciste hoy y pulsa «Preparar registros»",
+      "body": "Puedes poner varias cosas a la vez. Si escribes algo que quieres empezar a hacer, se prepara como hábito nuevo."
+    },
+    "save": {
+      "title": "Revisa los registros y guárdalos",
+      "body": "Lo que la IA ha supuesto aparece señalado. Puedes corregirlo ahí mismo antes de guardar."
+    },
+    "look": {
+      "title": "Pulsa «Repasar 4 semanas» y ajusta tus hábitos",
+      "body": "Antes de cambiar nada, ves cuánto habrías cumplido. También puedes dejarlo todo como está."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Tu texto",
+        "body": "Lo de hoy y lo que olvidaste ayer"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Separar fecha y cantidad por hábito"
+      },
+      "check": {
+        "title": "Tú revisas y guardas"
+      }
+    },
+    "to": {
+      "streak": {
+        "title": "Rachas y porcentaje",
+        "body": "Los registros se guardan en este ordenador"
+      }
+    }
+  }
+}

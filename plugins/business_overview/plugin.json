@@ -1,0 +1,96 @@
+{
+  "id": "business_overview",
+  "version": "0.2.0",
+  "manifestVersion": 1,
+  "harness": 2,
+  "apps": {
+    "tting-os": "0.1.0",
+    "tting-task-manager": "0.1.150"
+  },
+  "minAppVersion": "0.1.150",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "common",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/business_overview",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "app": {
+    "icon": "layout-dashboard",
+    "tile": "blue",
+    "dock": true,
+    "window": {
+      "width": 1200,
+      "height": 820
+    },
+    "widgets": [
+      {
+        "id": "month",
+        "title": "$t:widget.title",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 1
+      }
+    ]
+  },
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "default": "auto"
+    }
+  ],
+  "mcp": {
+    "name": "business-overview",
+    "args": [
+      "mcp"
+    ]
+  },
+  "requires": {
+    "plugins": [
+      {
+        "id": "inventory",
+        "range": "^0.1",
+        "methods": ["inventory_on_day"]
+      },
+      {
+        "id": "payroll",
+        "range": "^0.1",
+        "methods": ["payroll_month_pay"]
+      },
+      {
+        "id": "sales_ledger",
+        "range": "^0.1",
+        "methods": ["sales_ledger_month_sales", "sales_ledger_owed_on_day"]
+      }
+    ],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [],
+    "filesystem": [
+      "data"
+    ],
+    "run": []
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ]
+}

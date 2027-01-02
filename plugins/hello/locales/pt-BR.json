@@ -1,6 +1,6 @@
 {
   "name": "Olá",
-  "description": "Escreva quem você quer cumprimentar e a IA cria uma saudação para cada pessoa. É o exemplo de onde todo plugin começa.",
+  "description": "Escreva quem você quer cumprimentar e a IA cria uma saudação para cada pessoa. É um exemplo para quem cria plugins.",
   "menu": "Olá",
   "settings": {
     "greeting": "Saudação",
@@ -23,7 +23,8 @@
     "placeholder": "A Alice tem prova hoje e o Miguel acabou de voltar de viagem",
     "sent_to_ai": "O que você escreve é enviado a um modelo de IA para leitura.",
     "read": "Criar saudações",
-    "reading": "Lendo"
+    "reading": "Lendo",
+    "stop": "Parar"
   },
   "check": {
     "title": "{n, plural, one {# saudação. Confira e salve} other {# saudações. Confira e salve}}",
@@ -32,9 +33,10 @@
     "name": "Nome",
     "greeting": "Saudação",
     "not_written": "Este nome não está no que você escreveu",
-    "leave_out": "Tirar",
     "discard": "Descartar",
+    "discarded": "Saudações descartadas",
     "save": "{n, plural, one {Salvar # saudação} other {Salvar # saudações}}",
+    "none": "Marque as saudações que quer salvar.",
     "nobody": "Não há ninguém para cumprimentar neste texto."
   },
   "list": {
@@ -43,26 +45,31 @@
     "saved": "{n, plural, one {# saudação salva} other {# saudações salvas}}",
     "deleted": "Saudação excluída",
     "undo": "Desfazer",
-    "delete": "Excluir a saudação para {name}"
+    "delete": "Excluir a saudação para {name}",
+    "more": "Ver mais"
+  },
+  "widget": {
+    "title": "Últimas saudações",
+    "empty": "Ainda não há saudações"
   },
   "sample": {
     "names": "Alice|Miguel|Helena|Arthur",
     "on": "Você está vendo saudações de exemplo",
-    "clear": "Apagar exemplo",
+    "clear": "Excluir exemplo",
     "load": "Preencher com um exemplo"
   },
   "card": {
     "delete": "Excluir saudações",
-    "clear_sample": "Apagar as saudações de exemplo",
+    "clear_sample": "Excluir as saudações de exemplo",
     "count": "Quantidade",
-    "which": "Quais",
-    "more": "mais {n}"
+    "which": "Quais"
   },
   "error": {
     "nothing": "Escreva algo primeiro.",
     "too_long": "Está longo demais. Cabem até 2.000 caracteres.",
     "storage": "Não foi possível salvar neste computador. Tente de novo.",
     "failed": "Algo deu errado. Tente de novo.",
-    "retry": "Tentar de novo"
+    "retry": "Tentar de novo",
+    "close": "Fechar"
   }
 }

@@ -1,4 +1,5 @@
 {
+  "short": { "title": "It finds companies and writes the first email" },
   "screens": {
     "today": {
       "title": "Everything up to the reply",
@@ -16,7 +17,7 @@
   "steps": {
     "setup": {
       "title": "Add your company and mailbox",
-      "body": "Say what you sell and which trades and cities to look in, then connect your mailbox."
+      "body": "Say what you sell and which trades and cities to look in, then connect your mailbox. It needs the program uv, which installs Sellbird, and Claude Code or Codex on your computer."
     },
     "find": {
       "title": "Look for companies, or add your list",

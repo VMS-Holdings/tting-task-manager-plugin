@@ -19,7 +19,7 @@ use serde_json::{Map, Value, json};
 use std::sync::Arc;
 
 pub const METHODS: &[&str] = &[
-    "meta", "home", "base_set", "fx_read", "fx_use", "price_set", "keep_set", "job_on", "job_run", "channel_save",
+    "meta", "home", "glance", "rev", "base_set", "fx_read", "fx_use", "price_set", "keep_set", "job_on", "job_run", "channel_save",
     "channel_check", "channel_remove", "channel_on", "fav_set", "export",
 ];
 
@@ -53,7 +53,7 @@ fn set_base(c: &Connection, base: &str) -> Out<()> {
 }
 
 /// Amounts are kept in the base currency, so it stays once there are any.
-fn locked(c: &Connection) -> rusqlite::Result<bool> {
+pub fn locked(c: &Connection) -> rusqlite::Result<bool> {
     Ok(db::count(
         c,
         "SELECT (SELECT count(*) FROM products) + (SELECT count(*) FROM orders) + (SELECT count(*) FROM suppliers WHERE intl_fee > 0)",
@@ -226,10 +226,56 @@ fn home(app: &App) -> Rpc {
     }))
 }
 
+/// Another one after every write and on another day. It looks at the files only, so it can be asked every few seconds.
+fn rev(app: &App) -> String {
+    let db = app.env().db;
+    let wal = std::path::PathBuf::from(format!("{}-wal", db.display()));
+    let of = |p: &std::path::Path| std::fs::metadata(p).ok().filter(|m| m.len() > 0).and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |t| t.as_nanos());
+    format!("{} {} {}", today(), of(&db), of(&wal))
+}
+
+/// What waits for a person, as plain numbers.
+fn glance(app: &App) -> Rpc {
+    let rev = rev(app);
+    let c = app.db()?;
+    let since = day_start(&today()).unwrap_or_default();
+    let n = |sql: &str| db::count(&c, sql, []);
+    Ok(json!({
+        "rev": rev,
+        "orders": db::count(&c, "SELECT count(*) FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE l.state <> 'cancel' AND o.at >= ?1", [&since])?,
+        "late": db::count(&c, "SELECT count(*) FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE l.state IN ('link', 'buy', 'bought', 'ship') AND o.at < ?1", [&since])?,
+        "link": n("SELECT count(*) FROM order_lines WHERE state = 'link'")?,
+        "buy": n("SELECT count(*) FROM order_lines WHERE state = 'buy'")?,
+        "ship": n("SELECT count(*) FROM order_lines WHERE state = 'ship'")?,
+        "asks": n("SELECT count(*) FROM inquiries WHERE state = 'new'")?,
+        "check": n("SELECT count(*) FROM listings l JOIN channels c ON c.id = l.channel_id WHERE c.gone = 0 AND l.state = 'check'")?,
+    }))
+}
+
+/// What can change without asking the shop: its name, seller, fee, and for a shop of files the currency. Keys stay as they are.
+pub fn channel_edit(app: &App, id: &str, args: &Value) -> Out<()> {
+    let c = app.db()?;
+    let n = c.execute(
+        "UPDATE channels SET name = coalesce(?2, name), seller = coalesce(?3, seller), fee = coalesce(?4, fee), currency = CASE WHEN kind = 'sheet' THEN coalesce(?5, currency) ELSE currency END,
+           config = CASE WHEN ?6 IS NULL THEN config ELSE json_set(config, '$.unpaid', json(?6)) END WHERE id = ?1 AND gone = 0",
+        rusqlite::params![
+            id, opt(args, "name").map(|x| clip(&x, 120)), args["seller"].as_str().map(|x| clip(x.trim(), 120)), args["fee"].as_f64().map(|v| v.clamp(0.0, 90.0)),
+            opt(args, "currency"), args["unpaid"].as_bool().map(|v| v.to_string())
+        ],
+    )?;
+    if n == 0 {
+        return Err(user("error.gone"));
+    }
+    drop(c);
+    jobs::costs_changed(app)
+}
+
 /// Shopify is asked with the new key before anything is kept.
 fn channel_save(app: &App, args: &Value, keep: bool) -> Rpc {
     let c = app.db()?;
     let old = match opt(args, "id") {
+        // Saving an old form would connect it again.
+        Some(id) if db::count(&c, "SELECT count(*) FROM channels WHERE id = ?1 AND gone = 1", [&id])? > 0 => return Err(user("error.gone")),
         Some(id) => Some(sell::channel(&c, &id)?),
         None => None,
     };
@@ -308,16 +354,18 @@ fn channel_save(app: &App, args: &Value, keep: bool) -> Rpc {
     Ok(json!({ "id": id, "name": name, "missing": detail }))
 }
 
-fn channel_remove(app: &App, id: &str) -> Rpc {
-    let c = app.db()?;
+pub fn channel_free(c: &Connection, id: &str) -> Out<()> {
     let waiting = db::count(
-        &c,
+        c,
         "SELECT count(*) FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE o.channel_id = ?1 AND l.state IN ('link', 'buy', 'bought', 'ship')",
         [id],
     )?;
-    if waiting > 0 {
-        return Err(user("error.channel_used"));
-    }
+    if waiting > 0 { Err(user("error.channel_used")) } else { Ok(()) }
+}
+
+fn channel_remove(app: &App, id: &str) -> Rpc {
+    let c = app.db()?;
+    channel_free(&c, id)?;
     c.execute("UPDATE channels SET gone = 1, is_on = 0, config = CASE kind WHEN 'shopify' THEN json_object('store', config ->> 'store') ELSE '{}' END WHERE id = ?1", [id])?;
     crate::rpc::lock(&app.tokens).remove(id);
     let _ = app.host.set_secret(&format!("channel.{id}.client_secret"), None);
@@ -352,6 +400,8 @@ pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
     match method {
         "meta" => meta(app),
         "home" => home(app),
+        "glance" => glance(app),
+        "rev" => Ok(json!({ "rev": rev(app) })),
         "base_set" => {
             let cur = must(args, "currency")?;
             if !fx::known(&cur) {

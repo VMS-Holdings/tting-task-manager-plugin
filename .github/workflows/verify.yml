@@ -1,7 +1,7 @@
 name: verify
 
 # Pull requests: script tests, manifest checks, the i18n gate and a build on every target platform for each
-# changed plugin. Merging to main releases at once, so make "verify / plugins" and "verify / build" required checks.
+# changed plugin. The linux-x64 bundle is also run and its screens opened and measured, and the tests and clippy run, against HARNESS.md. Merging to main releases at once, so make "verify / plugins" and "verify / build" required checks.
 on:
   pull_request:
   push:
@@ -11,7 +11,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: verify-${{ github.ref }}
+  # Each commit on main is checked to its end: the next one is compared with it only.
+  group: verify-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -19,16 +20,45 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: npm test
+      # The tests of the harness take minutes, and hello is the only plugin they use.
+      - name: Script tests
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          beside_plugins() {
+            git diff --name-only --no-renames "$BASE" HEAD | while read -r f; do
+              case "$f" in
+                plugins/hello/*) echo "$f" ;;
+                plugins/*/* | scripts/about/samples/*) ;;
+                scripts/about/*.mjs) id="$(basename "$f" .mjs)"; if [ "$id" = hello ] || [ ! -d "plugins/$id" ]; then echo "$f"; fi ;;
+                *) echo "$f" ;;
+              esac
+            done
+          }
+          other=all
+          if [ -n "${BASE:-}" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then other="$(beside_plugins)"; fi
+          if [ -z "$other" ]; then
+            echo "only plugins changed: the tests of the harness are left out"
+            find scripts/test -maxdepth 1 -name '*.test.mjs' ! -name 'harness.test.mjs' -print0 | xargs -0 node --test
+          else
+            npm test
+          fi
+      - run: node scripts/connections.mjs --check
+      - name: The contract in the files of every plugin
+        run: node scripts/harness.mjs check --all
 
   plugins:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       any: ${{ steps.plan.outputs.any }}
+      kit: ${{ steps.changed.outputs.kit }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -42,14 +72,26 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           set -euo pipefail
+          all() { for d in plugins/*/; do d="${d%/}"; d="${d#plugins/}"; if [ -f "plugins/$d/plugin.json" ]; then echo "$d"; fi; done; }
+          there() { cut -d/ -f2 | sort -u | while read -r d; do if [ -f "plugins/$d/plugin.json" ]; then echo "$d"; fi; done | xargs; }
+          kit=true
           if [ -z "${BASE:-}" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null \
-             || git diff --name-only "$BASE" HEAD | grep -qx 'languages.json'; then
-            ids="$(for d in plugins/*/; do d="${d%/}"; d="${d#plugins/}"; if [ -f "plugins/$d/plugin.json" ]; then echo "$d"; fi; done | xargs)"
+             || git diff --name-only --no-renames "$BASE" HEAD | grep -qx 'languages.json'; then
+            ids="$(all | xargs)"
+            build="$ids"
           else
-            ids="$(git diff --name-only "$BASE" HEAD -- plugins/ | cut -d/ -f2 | sort -u | while read -r d; do if [ -f "plugins/$d/plugin.json" ]; then echo "$d"; fi; done | xargs)"
+            git diff --name-only --no-renames "$BASE" HEAD | grep '^kit/' > /dev/null || kit=false
+            # A change to the kit is a change to every plugin built on it.
+            on_kit() { if [ "$kit" = true ]; then grep -l 'kit/rust' plugins/*/Cargo.toml || true; fi; }
+            ids="$( { git diff --name-only --no-renames "$BASE" HEAD -- plugins/; on_kit; } | there)"
+            # The page of a plugin and its marks are not in the bundle, so they need no build.
+            build="$( { git diff --name-only --no-renames "$BASE" HEAD -- plugins/ ':(exclude,glob)plugins/*/about/**' ':(exclude,glob)plugins/*/EVAL.json'; on_kit; } | there)"
           fi
           echo "ids=$ids" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "kit=$kit" >> "$GITHUB_OUTPUT"
           echo "checking: ${ids:-none}"
+          echo "building: ${build:-none}"
       - name: Manifest checks
         if: steps.changed.outputs.ids != ''
         env:
@@ -64,15 +106,27 @@ jobs:
         run: |
           read -ra ids <<< "$IDS"
           node scripts/i18n-gate.mjs "${ids[@]}"
-      - name: Build plan (every target platform)
+      # A pull request builds for every platform, and release.yml does it again for a new version. After a merge only the bundle
+      # that is run here is built, unless the kit changed: that alone starts no release.
+      - name: Build plan
         id: plan
-        if: steps.changed.outputs.ids != ''
+        if: steps.changed.outputs.build != ''
         env:
-          IDS: ${{ steps.changed.outputs.ids }}
+          IDS: ${{ steps.changed.outputs.build }}
+          ONLY: ${{ github.event_name == 'push' && steps.changed.outputs.kit != 'true' && 'linux-x64' || '' }}
         run: |
           read -ra ids <<< "$IDS"
           node scripts/i18n-gate.mjs "${ids[@]}" --json > gate.json
-          node scripts/plan-release.mjs gate.json --every-version
+          node scripts/plan-release.mjs gate.json --every-version ${ONLY:+--platform "$ONLY"}
+
+  kit:
+    needs: plugins
+    if: needs.plugins.outputs.kit == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup toolchain install stable --profile minimal --no-self-update && rustup default stable
+      - run: cargo test --locked --manifest-path kit/rust/Cargo.toml
 
   build:
     needs: plugins
@@ -92,3 +146,14 @@ jobs:
         run: rustup toolchain install stable --profile minimal --no-self-update && rustup default stable
       - name: Package ${{ matrix.id }} (${{ matrix.platform }})
         run: node scripts/package.mjs ${{ matrix.id }} --platform ${{ matrix.platform }} --out dist
+      - name: Run ${{ matrix.id }} and open its screen
+        if: matrix.platform == 'linux-x64'
+        run: node scripts/harness.mjs check ${{ matrix.id }} --bundle dist
+      - name: Test ${{ matrix.id }} and look at its code
+        if: matrix.platform == 'linux-x64'
+        env:
+          # The numbers of `lint` in harness/debt.json are what this clippy finds, and a newer one finds more: raise it with a new `debt --all`.
+          RUSTUP_TOOLCHAIN: 1.100.1
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component clippy --no-self-update
+          node scripts/harness.mjs check ${{ matrix.id }} --code

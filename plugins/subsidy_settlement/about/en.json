@@ -1,0 +1,64 @@
+{
+  "short": { "title": "Find missing evidence before you submit" },
+  "screens": {
+    "check": {
+      "title": "See what to fix before the portal",
+      "body": "Shows missing or reused evidence, spending outside the project period and overspent budgets, each with a reason. It points out what to check; the granting agency decides what is accepted."
+    },
+    "draft": {
+      "title": "Paste evidence, get expense drafts",
+      "body": "AI turns the text of tax invoices and receipts into expense drafts. Compare them with the source side by side and add only the ones you select."
+    },
+    "report": {
+      "title": "All the way to the settlement",
+      "body": "Your expenses fill in the summary statement, daily ledger and evidence index. Download them in Excel for your settlement."
+    }
+  },
+  "steps": {
+    "rules": {
+      "title": "Enter your project and budget, then confirm the “Rules”",
+      "body": "Paste your guidelines and AI will find the rules. Only rules you compare with the guidelines and “Confirm” are checked."
+    },
+    "write": {
+      "title": "Paste evidence into “Add from text” and click “Read”",
+      "body": "You can paste several at once. For many expenses, use “Bulk entry” to bring in an Excel or CSV file."
+    },
+    "fix": {
+      "title": "Click “Fix” under “Check” and clear them one by one",
+      "body": "The field in question opens right away, and the “To check” count drops as you fix things. It never connects to the portal, so enter the expenses there yourself when done."
+    }
+  },
+  "flow": {
+    "from": {
+      "terms": {
+        "title": "Approved budget and guidelines",
+        "body": "Budget table, award conditions"
+      },
+      "evidence": {
+        "title": "Expenses and evidence",
+        "body": "Pasted text, Excel, CSV, evidence files"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Finds expense drafts and rules in the text"
+      },
+      "confirm": {
+        "title": "You check and add them"
+      },
+      "check": {
+        "title": "Finds gaps and duplicates using confirmed rules"
+      }
+    },
+    "to": {
+      "fix": {
+        "title": "List of things to fix",
+        "body": "Shows the reason and the field to fix"
+      },
+      "report": {
+        "title": "Settlement",
+        "body": "Data is stored only on this computer. Only text you hand to AI is sent to the AI model"
+      }
+    }
+  }
+}

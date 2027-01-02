@@ -1,0 +1,64 @@
+{
+  "short": { "title": "Entérate antes de quedarte sin existencias" },
+  "screens": {
+    "home": {
+      "title": "Cuánto queda, de un vistazo",
+      "body": "Cada artículo muestra su stock actual. Los que tienen stock bajo llevan un punto rojo."
+    },
+    "read": {
+      "title": "Pega un albarán",
+      "body": "La IA busca los artículos y las cantidades en el texto y los pasa a la lista. Las líneas dudosas llevan la marca «Revisar»."
+    },
+    "low": {
+      "title": "Entérate antes de que se agote",
+      "body": "Reúne los artículos con stock bajo y los que están casi bajos. También recibes un aviso a la hora que elijas."
+    }
+  },
+  "steps": {
+    "add": {
+      "title": "Pulsa «Añadir artículo» para registrar tus productos",
+      "body": "También puedes importarlos todos desde un archivo Excel. Para explorar primero, pulsa «Cargar ejemplo»."
+    },
+    "read": {
+      "title": "En «Entrada», abre «Leer texto» y pega el texto",
+      "body": "Revisa los artículos y las cantidades, aplícalos y pulsa «Dar entrada» para sumar el stock."
+    },
+    "low": {
+      "title": "En «Stock mínimo», define cuánto conservar de cada artículo",
+      "body": "Pulsa «Sugerir» y te propondrá una cantidad según las salidas recientes. La hora del aviso se cambia en «Avisos»."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Texto pegado",
+        "body": "Albarán, mensaje de pedido"
+      },
+      "sheet": {
+        "title": "Cantidades anotadas",
+        "body": "A mano, Excel, lector de códigos de barras"
+      }
+    },
+    "work": {
+      "match": {
+        "title": "Buscar artículos y cantidades en el texto"
+      },
+      "count": {
+        "title": "Calcular el stock restante"
+      },
+      "compare": {
+        "title": "Comparar con el stock mínimo"
+      }
+    },
+    "to": {
+      "stock": {
+        "title": "Stock actual y movimientos",
+        "body": "Los datos se guardan solo en este equipo"
+      },
+      "alarm": {
+        "title": "Aviso de stock bajo",
+        "body": "Llega con la app abierta"
+      }
+    }
+  }
+}

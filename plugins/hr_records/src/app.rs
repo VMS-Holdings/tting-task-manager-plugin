@@ -4,7 +4,7 @@ use crate::host::Host;
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock};
 use crate::text::Texts;
 use crate::words::Say;
-use crate::{db, draft, edit, export, notice, sample, state, tools};
+use crate::{contract, day, db, draft, edit, export, notice, sample, state, tools};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::io::{self, BufRead};
@@ -32,6 +32,7 @@ pub struct App {
 pub const METHODS: &[&str] = &[
     "state",
     "rev",
+    "counts",
     "org.view",
     "person.view",
     "person.at",
@@ -129,7 +130,10 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep();
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut out = contract::all();
+        out["methods"] = json!([METHODS, &contract::GIVES[..]].concat());
+        (out["tick"], out["page"], out["events"]) = (json!(false), json!(false), json!(false));
+        Ok(out)
     }
 
     pub fn say(&self) -> Say {
@@ -166,7 +170,8 @@ impl App {
     pub fn call(&self, name: &str, args: &Value) -> Rpc {
         match name {
             "state" => state::state(self, args),
-            "rev" => Ok(json!({ "rev": db::rev(&self.db()?)?, "reading": lock(&self.reading).is_some() })),
+            "rev" => Ok(json!({ "rev": db::rev(&self.db()?)?, "today": day::write(day::today()), "reading": lock(&self.reading).is_some() })),
+            "counts" => state::counts(self),
             "org.view" => state::org(self, args),
             "person.view" => state::person(self, args),
             "person.at" => state::at(self, args),
@@ -207,6 +212,7 @@ impl App {
             "export" => export::export(self, args),
             "sample.load" => sample::load(self),
             "sample.clear" => sample::clear(self, args),
+            _ if contract::GIVES.contains(&name) => tools::call(self, name, args, None, false),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }
     }

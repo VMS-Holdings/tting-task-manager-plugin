@@ -1,6 +1,8 @@
 //! The example values of the spec, and what must hold whatever a person writes.
+mod budget;
 mod changing;
 mod reading;
+mod stored;
 mod sums;
 mod tools;
 

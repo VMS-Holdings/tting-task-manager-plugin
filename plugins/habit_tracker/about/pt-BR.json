@@ -1,0 +1,53 @@
+{
+  "short": { "title": "Uma linha sobre o dia registra todos os seus hábitos" },
+  "screens": {
+    "found": {
+      "title": "Registre em uma linha",
+      "body": "Escreva de uma vez tudo o que você fez e a IA separa a data e a quantidade de cada hábito. Também dá para incluir o que você esqueceu ontem."
+    },
+    "week": {
+      "title": "A tabela da semana",
+      "body": "Veja de relance o que você fez em cada dia e quanto cumpriu nesta semana. Clique em um quadrinho para corrigir."
+    },
+    "look": {
+      "title": "Revisão de 4 semanas",
+      "body": "Reúne os dias que mais falham e os motivos que você anotou. Se um hábito pesar, dá para baixar a meta ou tirar um dia."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Escreva o que você fez hoje e clique em “Preparar registros”",
+      "body": "Pode colocar várias coisas de uma vez. Se escrever algo que quer começar a fazer, um novo hábito é preparado."
+    },
+    "save": {
+      "title": "Confira os registros e salve",
+      "body": "Os palpites da IA aparecem sinalizados. Você pode corrigir ali mesmo antes de salvar."
+    },
+    "look": {
+      "title": "Clique em “Rever 4 semanas” e ajuste seus hábitos",
+      "body": "Antes de mudar, você vê quanto teria cumprido. Também pode deixar tudo como está."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Seu texto",
+        "body": "O de hoje e o que esqueceu ontem"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Separar data e quantidade por hábito"
+      },
+      "check": {
+        "title": "Você confere e salva"
+      }
+    },
+    "to": {
+      "streak": {
+        "title": "Sequências e porcentagem",
+        "body": "Os registros ficam salvos neste computador"
+      }
+    }
+  }
+}

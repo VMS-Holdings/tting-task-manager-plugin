@@ -1,0 +1,60 @@
+{
+  "short": { "title": "As mensagens de pedido vão para o livro de vendas" },
+  "screens": {
+    "draft": {
+      "title": "Cole o texto e saem vendas e recebimentos",
+      "body": "Cole pedidos e avisos de depósito do jeito que chegaram: a IA encontra as vendas e os recebimentos. Preços e valores são calculados pelo seu livro, e só entra o que você confirmar."
+    },
+    "statement": {
+      "title": "A nota de entrega sai na hora",
+      "body": "Adicione uma venda e a nota de entrega sai com o imposto e o saldo. Salve em arquivo para imprimir ou copie o texto para uma mensagem."
+    },
+    "owed": {
+      "title": "Quem deve e há quanto tempo",
+      "body": "Você vê o que há a receber e o que está vencido de cada cliente. A IA prepara com quem falar primeiro e o que escrever; quem envia é você."
+    },
+    "report": {
+      "title": "Quanto você vendeu",
+      "body": "Agrupe por cliente, produto, data ou mês e compare com o período anterior. As vendas estão sem imposto."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Cole o texto recebido e clique em “Ler”",
+      "body": "Um arquivo TXT ou CSV também serve. O texto e os nomes dos clientes e produtos são enviados à IA."
+    },
+    "put": {
+      "title": "Confira o que foi lido e clique em “Adicionar”",
+      "body": "Clientes a escolher e preços que faltam ficam marcados. Depois de adicionar, ainda dá para desfazer."
+    },
+    "chase": {
+      "title": "Em “A receber”, clique em “Escrever mensagens”",
+      "body": "Nome, valores e datas dos clientes com atraso são enviados à IA. Você pode corrigir as mensagens; é você quem copia e envia."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Texto recebido",
+        "body": "Pedidos, avisos de depósito, e-mails, TXT, CSV"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Encontrar vendas e recebimentos"
+      },
+      "sum": {
+        "title": "Calcular preços, imposto e saldo"
+      },
+      "chase": {
+        "title": "Definir a ordem e escrever as cobranças"
+      }
+    },
+    "to": {
+      "ledger": {
+        "title": "Notas de entrega, a receber e vendas",
+        "body": "O livro fica só neste computador"
+      }
+    }
+  }
+}

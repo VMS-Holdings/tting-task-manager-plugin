@@ -81,7 +81,7 @@ function drawChart() {
     tip.style.top = `${above < 0 ? p.y + 14 : above}px`
   }
   // One stop for the Tab key: the arrows go from point to point.
-  const dots = points.map((p, i) => s('circle', { class: 'dot' + (ends.includes(p.r.date) ? ' end' : ''), cx: p.x, cy: p.y, r: ends.includes(p.r.date) ? 5 : 4, tabindex: i === points.length - 1 ? 0 : -1, role: 'img', 'aria-label': `${dayText(p.r.date)}, ${name} ${shown(p.r[key])}`, 'data-date': p.r.date, 'data-key': 'dot-' + p.r.date }))
+  const dots = points.map((p, i) => s('circle', { class: 'dot' + (ends.includes(p.r.date) ? ' end' : ''), cx: p.x, cy: p.y, r: ends.includes(p.r.date) ? 5 : 4, tabindex: i === points.length - 1 ? 0 : -1, role: 'img', 'aria-label': `${dayText(p.r.date)}, ${name} ${shown(p.r[key])}`, 'data-id': p.r.date, 'data-key': 'dot-' + p.r.date }))
   dots.forEach((d, i) => {
     d.addEventListener('focus', () => tell(points[i]))
     d.addEventListener('blur', () => tell(null))
@@ -115,7 +115,7 @@ function recordTable() {
   const cell = (v, how) => h('td', { class: 'num' }, v == null ? '-' : shown(v, how))
   return h('div', { class: 'scroll', tabindex: '0', role: 'group', 'aria-label': t('trend.table') }, h('table', { id: 'record-table' },
     h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('trend.date')), METRICS.map((m) => h('th', { scope: 'col', class: 'num' }, t('trend.' + m))), h('td'))),
-    h('tbody', {}, [...S.records].reverse().map((r) => h('tr', { 'data-date': r.date }, h('th', { scope: 'row' }, dayText(r.date)), cell(r.net), cell(r.assets), cell(r.loans), cell(r.gain, { sign: true }),
+    h('tbody', {}, [...S.records].reverse().map((r) => h('tr', { 'data-id': r.date }, h('th', { scope: 'row' }, dayText(r.date)), cell(r.net), cell(r.assets), cell(r.loans), cell(r.gain, { sign: true }),
       h('td', { class: 'num' }, r.date !== last && btn(t('trend.delete'), () => dropRecord(r.date), 'small quiet', { 'data-key': 'record-' + r.date, 'aria-label': `${t('trend.delete')}: ${dayText(r.date)}` })))))))
 }
 const dropRecord = once(async (date) => {
@@ -142,14 +142,26 @@ function changeCard() {
     h('div', { class: 'diff' }, h('strong', { class: upDown(c.diff) }, t('change.sum', { date: dayText(c.a), amount: shown(c.diff, { sign: true }) }), c.pct != null && ` (${percent(c.pct, 1, true)})`),
       h('span', { class: 'sub' }, `${shown(c.a_net)} → ${shown(c.b_net)}`)),
     h('div', { class: 'split' },
-      h('div', { class: 'parts' }, c.parts.length ? c.parts.map((p) => partOf(p, top)) : h('p', { class: 'empty' }, t('change.nothing'))),
+      h('div', { class: 'parts' }, c.parts.length ? c.parts.map((p) => partOf(p, top)) : h('p', { class: 'empty' }, t('change.nothing')), fromBudget(c)),
       lookBox()))
 }
+const budgetOf = (c) => c && U.budget?.a === c.a && U.budget.b === c.b ? U.budget.budget : null
+/** What the Household budget plugin has for the same days. It stands under the parts and is none of them. */
+function fromBudget(c) {
+  const b = budgetOf(c)
+  if (!b) return null
+  const row = (name, n, how, cls = '') => h('div', {}, h('dt', {}, name), h('dd', { class: 'num ' + cls }, shown(n, how)))
+  return h('section', { class: 'budget', id: 'budget', 'aria-label': t('budget.title') },
+    h('header', {}, h('b', {}, t('budget.title')), h('span', { class: 'sub' }, t('budget.days', { from: dayText(b.from), to: dayText(b.to) }))),
+    h('dl', {}, row(t('budget.income'), b.income), row(t('budget.expense'), b.expense), row(t(leftKey(b.left)), Math.abs(b.left), {}, upDown(b.left))),
+    h('p', { class: 'hint' }, t('budget.note'), b.read_on && ` ${t('budget.read', { date: dayText(b.read_on) })}`))
+}
+const leftKey = (n) => n < 0 ? 'budget.over' : 'budget.left'
 /** Zero is in the middle: to the right when the net worth grew by it, to the left when it shrank. */
 const swing = (n, top) => h('span', { class: 'swing ' + upDown(n), 'aria-hidden': 'true' }, n !== 0 && h('i', { style: `width:${Math.max(0.8, Math.abs(n) / top * 50)}%` }))
 function partOf(p, top) {
   const open = U.parts.has(p.kind)
-  return h('div', { class: 'partbox' },
+  return h('div', { class: 'partbox', 'data-id': p.kind },
     h('button', { class: 'part', type: 'button', 'data-part': p.kind, 'data-key': 'part-' + p.kind, 'aria-expanded': String(open), onclick: () => { open ? U.parts.delete(p.kind) : U.parts.add(p.kind); still(drawTrend) } },
       svg('open', 14), h('span', { class: 'who' }, h('b', {}, t('change.' + p.kind)), h('span', { class: 'hint' }, t(`change.${p.kind}_hint`))),
       swing(p.sum, top), h('span', { class: 'num ' + upDown(p.sum) }, shown(p.sum, { sign: true }))),

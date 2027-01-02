@@ -1,14 +1,21 @@
 {
+  "short": {
+    "title": "Écrivez un nom, le message est prêt"
+  },
   "screens": {
     "greet": {
       "title": "Salutations",
-      "body": "Écrivez qui vous voulez saluer. L’IA prépare un mot pour chacun, que vous vérifiez avant d’enregistrer."
+      "body": "Écrivez qui vous voulez saluer. L’IA prépare un mot pour chacun, que vous vérifiez avant d’enregistrer, 20 à la fois au plus. Les mots restent ici et ne sont envoyés à personne."
     }
   },
   "steps": {
     "greet": {
       "title": "Écrivez qui saluer et cliquez sur « Créer les mots »",
-      "body": "Plusieurs personnes à la fois, c’est possible. Modifiez ou retirez une ligne, puis enregistrez."
+      "body": "Votre texte est envoyé au modèle d’IA choisi dans l’application. Si l’IA ne répond pas, chaque nom entre virgules reçoit la salutation des réglages."
+    },
+    "save": {
+      "title": "Vérifiez les mots et enregistrez-les",
+      "body": "Modifiez un mot ou décochez-le pour l’écarter. Un enregistrement ou une suppression peut être annulé juste après."
     }
   }
 }

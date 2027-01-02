@@ -4,7 +4,16 @@
   "menu": "求职申请",
   "settings": {
     "model": "AI 模型",
-    "model_desc": "用于读取招聘信息和撰写草稿。自动则使用应用选择的模型。"
+    "model_desc": "用于读取招聘信息和撰写草稿。自动则使用应用选择的模型。",
+    "widget_company": "在小组件中显示公司名称",
+    "widget_company_desc": "关闭时，小组件只显示事项和时间。桌面可能会被旁人看到。"
+  },
+  "widget": {
+    "todo": "求职待办",
+    "stages": "求职进度",
+    "going": "进行中",
+    "date": "日程",
+    "empty": "添加申请后会显示在这里"
   },
   "stage": {
     "writing": "填写中",
@@ -433,7 +442,14 @@
     "no_match": "没有匹配的经历",
     "saved": "已保存经历",
     "added": "{n, plural, other {已添加 # 条经历}}",
-    "deleted": "已删除经历"
+    "deleted": "已删除经历",
+    "careers": "从简历导入",
+    "careers_hint": "从你在“简历”插件里写好的工作经历中，选择要放到这里的。已有的经历会保持不变。",
+    "careers_read": "对方暂时没有响应，这是 {date} 读取的内容。",
+    "careers_here": "已导入",
+    "careers_cut": "内容太长，后面的部分不会导入。",
+    "careers_add": "{n, plural, other {导入 # 段经历}}",
+    "now": "至今"
   },
   "trash": {
     "open": "回收站",
@@ -477,6 +493,7 @@
     "delete_events": "删除日程",
     "delete_experiences": "删除经历",
     "purge_cards": "永久删除申请",
+    "drop_draft": "丢弃草稿",
     "clear_sample": "删除示例",
     "count": "数量",
     "company": "公司",
@@ -508,6 +525,7 @@
     "no_limit": "这道题没有字数限制。",
     "storage": "无法保存到这台电脑，请重试。",
     "failed": "操作未成功，请重试。",
-    "retry": "重试"
+    "retry": "重试",
+    "take": "这段内容已经导入过或已不存在。请重新选择。"
   }
 }

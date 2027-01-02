@@ -1,0 +1,82 @@
+{
+  "id": "content_calendar",
+  "version": "0.1.5",
+  "manifestVersion": 1,
+  "harness": 2,
+  "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
+  "minAppVersion": "0.1.150",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "content",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/content_calendar",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu",
+    "header": "own"
+  },
+  "app": {
+    "icon": "megaphone", "tile": "rose", "dock": true, "window": { "width": 1240, "height": 820 },
+    "widgets": [
+      { "id": "next", "title": "$t:widget.next", "entry": "ui/widget.html", "w": 2, "h": 2 },
+      { "id": "week", "title": "$t:widget.week", "entry": "ui/widget.html", "w": 2, "h": 1 }
+    ]
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "default": "auto"
+    },
+    {
+      "key": "remind",
+      "type": "toggle",
+      "label": "$t:settings.remind",
+      "description": "$t:settings.remind_desc",
+      "default": true
+    }
+  ],
+  "mcp": {
+    "name": "content-calendar",
+    "args": [
+      "mcp"
+    ]
+  },
+  "provides": [
+    {
+      "method": "content_calendar_planned_posts",
+      "about": "Posts still to go up from the moment `from` until `to` (RFC 3339, both needed, `to` not counted), without the sample: scheduled ones, also when their time passed and they are not marked as posted, and drafts with a time. In `result`: `dates`, the earliest first: id, at (the moment in UTC), draft, title (or the beginning of the text, at most 60 letters; null without a text) and channels (names of the services). One post for several channels at the same time is one row. `more`: there were over 500 posts, so the last ones are left out. No full text, pictures or account names."
+    }
+  ],
+  "requires": {
+    "plugins": [],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [
+      "*"
+    ],
+    "filesystem": [
+      "data"
+    ],
+    "run": []
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ]
+}

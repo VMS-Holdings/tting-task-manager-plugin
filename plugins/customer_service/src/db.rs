@@ -11,17 +11,12 @@ const MIGRATIONS: [&str; 4] = [
     include_str!("../migrations/0004_inbox.sql"),
 ];
 
-/// `TTING_TASK_MANAGER_PLUGIN_DB` (or `host.db_path`), else `<data>/customer_service.sqlite`.
+/// `host.db_path` or `PLUGIN_DB` of the app, else `<data>/customer_service.sqlite`.
 pub fn db_path(data: &Path, given: Option<&str>) -> PathBuf {
     given
         .filter(|s| !s.is_empty())
         .map(PathBuf::from)
-        .or_else(|| {
-            std::env::var("TTING_TASK_MANAGER_PLUGIN_DB")
-                .ok()
-                .filter(|s| !s.is_empty())
-                .map(PathBuf::from)
-        })
+        .or_else(|| crate::util::app_env("PLUGIN_DB").map(PathBuf::from))
         .unwrap_or_else(|| data.join("customer_service.sqlite"))
 }
 

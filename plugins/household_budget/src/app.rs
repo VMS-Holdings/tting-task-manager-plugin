@@ -2,11 +2,11 @@
 use crate::amount::Money;
 use crate::host::Host;
 use crate::ledger::{self, Bad, Entry};
-use crate::month::{ENOUGH, Month};
+use crate::month::{ENOUGH, Month, Own};
 use crate::reader::{self, Ctx};
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock, opt, s, user};
 use crate::text::Texts;
-use crate::{cats, day, db, look, sample, tools};
+use crate::{cats, day, db, look, offers, sample, tools};
 use chrono::NaiveDate;
 use rusqlite::Connection;
 use serde_json::{Value, json};
@@ -38,9 +38,9 @@ pub struct App {
     looking: Mutex<HashSet<String>>,
 }
 
-pub const METHODS: [&str; 18] = [
+pub const METHODS: [&str; 20] = [
     "state", "rev", "clock.set", "read", "read.stop", "draft.save", "file.read", "entries.add", "entries.update", "entries.delete", "entries.restore", "entries.undo", "budgets.save",
-    "currency.set", "sample.load", "sample.clear", "look", "last_month",
+    "currency.set", "sample.load", "sample.clear", "look", "last_month", "offers.read", "offers.mark",
 ];
 
 impl App {
@@ -117,7 +117,26 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep_lang();
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut told = tools::contract();
+        (told["methods"], told["tools"]) = (json!([&METHODS[..], &tools::GIVES[..]].concat()), json!(tools::list(false)));
+        (told["tick"], told["page"], told["events"]) = (json!(false), json!(false), json!(false));
+        Ok(told)
+    }
+
+    /// What a person's own entries of a month add up to, without the sample.
+    pub fn month_total(&self, args: &Value) -> Rpc {
+        let c = self.db()?;
+        let m = self.month(&c, opt(args, "month").as_deref())?;
+        let own = Own::of(&m.entries);
+        Ok(json!({ "month": m.name, "currency": self.money(&c)?.cur, "income": own.income, "expense": own.expense }))
+    }
+
+    pub fn period_total(&self, args: &Value) -> Rpc {
+        let c = self.db()?;
+        let date = |k: &str| day::read(&s(args, k)).ok_or_else(|| user("bad.date"));
+        let (from, to) = (date("from")?, date("to")?);
+        let own = Own::of(&ledger::between(&c, from, to)?);
+        Ok(json!({ "from": day::write(from), "to": day::write(to), "currency": self.money(&c)?.cur, "income": own.income, "expense": own.expense, "entries": own.entries }))
     }
 
     fn state(&self, args: &Value) -> Rpc {
@@ -129,7 +148,7 @@ impl App {
             "rev": db::rev(&c)?, "today": day::write(self.today()), "this_month": day::month_of(self.today()), "currency": money.cur, "places": money.places(),
             "empty": ledger::is_empty(&c)?, "sample": { "entries": entries, "budgets": budgets }, "month": m.json(), "entries": m.entries.iter().map(Entry::json).collect::<Vec<_>>(),
             "look": look::kept(&c, &m)?, "looking": lock(&self.looking).contains(&m.name), "enough": m.spendings() >= ENOUGH, "enough_at": ENOUGH,
-            "draft": draft(&c)?, "expense": cats::EXPENSE, "income": cats::INCOME,
+            "draft": draft(&c)?, "offers": offers::of(&c, &money, &m, self.today())?.json(), "expense": cats::EXPENSE, "income": cats::INCOME,
         }))
     }
 
@@ -184,7 +203,10 @@ impl App {
         let tx = c.transaction()?;
         let ids = ledger::add(&tx, &money, &entries, &batch)?;
         for (e, _) in entries.iter().zip(rows).filter(|(_, v)| v["learn"] == true) {
-            ledger::learn(&tx, e)?;
+            ledger::learn(&tx, &e.kind, &e.memo, &e.category)?;
+        }
+        for (id, v) in ids.iter().zip(rows).filter(|(_, v)| v["from"].is_object()) {
+            offers::take(&tx, &v["from"], *id)?;
         }
         if args["close_draft"] == true {
             db::put_setting(&tx, "draft", &Value::Null)?;
@@ -205,7 +227,7 @@ impl App {
         let was = ledger::get(&tx, id)?.ok_or_else(|| user("error.gone"))?;
         ledger::update(&tx, id, &e)?;
         if was.kind == e.kind && was.category != e.category {
-            ledger::learn(&tx, &e)?;
+            ledger::learn(&tx, &e.kind, &e.memo, &e.category)?;
         }
         tx.commit()?;
         Ok(json!({ "ids": [id], "months": [&e.date[..7]] }))
@@ -285,23 +307,25 @@ impl App {
             "entries.restore" => self.write(|c| Ok(json!({ "ids": ledger::restore(c, &args["removed"])? }))),
             "entries.undo" => self.write(|c| Ok(json!({ "n": ledger::undo(c, &s(args, "batch"))? }))),
             "budgets.save" => self.save_budgets(args),
-            "currency.set" => self.write(|c| {
-                ledger::set_currency(c, &s(args, "currency"))?;
-                // Amounts of a waiting preview are in the smallest unit of the currency before.
-                let text = db::setting(c, "draft")?["text"].clone();
-                db::put_setting(c, "draft", &json!({ "text": text }))?;
-                Ok(Value::Null)
-            }),
+            "currency.set" => self.write(|c| ledger::set_currency(c, &s(args, "currency")).map(|()| Value::Null)),
             "sample.load" => {
                 let texts = self.env().texts;
                 self.write(|c| Ok(json!({ "added": sample::load(c, &self.money(c)?, &texts, self.today())? })))
             }
             "sample.clear" => self.write(|c| sample::clear(c).map(|_| Value::Null)),
             "look" => self.look(args),
+            "offers.read" => {
+                let month = self.month(&self.db()?, opt(args, "month").as_deref())?.name;
+                offers::refresh(self, &month)?;
+                let c = self.db()?;
+                Ok(offers::of(&c, &self.money(&c)?, &self.month(&c, Some(&month))?, self.today())?.json())
+            }
+            "offers.mark" => self.write(|c| offers::mark(c, args["offers"].as_array().map_or(&[], Vec::as_slice), &s(args, "mark")).map(|()| Value::Null)),
             "last_month" => {
                 let c = self.db()?;
                 Ok(json!(self.month(&c, None)?.last))
             }
+            _ if tools::GIVES.contains(&name) => tools::call(self, name, args, None, false),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }
     }

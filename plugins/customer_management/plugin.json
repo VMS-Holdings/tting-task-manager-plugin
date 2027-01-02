@@ -1,0 +1,104 @@
+{
+  "id": "customer_management",
+  "version": "0.2.2",
+  "manifestVersion": 1,
+  "harness": 2,
+  "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
+  "minAppVersion": "0.1.150",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "common",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/customer_management",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "app": {
+    "icon": "handshake",
+    "tile": "blue",
+    "dock": true,
+    "window": {
+      "width": 1180,
+      "height": 760
+    },
+    "widgets": [
+      { "id": "tasks", "title": "$t:widget.tasks", "entry": "ui/widget.html", "w": 2, "h": 1 },
+      { "id": "deals", "title": "$t:widget.deals", "entry": "ui/widget.html", "w": 2, "h": 1 }
+    ]
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "default": "auto"
+    }
+  ],
+  "mcp": {
+    "name": "customer-management",
+    "args": [
+      "mcp"
+    ]
+  },
+  "requires": {
+    "plugins": [
+      {
+        "id": "hr_records",
+        "range": "^0.1",
+        "methods": [
+          "hr_records_own_staff"
+        ]
+      },
+      {
+        "id": "sales_ledger",
+        "range": "^0.1",
+        "methods": [
+          "sales_ledger_owed_on_day"
+        ]
+      },
+      {
+        "id": "quotes_invoices",
+        "range": "^0.1",
+        "methods": [
+          "quotes_invoices_money_due"
+        ]
+      }
+    ],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [],
+    "filesystem": [
+      "data"
+    ],
+    "run": []
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ],
+  "provides": [
+    {
+      "method": "customer_management_dates",
+      "about": "Dates of the person's own records, without the sample and the trash, from the day `from` to the day `to` (YYYY-MM-DD, both counted). In `result`: `dates`, the earliest first: id, kind (task: a to-do that is not done; meeting: one that was not canceled or missed; close: the planned closing day of an open deal), title, date, time (HH:MM or null), end_date, end_time (null unless it is a meeting) and done. `more`: there were over 500, so the last ones are left out. No notes and no amounts."
+    },
+    {
+      "method": "customer_management_companies",
+      "about": "The person's own companies by name, without the sample and the trash. Takes `q` (words that are all in the name) and `limit` (1 to 50, 20 without it). In `result`: `total`: how many fit. `companies`: id, name and from (a list of the plugin and id each was taken from). No contacts, conversations or amounts."
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "short": {
+    "title": "$t:short.title"
+  },
+  "icon": "scroll-text",
+  "screens": [
+    {
+      "image": "due",
+      "title": "$t:screens.due.title",
+      "body": "$t:screens.due.body"
+    },
+    {
+      "image": "hire",
+      "title": "$t:screens.hire.title",
+      "body": "$t:screens.hire.body"
+    },
+    {
+      "image": "read",
+      "title": "$t:screens.read.title",
+      "body": "$t:screens.read.body"
+    }
+  ],
+  "good": [
+    {
+      "image": "good-option",
+      "title": "$t:good.option.title",
+      "body": "$t:good.option.body"
+    },
+    {
+      "image": "good-plan",
+      "title": "$t:good.plan.title",
+      "body": "$t:good.plan.body"
+    },
+    {
+      "image": "good-vessels",
+      "title": "$t:good.vessels.title",
+      "body": "$t:good.vessels.body"
+    }
+  ],
+  "steps": [
+    {
+      "image": "step-paste",
+      "title": "$t:steps.paste.title",
+      "body": "$t:steps.paste.body"
+    },
+    {
+      "image": "step-check",
+      "title": "$t:steps.check.title",
+      "body": "$t:steps.check.body"
+    },
+    {
+      "image": "step-due",
+      "title": "$t:steps.due.title",
+      "body": "$t:steps.due.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.text.title",
+        "body": "$t:flow.from.text.body"
+      },
+      {
+        "title": "$t:flow.from.terms.title",
+        "body": "$t:flow.from.terms.body"
+      },
+      {
+        "title": "$t:flow.from.others.title",
+        "body": "$t:flow.from.others.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.read.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.count.title"
+      },
+      {
+        "title": "$t:flow.work.write.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.due.title",
+        "body": "$t:flow.to.due.body"
+      },
+      {
+        "title": "$t:flow.to.paper.title",
+        "body": "$t:flow.to.paper.body"
+      },
+      {
+        "title": "$t:flow.to.share.title",
+        "body": "$t:flow.to.share.body"
+      }
+    ]
+  }
+}

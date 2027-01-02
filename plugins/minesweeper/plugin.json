@@ -1,0 +1,57 @@
+{
+  "id": "minesweeper",
+  "version": "0.1.1",
+  "manifestVersion": 1,
+  "harness": 1,
+  "minAppVersion": "0.1.0",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "leisure",
+  "publisher": "tting official",
+  "channel": "beta",
+  "server": {
+    "bin": "bin/minesweeper",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu",
+    "header": "own"
+  },
+  "app": {
+    "icon": "flag",
+    "tile": "teal",
+    "dock": true,
+    "window": {
+      "width": 880,
+      "height": 700
+    }
+  },
+  "slots": [],
+  "settings": [],
+  "mcp": {
+    "name": "minesweeper",
+    "args": [
+      "mcp"
+    ]
+  },
+  "requires": {
+    "plugins": [],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [],
+    "filesystem": [
+      "data"
+    ],
+    "run": []
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ]
+}

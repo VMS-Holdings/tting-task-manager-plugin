@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Cole um texto e as datas vão para o calendário" },
   "screens": {
     "home": {
       "title": "Todas as suas datas em um mês",
@@ -35,7 +36,7 @@
       },
       "others": {
         "title": "Datas de outras fontes",
-        "body": "Tarefas, assinaturas, notas de trabalho e aulas. Só leitura"
+        "body": "Tarefas, assinaturas, notas de trabalho, aulas, candidaturas, valores a receber e publicações. Só leitura"
       }
     },
     "work": {

@@ -1,0 +1,78 @@
+{
+  "short": { "title": "El próximo mantenimiento de cada barco, ya calculado" },
+  "screens": {
+    "home": {
+      "title": "Ve lo que está vencido en cada buque",
+      "body": "Cada buque muestra cuántos trabajos vencidos tiene y cuántos son críticos. Pulsa un número para abrir sus trabajos."
+    },
+    "parts": {
+      "title": "Encuentra trabajos por componente",
+      "body": "Elige el motor principal en el árbol y verás también los trabajos vencidos de sus cilindros y pistones."
+    },
+    "year": {
+      "title": "Mira el plan de todo el año",
+      "body": "Por buque y por mes: cuántos trabajos hay, cuánto cuestan y cuándo toca dique seco o escala."
+    }
+  },
+  "good": {
+    "fleet": {
+      "title": "Lo que se repite se anota una vez",
+      "body": "Anótalo en «Trabajos comunes» y elige los buques: el trabajo se crea en el componente que corresponde en cada uno."
+    },
+    "move": {
+      "title": "Queda claro por qué se aplazó",
+      "body": "Para cambiar una fecha hay que indicar el motivo y pedir aprobación. También se ve cuántas veces se ha cambiado."
+    }
+  },
+  "steps": {
+    "start": {
+      "title": "Mira el ejemplo o importa tu plan",
+      "body": "Pega el texto o elige un archivo de Excel y la IA separa componentes, trabajos e intervalos. Solo se añaden las filas que revisas y eliges."
+    },
+    "cycle": {
+      "title": "Anota el intervalo y se fija la próxima fecha",
+      "body": "Puedes combinar fechas, horas de marcha y escalas. Vence en la fecha que llegue antes."
+    },
+    "log": {
+      "title": "Al terminar, pulsa «Completar» o pega el parte",
+      "body": "Pega el texto en «Anotar un parte» y la IA encuentra los trabajos hechos. Revisa, guarda y se calcula la próxima fecha."
+    }
+  },
+  "flow": {
+    "from": {
+      "sheet": {
+        "title": "Plan de mantenimiento",
+        "body": "Texto pegado, CSV o Excel"
+      },
+      "log": {
+        "title": "Parte de trabajo",
+        "body": "Texto con lo que se ha hecho"
+      },
+      "hours": {
+        "title": "Horas de marcha",
+        "body": "Horas acumuladas del contador"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Encontrar componentes, intervalos y trabajos hechos"
+      },
+      "count": {
+        "title": "Calcular la próxima fecha"
+      },
+      "order": {
+        "title": "Decidir qué va primero"
+      }
+    },
+    "to": {
+      "jobs": {
+        "title": "Trabajos y plan anual",
+        "body": "Los datos se guardan solo en este equipo"
+      },
+      "history": {
+        "title": "Historial e informes",
+        "body": "Se pueden exportar a Excel"
+      }
+    }
+  }
+}

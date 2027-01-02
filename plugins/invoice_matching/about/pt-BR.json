@@ -1,0 +1,63 @@
+{
+  "short": { "title": "Veja na hora o que a fatura tem de diferente do pedido" },
+  "screens": {
+    "home": {
+      "title": "Primeiro, as faturas a revisar",
+      "body": "No topo ficam os valores por status e os vencimentos. Das faturas sem decisão, as que precisam de revisão vêm primeiro."
+    },
+    "match": {
+      "title": "Lado a lado com o pedido",
+      "body": "Cada linha mostra o valor do pedido e o da fatura. A conferência e os valores são calculados por regras fixas, não pela IA."
+    },
+    "decide": {
+      "title": "Em espera, rejeitada ou aprovada",
+      "body": "Escreva um comentário e decida: tudo fica no histórico. Não faz pagamentos nem lançamentos contábeis."
+    }
+  },
+  "steps": {
+    "add": {
+      "title": "Carregue a fatura e os campos são preenchidos",
+      "body": "Aceita PDF, fotos e arquivos de texto. Você pode comparar os valores lidos com o original e corrigi-los."
+    },
+    "compare": {
+      "title": "Abra a fatura e veja as diferenças",
+      "body": "No topo aparece quanto difere e por quê, e os itens diferentes ficam marcados."
+    },
+    "decide": {
+      "title": "Escreva um comentário e clique em “Confirmar aprovação”",
+      "body": "O botão muda quando você escolhe “Aprovada”. Uma fatura a revisar também pode ser aprovada se você escrever um comentário."
+    }
+  },
+  "flow": {
+    "from": {
+      "invoice": {
+        "title": "Faturas recebidas",
+        "body": "PDF, fotos, texto colado"
+      },
+      "order": {
+        "title": "Cópias de pedidos e custos previstos",
+        "body": "Por arquivo ou digitados"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Ler a fatura",
+        "body": "O conteúdo do arquivo é enviado ao modelo de IA. Se você desativar, a leitura é feita só por regras. Para ler fotos, o Claude precisa estar neste computador."
+      },
+      "compare": {
+        "title": "Comparar com regras",
+        "body": "Verifica valores, quantidades, duplicidades e mudanças de conta. Para obter o câmbio, só a data e as moedas são enviadas."
+      },
+      "ask": {
+        "title": "Redigir a pergunta",
+        "body": "Um texto para perguntar ao fornecedor sobre as diferenças. Não é enviado."
+      }
+    },
+    "to": {
+      "decision": {
+        "title": "Decisão e histórico",
+        "body": "Os dados ficam salvos neste computador. Não faz pagamentos nem lançamentos contábeis."
+      }
+    }
+  }
+}

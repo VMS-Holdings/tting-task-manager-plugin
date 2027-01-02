@@ -1,0 +1,79 @@
+{
+  "short": {
+    "title": "Ne perdez plus aucun client de vue"
+  },
+  "screens": {
+    "board": {
+      "title": "Vos affaires, étape par étape",
+      "body": "Chaque affaire est une carte dans son étape. Chaque étape affiche le nombre et le montant, et vous glissez la carte vers la suivante."
+    },
+    "record": {
+      "title": "Tous les échanges sur un écran",
+      "body": "Appels, rendez-vous et notes sont classés par date. Vous pouvez demander à l’IA un résumé et la prochaine étape."
+    },
+    "paste": {
+      "title": "Collez vos notes d’appel",
+      "body": "L’IA les répartit en contacts, entreprises, activités et tâches. Rien n’est enregistré avant votre vérification."
+    }
+  },
+  "good": {
+    "stuck": {
+      "title": "Quand une affaire s’arrête sans qu’on le remarque",
+      "body": "Les affaires restées longtemps dans une étape sont signalées, avec le nombre de jours sans contact."
+    },
+    "history": {
+      "title": "Quand vous ne savez plus ce qui s’est dit la dernière fois",
+      "body": "Ouvrez un contact ou une affaire : ses appels et ses notes s’affichent dans l’ordre."
+    },
+    "list": {
+      "title": "Quand vos contacts sont dispersés dans plusieurs fichiers",
+      "body": "Importez vos fichiers CSV ou Excel (XLSX), puis cherchez et filtrez dans une seule liste."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Collez vos notes d’appel et cliquez sur « Organiser »",
+      "body": "Corrigez ce qu’il faut à l’écran de vérification, puis enregistrez. Vous pouvez aussi tout saisir à la main, sans IA."
+    },
+    "move": {
+      "title": "Quand l’affaire avance, déplacez sa carte",
+      "body": "Le total et le montant pondéré (montant multiplié par la probabilité de gain) changent aussitôt."
+    },
+    "today": {
+      "title": "Voyez dans « Tâches » qui contacter aujourd’hui",
+      "body": "Les tâches en retard et celles du jour sont séparées. Cliquez sur le cercle quand c’est fait."
+    }
+  },
+  "flow": {
+    "from": {
+      "talk": {
+        "title": "Vos échanges",
+        "body": "Notes d’appel, e-mails, texte de cartes de visite"
+      },
+      "sheet": {
+        "title": "Votre liste de clients",
+        "body": "Fichiers CSV ou XLSX, ou tableau collé"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Répartir en contacts, entreprises, activités et tâches"
+      },
+      "link": {
+        "title": "Retrouver et associer les contacts et entreprises identiques"
+      },
+      "sum": {
+        "title": "Calculer le montant de chaque étape"
+      },
+      "next": {
+        "title": "Résumer les échanges et suggérer la prochaine étape"
+      }
+    },
+    "to": {
+      "board": {
+        "title": "Affaires par étape et tâches",
+        "body": "Les données sont enregistrées sur cet ordinateur. Quand l’IA intervient, seul le texte nécessaire est envoyé au modèle."
+      }
+    }
+  }
+}

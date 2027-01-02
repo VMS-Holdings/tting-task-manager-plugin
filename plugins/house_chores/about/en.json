@@ -1,0 +1,78 @@
+{
+  "short": { "title": "See whose turn it is today" },
+  "screens": {
+    "day": {
+      "title": "What to do today",
+      "body": "A week’s plan is made for each person automatically. Today’s chores show up with the points earned so far."
+    },
+    "rooms": {
+      "title": "How clean each room is",
+      "body": "Bars show the time since each chore was last done, so you can start with the most urgent."
+    },
+    "house": {
+      "title": "Who did what",
+      "body": "Finished chores are kept by date and person, and points add up on the leaderboard."
+    }
+  },
+  "good": {
+    "week": {
+      "title": "Homes where some days are busier",
+      "body": "Set how much each person does on each day of the week, and the plan follows. Days off work too."
+    },
+    "fair": {
+      "title": "Homes that want a fair split",
+      "body": "AI looks at what each person can do and how much, then suggests who takes what and why. Only what you pick changes."
+    },
+    "kids": {
+      "title": "Homes where kids help too",
+      "body": "When a child finishes a chore, someone else in the family checks it before the points count."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Describe your home in “Write it out”",
+      "body": "AI sorts it into rooms and chores. Check and edit them, then create them. You can also pick from suggestions."
+    },
+    "done": {
+      "title": "Click a chore, then “Done”",
+      "body": "Click the person at the top right to switch, so the whole family can share one computer."
+    },
+    "tell": {
+      "title": "Write what’s new in “Say what changed”",
+      "body": "Write who is busy or who did what yesterday, and you see the changes first. Only the ones you pick are applied."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "What you write",
+        "body": "Your home, what changed"
+      },
+      "done": {
+        "title": "Finished chores",
+        "body": "Who did it and when"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Sort the text into rooms and chores"
+      },
+      "who": {
+        "title": "Suggest who does what"
+      },
+      "plan": {
+        "title": "Plan the week"
+      }
+    },
+    "to": {
+      "day": {
+        "title": "Today’s chores for each person",
+        "body": "Copy as text and send to the family"
+      },
+      "log": {
+        "title": "History and leaderboard",
+        "body": "Saved only on this computer"
+      }
+    }
+  }
+}

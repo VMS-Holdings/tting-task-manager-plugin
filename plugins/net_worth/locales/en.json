@@ -6,6 +6,12 @@
     "model": "AI model",
     "model_desc": "Used to sort what you paste and to explain what changed. Auto uses the model the app picks."
   },
+  "widget": {
+    "net": "Net worth",
+    "due": "Coming due",
+    "net_empty": "Add your items and your net worth shows here",
+    "due_empty": "No item has an end date"
+  },
   "kind": {
     "cash": "Cash & deposits",
     "invest": "Investments",
@@ -218,6 +224,16 @@
     "closed": "Closed",
     "added": "New"
   },
+  "budget": {
+    "title": "Household budget",
+    "days": "{from} to {to}",
+    "income": "Income",
+    "expense": "Spending",
+    "left": "Left over",
+    "over": "Overspent",
+    "note": "This is what your household budget holds. It is not added to your net worth.",
+    "read": "Read on {date}."
+  },
   "look": {
     "go": "See why it changed",
     "busy": "Looking",
@@ -225,6 +241,7 @@
     "retry": "Try again",
     "stop": "Stop",
     "sent": "Only item names and whether they went up or down are sent to an AI model. Amounts are not sent.",
+    "sent_budget": "Only item names, whether they went up or down, and whether income or spending is larger in your household budget are sent to an AI model. Amounts are not sent.",
     "changed": "The values have changed",
     "no_model": "Worked out without AI",
     "best": "Rose most",
@@ -284,6 +301,11 @@
     },
     "stale": {
       "any": "Some values are old. With new ones, your net worth will be more accurate."
+    },
+    "budget": {
+      "up": "Your household budget has more income than spending for the same days.",
+      "down": "Your household budget has more spending than income for the same days.",
+      "same": "Your household budget has as much income as spending for the same days."
     }
   },
   "panel": {

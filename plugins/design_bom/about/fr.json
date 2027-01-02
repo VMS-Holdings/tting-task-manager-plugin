@@ -1,0 +1,64 @@
+{
+  "short": { "title": "Quel plan utiliser, et à partir de quand" },
+  "screens": {
+    "home": {
+      "title": "Commencez par les urgences du jour",
+      "body": "Lots produits avec l’ancienne version, fournisseurs en retard de confirmation et ordres de modification à approuver : tout est réuni sur le premier écran."
+    },
+    "item": {
+      "title": "Quelle version s’applique, et depuis quand",
+      "body": "Une frise montre le jour du changement de version et le lot de départ. La nomenclature et les plans suivent juste en dessous."
+    },
+    "board": {
+      "title": "Les plans détenus par chaque fournisseur",
+      "body": "Voyez dans un seul tableau quelle version chaque fournisseur a reçue et s’il l’a confirmée."
+    }
+  },
+  "steps": {
+    "add": {
+      "title": "Importez le fichier de nomenclature",
+      "body": "Ajoutez un fichier Excel ou CSV : l’IA associe les colonnes et relie les pièces existantes. Vérifiez, puis enregistrez."
+    },
+    "change": {
+      "title": "Validez la nouvelle version par un ordre de modification",
+      "body": "Ajoutez les articles modifiés et indiquez la date ou le lot de départ. Une fois l’ordre approuvé, la version A passe à B."
+    },
+    "send": {
+      "title": "Envoyez aux fournisseurs et notez leurs réponses",
+      "body": "Téléchargez le dossier de plans et de nomenclatures, puis joignez-le à votre e-mail. Collez la réponse reçue : l’IA note qui a confirmé quoi."
+    }
+  },
+  "flow": {
+    "from": {
+      "bom": {
+        "title": "Fichiers de nomenclature et plans",
+        "body": "Excel, CSV, PDF, DXF, images"
+      },
+      "mail": {
+        "title": "E-mails et notes de réunion",
+        "body": "Demandes de modification, réponses des fournisseurs"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Repérer et remplir articles, dates et versions"
+      },
+      "version": {
+        "title": "Changer de version par ordre de modification"
+      },
+      "watch": {
+        "title": "Comparer lots et fournisseurs à la nouvelle version"
+      }
+    },
+    "to": {
+      "todo": {
+        "title": "À vérifier",
+        "body": "Les données restent sur cet ordinateur"
+      },
+      "pack": {
+        "title": "Dossier pour le fournisseur",
+        "body": "Plans, nomenclature Excel, note des changements"
+      }
+    }
+  }
+}

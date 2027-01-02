@@ -1,0 +1,28 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+:root { --late: #bd241c; --late-fill: #d93c31; --sea: #0b6a70; --sea-soft: #e0f0ef; }
+[data-theme="dark"] { --late: #ff938a; --late-fill: #d9584e; --sea: #62bfc2; --sea-soft: #17383a; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 13px; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; text-align: left; }
+b { font-weight: 650; }
+.late { color: var(--late); }
+.clip { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--sea); outline-offset: -2px; }
+#widget { height: 100%; }
+.counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; height: 64px; margin-bottom: 4px; }
+.counts button { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; height: 30px; padding: 0 9px; border-radius: 7px; background: var(--sea-soft); }
+.counts span { min-width: 0; font-size: 12px; line-height: 1.1; overflow-wrap: anywhere; }
+.counts b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.counts .zero { color: var(--ink2); font-weight: 500; }
+.row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 7px; width: 100%; height: 30px; padding: 0 9px; border-radius: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.row.low { grid-template-columns: auto minmax(0, auto) minmax(0, 1fr) auto; height: 28px; }
+.row:hover, .one:hover, .nothing:hover { background: var(--hover); }
+.row .clip:not(b), .end { color: var(--ink2); }
+.row .end { white-space: nowrap; }
+.row .end.late { color: var(--late); font-weight: 600; }
+.mark { width: 7px; height: 7px; border-radius: 50%; background: var(--sea); }
+.mark.late { background: var(--late-fill); }
+.one, .nothing { display: flex; flex-direction: column; justify-content: center; width: 100%; height: 100%; margin: 0; padding: 0 10px; border-radius: 8px; }
+.one b { font-size: 32px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.one span { color: var(--ink2); font-size: 12px; line-height: 1.25; }
+.nothing { color: var(--ink2); align-items: center; text-align: center; }

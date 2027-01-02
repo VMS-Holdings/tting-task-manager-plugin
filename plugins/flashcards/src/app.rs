@@ -39,7 +39,7 @@ pub struct Env {
     pub lang: String,
     pub config: Value,
     pub texts: Texts,
-    /// Another day in place of today, for checks.
+    /// Another day in place of today, for the tests.
     pub today: Option<NaiveDate>,
 }
 
@@ -52,7 +52,7 @@ pub struct App {
 }
 
 pub const METHODS: &[&str] = &[
-    "state", "rev", "clock.set", "decks.add", "decks.update", "decks.delete", "deck", "cards.add", "cards.get", "cards.update", "cards.move", "cards.delete",
+    "state", "rev", "decks.add", "decks.update", "decks.delete", "deck", "cards.add", "cards.get", "cards.update", "cards.move", "cards.delete",
     "stats", "make.state", "make.draft", "make.start", "make.split", "make.stop", "make.target", "make.update", "make.choose", "make.save", "make.discard",
     "study.options", "study.start", "study.state", "study.answer", "study.grade", "study.verdict", "study.next", "study.end", "sample.load", "sample.clear",
 ];
@@ -79,6 +79,11 @@ impl App {
         let db = std::env::temp_dir().join(format!("flashcards-{}", db::batch())).join("test.sqlite");
         *lock(&app.env) = Env { db, lang: lang.into(), config: json!({}), texts: Texts::load(Path::new(env!("CARGO_MANIFEST_DIR"))), today: day::read(today) };
         app
+    }
+
+    #[cfg(test)]
+    pub fn set_today(&self, date: &str) {
+        lock(&self.env).today = day::read(date);
     }
 
     pub fn env(&self) -> Env {
@@ -151,7 +156,8 @@ impl App {
             }
             Ok(Value::Null)
         });
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false),
+            "asks": tools::asking(), "left_out": tools::left_out(), "data": tools::data() }))
     }
 
     /// One change in one transaction.
@@ -312,10 +318,6 @@ impl App {
         match name {
             "state" => self.state(),
             "rev" => Ok(json!({ "rev": db::rev(&self.db()?)?, "today": now.day() })),
-            "clock.set" => {
-                lock(&self.env).today = day::read(&s(args, "date"));
-                Ok(Value::Null)
-            }
             "decks.add" => self.write(|c| Ok(json!({ "id": store::add_deck(c, &now, &s(args, "name"), &s(args, "kind"), false)? }))),
             "decks.update" => self.write(|c| {
                 store::update_deck(c, id("error.no_deck")?, args["name"].as_str(), args["kind"].as_str())?;
@@ -335,7 +337,7 @@ impl App {
             _ if name.starts_with("cards.") && METHODS.contains(&name) => self.cards(name, args),
             "stats" => stats::json(&self.db()?, &now, args["deck"].as_i64()),
             _ if name.starts_with("make.") => self.make(name, args),
-            "study.options" => self.write(|c| Ok(db::put_setting(c, "study", &json!({ "direction": args["direction"], "method": args["method"] })).map(|_| Value::Null)?)),
+            "study.options" => self.write(|c| study::set_options(c, &s(args, "direction"), &s(args, "method")).map(|_| Value::Null)),
             "study.start" => self.start(args),
             "study.state" => self.study(&self.db()?),
             "study.answer" => {

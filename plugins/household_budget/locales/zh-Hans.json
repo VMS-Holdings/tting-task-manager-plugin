@@ -127,6 +127,31 @@
     "last": "上个月 {amount}",
     "saved": "预算已保存"
   },
+  "planned": {
+    "title": "{n, plural, other {还没记的订阅费 # 笔}}",
+    "left": "付完后还剩 {amount}",
+    "over": "付完后会超出预算 {amount}",
+    "unsure": "{n, plural, other {有 # 笔（{amount}）好像已经记过，暂未计入。请在项目中确认}}",
+    "written": "{n, plural, other {已扣除记过的订阅费 # 笔}}"
+  },
+  "offers": {
+    "title": "可以记入的项目",
+    "panel": "记入账本",
+    "take": "记入",
+    "skip": "忽略",
+    "skip_all": "{n, plural, other {全部忽略（# 项）}}",
+    "skipped": "{n, plural, other {已忽略 # 项}}",
+    "more": "{n, plural, other {再显示 # 项}}",
+    "same": "是同一笔",
+    "apart": "不是",
+    "twin": "和这条记录是同一笔吗？{entry}",
+    "no_amount": "金额由你填写",
+    "other": "{n, plural, other {{name}：未计入其他货币的 # 项}}",
+    "read_on": "{name}：现在没有回应，这是 {date} 读取的内容",
+    "from_subscriptions": "订阅管理",
+    "from_quotes_invoices": "报价与请款",
+    "from_grocery_list": "购物清单"
+  },
   "cats": {
     "title": "按分类支出"
   },
@@ -277,6 +302,15 @@
     "nothing": "请选择要保存的记录",
     "gone": "该记录已被删除",
     "currency": "不支持该货币",
-    "currency_fixed": "已有记录或预算，无法更改货币"
+    "currency_fixed": "已有记录或预算，无法更改货币",
+    "offer_taken": "这一项已经记入了"
+  },
+  "widget": {
+    "month": "本月",
+    "budgets": "各分类预算",
+    "left": "剩余预算",
+    "over": "超出预算",
+    "empty": "还没有记录。点按这里，写下花了什么钱。",
+    "no_budgets": "给分类设置预算后，就能看到还剩多少。"
   }
 }

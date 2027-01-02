@@ -1,9 +1,11 @@
 use crate::app::App;
-use crate::mcp::Server;
 use crate::rpc::lock;
 use crate::{amount, find_app_env, remind, subs, tools};
 use serde_json::{Value, json};
 use std::sync::Arc;
+
+mod assistant;
+mod stored;
 
 const TODAY: &str = "2026-12-29";
 
@@ -597,9 +599,9 @@ fn speaks_every_language() {
         let s = state(&app);
         assert_eq!(s["review"]["cards"].as_array().unwrap().len(), 4, "{lang}");
         let texts = app.env().texts;
-        let delete = tools::card(&app, "subscriptions_edit", &json!({ "action": "delete", "ids": [1, 2, 3, 4, 5, 6] }), lang).unwrap();
-        let clear = tools::card(&app, "subscriptions_edit", &json!({ "action": "clear_sample" }), lang).unwrap();
-        let money = tools::card(&app, "subscriptions_edit", &json!({ "action": "set_currency", "currency": "GBP" }), lang).unwrap();
+        let delete = tools::card(&app, tools::EDIT, &json!({ "action": "delete", "ids": [1, 2, 3, 4, 5, 6] }), lang).unwrap();
+        let clear = tools::card(&app, tools::SAMPLE, &json!({ "action": "clear" }), lang).unwrap();
+        let money = tools::card(&app, tools::SETTINGS, &json!({ "action": "set_currency", "currency": "GBP" }), lang).unwrap();
         let said = json!([s["subs"], s["review"], delete["title"], delete["rows"], clear["title"], clear["rows"], money["title"], money["rows"]]).to_string();
         for part in ["sample.", "sentence.", "cat.", "card.", "{n}", "{name}"] {
             assert!(!said.contains(part), "{lang}: {part} in {said}");
@@ -835,126 +837,6 @@ fn leaves_the_amount_out_when_it_does_not_know_it() {
     one(&app, json!({ "name": "이용권 둘", "amount": 1_000, "date": "2027-01-05", "autorenew": false }));
     one(&app, json!({ "name": "빵", "amount": 1_000, "date": "2027-01-04" }));
     assert_eq!(remind::check(&app).unwrap(), Some(("notice.both", json!({ "name": "빵", "n": 1 }))));
-}
-
-// ---------- the assistant's tools ----------
-
-fn edit(app: &App, args: Value) -> Result<Value, String> {
-    tools::call(app, "subscriptions_edit", &args, None, false).map(|v| v["result"].clone()).map_err(|e| e.1)
-}
-
-fn approved(app: &App, args: &Value) -> Result<Value, String> {
-    let card = tools::card(app, "subscriptions_edit", args, "ko").map_err(|e| e.1)?;
-    tools::call(app, "subscriptions_edit", args, Some(&card["stamp"]), false).map(|v| v["result"].clone()).map_err(|e| e.1)
-}
-
-#[test]
-fn adds_and_corrects_for_an_assistant() {
-    let app = new();
-    let movie = json!({ "name": "무비나무", "amount": 17_000, "next_payment": "2026-12-04" });
-    let r = edit(&app, json!({ "action": "add", "subs": [movie, { "name": "그림 도구", "amount": 12.5, "currency": "USD" }] })).unwrap();
-    assert_eq!((&r["added"][0]["next_payment"], &r["added"][1]["amount"], &r["added"][1]["a_month"]), (&json!("2027-01-04"), &json!(12.5), &Value::Null));
-    let again = edit(&app, json!({ "action": "add", "subs": [movie] })).unwrap();
-    assert_eq!((&again["ids"], &again["already_there"][0]["id"]), (&json!([]), &r["ids"][0]));
-    assert_eq!(edit(&app, json!({ "action": "add", "subs": [movie], "allow_duplicate": true })).unwrap()["ids"].as_array().unwrap().len(), 1);
-
-    let r = edit(&app, json!({ "action": "update", "id": 1, "set": { "amount": 18_000, "usage": "rarely" } })).unwrap();
-    assert_eq!((&r["before"]["amount"], &r["sub"]["amount"], &r["sub"]["usage"], &r["sub"]["next_payment"]), (&json!(17_000), &json!(18_000), &json!("rarely"), &json!("2027-01-04")));
-    let r = edit(&app, json!({ "action": "set_rate", "currency": "USD", "rate": 1_400 })).unwrap();
-    assert_eq!((&r["before"], &r["rate"]), (&Value::Null, &json!(1400.0)));
-    assert_eq!(edit(&app, json!({ "action": "set_rate", "currency": "USD", "rate": null })).unwrap()["before"], 1400.0);
-    let r = edit(&app, json!({ "action": "decide", "ids": [1], "to": "cancelled" })).unwrap();
-    assert_eq!((&r["less_a_year"], &r["subs"][0]["cancelled_on"]), (&json!(216_000), &json!(TODAY)));
-
-    for (args, says) in [
-        (json!({ "action": "add", "subs": [{ "name": "a" }] }), "`amount` must be above 0"),
-        (json!({ "action": "add", "subs": [{ "name": "a", "amount": 1.5 }] }), "decimals"),
-        (json!({ "action": "add", "subs": [movie, { "name": "a", "amount": 1, "date": TODAY }] }), "Subscription 2: a subscription does not take `date`"),
-        (json!({ "action": "add", "subs": [{ "name": "a", "amount": 1, "category": "pets" }] }), "video, music"),
-        (json!({ "action": "add", "subs": [{ "name": "a", "amount": 1, "trial": true }] }), "first payment"),
-        (json!({ "action": "update", "id": 1, "set": { "usage": "daily" } }), "often, sometimes"),
-        (json!({ "action": "update", "id": 77, "set": { "usage": "often" } }), "No subscription 77"),
-        (json!({ "action": "decide", "ids": [1], "to": "gone" }), "keep, to_cancel"),
-        (json!({ "action": "set_rate", "currency": "USD" }), "needs `rate`"),
-        (json!({ "action": "set_rate", "currency": "KRW", "rate": 1 }), "main currency"),
-        (json!({ "action": "set_rate", "currency": "USD", "rate": 0 }), "above 0"),
-        (json!({ "action": "load_sample", "id": 1 }), "does not take"),
-        (json!({ "action": "clear_sample" }), "no sample"),
-        (json!({ "action": "nope" }), "must be one of"),
-    ] {
-        let e = if says == "no sample" { approved(&app, &args) } else { edit(&app, args.clone()) }.unwrap_err();
-        assert!(e.contains(says), "{args}: {e}");
-    }
-    assert!(!edit(&app, json!({ "action": "load_sample" })).unwrap_err().starts_with("error."));
-}
-
-#[test]
-fn gives_an_assistant_the_same_numbers() {
-    let app = tour();
-    let r = tools::call(&app, "subscriptions_overview", &json!({}), None, false).unwrap()["result"].clone();
-    assert_eq!((&r["a_month"], &r["a_year"], &r["a_month_more_after_trials"], &r["sample"]), (&json!(177_617), &json!(2_131_400), &json!(14_900), &json!(11)));
-    assert_eq!((&r["next_7_days"]["count"], &r["next_7_days"]["sum"], &r["next_30_days"]["count"], &r["next_30_days"]["sum"]), (&json!(4), &json!(89_400), &json!(13), &json!(276_600)));
-    assert_eq!((&r["next_12_months"][3]["sum"], &r["largest_month"], &r["saved_by_cancelling"]), (&json!(227_600), &json!("2027-01"), &json!({ "a_year": 276_000, "so_far": 46_000 })));
-    assert_eq!((r["worth_a_look"].as_array().unwrap().len(), &r["overlaps"]), (4, &json!([])));
-    call(&app, "review.run", json!({}));
-    let r = tools::call(&app, "subscriptions_overview", &json!({}), None, false).unwrap()["result"].clone();
-    assert_eq!(r["overlaps"][1], json!({ "job": "영상", "ids": [2, 4] }));
-
-    let list = |args: Value| tools::call(&app, "subscriptions_list", &args, None, false).map(|v| v["result"].clone());
-    assert_eq!(list(json!({ "status": "cancelled" })).unwrap()["subs"][0]["saved_so_far"], 46_000);
-    assert_eq!(list(json!({ "category": "video", "text": "무비" })).unwrap()["subs"].as_array().unwrap().len(), 1);
-    assert!(list(json!({ "status": "ended" })).unwrap_err().1.contains("to_cancel"));
-    let many: Vec<Value> = (0..60).map(|n| json!({ "name": format!("많은 것 {n}"), "amount": 1 })).collect();
-    for _ in 0..2 {
-        edit(&app, json!({ "action": "add", "subs": many, "allow_duplicate": true })).unwrap();
-    }
-    assert_eq!((list(json!({})).unwrap()["subs"].as_array().unwrap().len(), &list(json!({})).unwrap()["more"]), (100, &json!(31)));
-}
-
-#[test]
-fn removes_only_what_the_card_showed() {
-    let app = eight();
-    let args = json!({ "action": "delete", "ids": [1, 2, 3, 4, 5, 6, 7] });
-    assert!(edit(&app, args.clone()).unwrap_err().contains("approval"));
-    let card = tools::card(&app, "subscriptions_edit", &args, "ko").unwrap();
-    assert_eq!((&card["title"], &card["rows"][0]["value"]), (&json!("구독 지우기"), &json!("7")));
-    let named = card["rows"][1]["value"].as_str().unwrap();
-    assert!(named.starts_with("튼튼헬스 · 55,000원 · 매월\n") && named.lines().count() == 6 && named.ends_with("2개 더"), "{named}");
-    call(&app, "subs.usage", json!({ "id": 3, "usage": "often" }));
-    let with = |stamp: &Value| tools::call(&app, "subscriptions_edit", &args, Some(stamp), false);
-    assert!(with(&card["stamp"]).unwrap_err().1.contains("changed after"));
-    assert_eq!(state(&app)["subs"].as_array().unwrap().len(), 8);
-    assert_eq!(approved(&app, &args).unwrap()["removed"].as_array().unwrap().len(), 7);
-
-    let to = json!({ "action": "set_currency", "currency": "USD" });
-    assert_eq!(tools::card(&app, "subscriptions_edit", &to, "ko").unwrap()["rows"][1]["value"], "없어요");
-    edit(&app, json!({ "action": "set_rate", "currency": "USD", "rate": 1_400.5 })).unwrap();
-    let card = tools::card(&app, "subscriptions_edit", &to, "ko").unwrap();
-    assert_eq!((&card["rows"][0]["value"], &card["rows"][1]["value"]), (&json!("KRW → USD"), &json!("1 USD = 1400.5 KRW")));
-    assert_eq!(approved(&app, &to).unwrap()["rates_removed"][0]["currency"], "USD");
-    assert_eq!(state(&app)["currency"], "USD");
-
-    let app = tour();
-    let clear = json!({ "action": "clear_sample" });
-    assert_eq!(tools::card(&app, "subscriptions_edit", &clear, "ko").unwrap()["rows"][0]["value"], "11");
-    assert_eq!(approved(&app, &clear).unwrap()["removed"], 11);
-}
-
-#[test]
-fn offers_everything_but_cards_outside_the_app() {
-    let server = Server(tour());
-    let list = server.handle(&json!({ "id": 1, "method": "tools/list" })).unwrap();
-    let all = list["result"]["tools"].as_array().unwrap();
-    assert!(all.iter().all(|t| t["ask"].is_null()));
-    assert_eq!(all[2]["inputSchema"]["properties"]["action"]["enum"], json!(["add", "update", "decide", "set_currency", "set_rate", "load_sample"]));
-    assert_eq!(server.call("subscriptions_edit", &json!({ "action": "delete", "ids": [1] }))["isError"], true);
-    let to = |currency: &str| server.call("subscriptions_edit", &json!({ "action": "set_currency", "currency": currency }))["isError"] == true;
-    assert!(!to("USD"));
-    server.call("subscriptions_edit", &json!({ "action": "set_rate", "currency": "KRW", "rate": 0.0007 }));
-    assert!(to("KRW"));
-    assert!(server.call("subscriptions_overview", &json!({}))["content"][1]["text"].as_str().unwrap().contains("\"currency\":\"USD\""));
-    assert!(server.handle(&json!({ "method": "notifications/initialized" })).is_none());
-    assert_eq!(tools::list(false)[2]["ask"], json!(["delete", "set_currency", "clear_sample"]));
 }
 
 // ---------- the rest ----------

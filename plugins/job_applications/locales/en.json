@@ -4,7 +4,16 @@
   "menu": "Job applications",
   "settings": {
     "model": "AI model",
-    "model_desc": "Used to read postings and write drafts. Auto uses the model the app picks."
+    "model_desc": "Used to read postings and write drafts. Auto uses the model the app picks.",
+    "widget_company": "Company names on the widgets",
+    "widget_company_desc": "Off, a widget shows only what is due and when, as others may see your desktop."
+  },
+  "widget": {
+    "todo": "Application to-dos",
+    "stages": "Applications by stage",
+    "going": "In progress",
+    "date": "Date",
+    "empty": "Applications will show here once you add one"
   },
   "stage": {
     "writing": "Drafting",
@@ -433,7 +442,14 @@
     "no_match": "No matching experiences",
     "saved": "Experience saved",
     "added": "{n, plural, one {Added # experience} other {Added # experiences}}",
-    "deleted": "Experience deleted"
+    "deleted": "Experience deleted",
+    "careers": "Bring from Resume",
+    "careers_hint": "Pick the jobs to add here from the Resume plugin. The experiences you already have stay as they are.",
+    "careers_read": "Read on {date}, since it isn't answering right now.",
+    "careers_here": "Added",
+    "careers_cut": "Too long to bring all of it, so the end is left out.",
+    "careers_add": "{n, plural, one {Bring # job} other {Bring # jobs}}",
+    "now": "Now"
   },
   "trash": {
     "open": "Trash",
@@ -477,6 +493,7 @@
     "delete_events": "Delete dates",
     "delete_experiences": "Delete experiences",
     "purge_cards": "Permanently delete applications",
+    "drop_draft": "Throw away the draft",
     "clear_sample": "Remove sample",
     "count": "Count",
     "company": "Company",
@@ -508,6 +525,7 @@
     "no_limit": "This question has no length limit.",
     "storage": "Couldn't save on this computer. Please try again.",
     "failed": "Something went wrong. Please try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "take": "This was already brought in or is no longer there. Please pick again."
   }
 }

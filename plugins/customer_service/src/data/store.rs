@@ -101,6 +101,14 @@ impl Store {
         .map_err(err)
     }
 
+    /// Writes what work in the background found. What was deleted meanwhile stays deleted.
+    pub fn put_back<T: Serialize>(&self, docs: Docs, id: &str, doc: &T) -> Result<bool, String> {
+        let text = serde_json::to_string(doc).map_err(err)?;
+        let sql = format!("UPDATE {} SET data = ?2 WHERE id = ?1", docs.table());
+        let n = self.conn()?.execute(&sql, params![id, text]);
+        n.map(|n| n > 0).map_err(err)
+    }
+
     pub fn delete(&self, docs: Docs, id: &str) -> Result<(), String> {
         let conn = self.conn()?;
         conn.execute(&format!("DELETE FROM {} WHERE id = ?1", docs.table()), [id])
@@ -291,7 +299,8 @@ impl Store {
     ) -> Result<(), String> {
         self.conn()?
             .execute(
-                "INSERT INTO ai_values (prop, row_key, value, confidence, input, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+                "INSERT INTO ai_values (prop, row_key, value, confidence, input, at) SELECT ?1, ?2, ?3, ?4, ?5, ?6
+                 WHERE EXISTS (SELECT 1 FROM ai_properties WHERE id = ?1)
                  ON CONFLICT (prop, row_key) DO UPDATE SET value = excluded.value, confidence = excluded.confidence,
                    input = excluded.input, at = excluded.at, feedback = NULL, fixed = NULL, approved = 0",
                 params![prop, key, value, confidence, input, now()],

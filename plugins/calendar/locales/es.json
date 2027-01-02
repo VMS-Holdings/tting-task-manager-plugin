@@ -84,6 +84,7 @@
     "move_to": "Mover los eventos a",
     "deleted": "Calendario borrado",
     "last": "Es el único calendario y no se puede borrar.",
+    "gone": "Este calendario ya está borrado",
     "saved": "Calendario guardado"
   },
   "color": {
@@ -102,12 +103,15 @@
     "subscriptions": "Suscripciones",
     "work_notes": "Notas de trabajo",
     "class_timetable": "Clases",
+    "job_applications": "Candidaturas",
+    "quotes_invoices": "Presupuestos y facturas",
+    "content_calendar": "Calendario de contenido",
     "count": "{n, plural, one {# fecha} many {# fechas} other {# fechas}} en este periodo",
     "none": "Instalar para verlo aquí",
     "failed": "No se pudo leer",
     "retry": "Reintentar",
     "waiting": "Leyendo",
-    "partial": "Solo se ve una parte por el filtro de Notas de trabajo"
+    "partial_posts": "Hay demasiadas publicaciones y solo se ve una parte"
   },
   "grid": {
     "more": "{n, plural, one {# más} many {# más} other {# más}}",
@@ -165,7 +169,8 @@
     "only": "Solo este",
     "all": "Todos",
     "back": "Cancelar",
-    "prepares": "Tiempo para preparar un plazo"
+    "prepares": "Tiempo para preparar un plazo",
+    "clash": "Mientras tanto cambió en otro lugar: {now}. Si guardas, queda lo que has puesto aquí"
   },
   "repeat": {
     "none": "Nunca",
@@ -199,7 +204,11 @@
     "open": "Abrir en {source}",
     "prepare": "Reservar tiempo",
     "fixed": "Aquí no se puede editar. Si la cambias en su sitio de origen, el calendario también cambia.",
-    "prepare_title": "Preparar: {title}"
+    "prepare_title": "Preparar: {title}",
+    "apply": "{name}: fin de plazo",
+    "owes": "{name}: por cobrar",
+    "draft": "Borrador · {name}",
+    "untitled": "Publicación sin texto"
   },
   "write": {
     "title": "Pegar texto",
@@ -264,6 +273,13 @@
     "busy_line": "Mejor no añadir más citas ese día.",
     "see_day": "Ver ese día",
     "stopped": "Revisión parada"
+  },
+  "widget": {
+    "next": "Lo próximo",
+    "month": "Este mes",
+    "empty": "Añade un evento y aparecerá aquí",
+    "part": "Faltan algunas",
+    "failed": "No se pudieron leer algunas fechas de otras fuentes"
   },
   "card": {
     "delete": "Borrar eventos",

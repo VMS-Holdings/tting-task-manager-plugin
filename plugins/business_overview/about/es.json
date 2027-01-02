@@ -1,0 +1,59 @@
+{
+  "short": { "title": "Pega tus informes y ve la empresa en una pantalla" },
+  "screens": {
+    "home": {
+      "title": "Los números de tu empresa en una pantalla",
+      "body": "Compara ventas, compras, cobros pendientes, stock, gastos de personal y resultado operativo con el mes anterior."
+    },
+    "draft": {
+      "title": "Pega y se ordena solo",
+      "body": "La IA identifica en cada tabla qué dato es y de qué mes. Solo se añade lo que confirmas."
+    },
+    "profit": {
+      "title": "Mes a mes, concepto a concepto",
+      "body": "Pon varios meses en paralelo y mira en qué concepto bajó el resultado."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Pega tus informes y pulsa «Leer»",
+      "body": "Puedes pegar juntos la cuenta de resultados, las compras, los cobros pendientes y el inventario. También se abren archivos CSV, TSV y TXT."
+    },
+    "apply": {
+      "title": "Revisa los números leídos y pulsa «Añadir»",
+      "body": "Corrige ahí mismo lo que esté mal. Después también puedes deshacerlo."
+    },
+    "look": {
+      "title": "Pulsa «Analizar el mes»",
+      "body": "Te explica por qué cambiaron los números y hasta tres cosas que atender primero. Puedes añadirlas a tus tareas."
+    }
+  },
+  "flow": {
+    "from": {
+      "reports": {
+        "title": "Informes sueltos",
+        "body": "Tablas copiadas de Excel, mensajes de chat, CSV, TSV, TXT"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Identificar cada dato y su mes"
+      },
+      "sum": {
+        "title": "Calcular el resultado y compararlo con el mes anterior"
+      },
+      "look": {
+        "title": "Señalar las causas y qué atender primero"
+      }
+    },
+    "to": {
+      "screen": {
+        "title": "Resumen del negocio en una pantalla",
+        "body": "Los datos se guardan solo en este ordenador"
+      },
+      "todos": {
+        "title": "Lista de tareas"
+      }
+    }
+  }
+}

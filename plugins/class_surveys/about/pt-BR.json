@@ -1,0 +1,67 @@
+{
+  "short": { "title": "Veja na hora qual navio precisa de vistoria" },
+  "screens": {
+    "home": {
+      "title": "Qual navio é urgente, num relance",
+      "body": "Separa os navios em atraso, os que estão para vencer e os que já podem passar pela vistoria, e põe primeiro o mais urgente."
+    },
+    "plan": {
+      "title": "O que agrupar e em qual porto",
+      "body": "Junta as vistorias com períodos coincidentes e compara, em cada escala, quais são possíveis e quais vencem antes. A IA explica por que recomenda um porto."
+    },
+    "schedule": {
+      "title": "O calendário da frota inteira",
+      "body": "Cada navio mostra em barras o período das suas vistorias. Dá para ver de 3 a 60 meses."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Em “Ler e preencher”, cole o texto do certificado e clique em “Ler”",
+      "body": "Arquivos PDF, Excel e CSV também servem. Se for uma foto do certificado, anexe na conversa do app e peça para adicionar."
+    },
+    "check": {
+      "title": "Compare cada linha com o texto original e salve",
+      "body": "As linhas marcadas com “Conferir” aparecem primeiro. O que estiver errado se corrige ali mesmo."
+    },
+    "letter": {
+      "title": "No navio, abra “Agrupar”, clique em “Criar pedido” e prepare a mensagem",
+      "body": "“Escrever com IA” gera a mensagem para o escritório. O envio é por sua conta."
+    }
+  },
+  "flow": {
+    "from": {
+      "certs": {
+        "title": "Certificados e situação de classe",
+        "body": "Texto colado, PDF, Excel, CSV"
+      },
+      "ports": {
+        "title": "Escalas previstas",
+        "body": "O e-mail do agente, como veio"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Ler certificados e escalas"
+      },
+      "dates": {
+        "title": "Calcular o período de cada vistoria"
+      },
+      "choose": {
+        "title": "Escolher o porto para agrupar"
+      },
+      "write": {
+        "title": "Escrever o pedido e a lista de preparativos"
+      }
+    },
+    "to": {
+      "schedule": {
+        "title": "Calendário e avisos",
+        "body": "Os dados ficam neste computador"
+      },
+      "letter": {
+        "title": "Mensagem para o escritório",
+        "body": "Você corrige, copia e envia"
+      }
+    }
+  }
+}

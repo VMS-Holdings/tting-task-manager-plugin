@@ -1,7 +1,9 @@
 {
   "id": "savings_goals",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "manifestVersion": 1,
+  "harness": 2,
+  "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
   "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
@@ -16,6 +18,13 @@
   "menu": {
     "section": "tools",
     "label": "$t:menu"
+  },
+  "app": {
+    "icon": "piggy-bank", "tile": "blue", "dock": true, "window": { "width": 1080, "height": 760 },
+    "widgets": [
+      { "id": "month", "title": "$t:widget.month", "entry": "ui/widget.html", "w": 2, "h": 1 },
+      { "id": "progress", "title": "$t:widget.progress", "entry": "ui/widget.html", "w": 2, "h": 2 }
+    ]
   },
   "slots": [],
   "settings": [
@@ -37,7 +46,13 @@
     ]
   },
   "requires": {
-    "plugins": [],
+    "plugins": [
+      {
+        "id": "household_budget",
+        "range": "^0.1",
+        "methods": ["household_budget_month_total"]
+      }
+    ],
     "mcp": []
   },
   "permissions": {

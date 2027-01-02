@@ -1,0 +1,60 @@
+{
+  "short": { "title": "Não perca mais o fim de um contrato" },
+  "screens": {
+    "home": {
+      "title": "Seus contratos em um relance",
+      "body": "Contratos que terminam em breve, renovações para processar e os assinados neste mês, tudo em uma tela."
+    },
+    "detail": {
+      "title": "Cada valor com sua origem",
+      "body": "A IA preenche a contraparte, o valor e as datas. Clique em um valor para ir até a frase no contrato."
+    },
+    "review": {
+      "title": "Corrija cláusulas desfavoráveis",
+      "body": "Veja qual é o problema e receba uma nova redação. Ao confirmar, ela entra direto no contrato."
+    }
+  },
+  "steps": {
+    "add": {
+      "title": "Envie contratos em “Novo contrato”",
+      "body": "Dá para enviar vários arquivos PDF, do Word ou de texto de uma vez. Você também pode digitar."
+    },
+    "check": {
+      "title": "Confira os valores e clique em “Confirmar contrato”",
+      "body": "Corrija o que estiver errado ali mesmo. Ao confirmar, ele entra no calendário e nos alertas."
+    },
+    "renew": {
+      "title": "Renove ou encerre em “Renovações”",
+      "body": "Os contratos com prazo próximo ficam aqui. A nova data de término já vem calculada."
+    }
+  },
+  "flow": {
+    "from": {
+      "file": {
+        "title": "Contratos",
+        "body": "PDF, fotos, arquivos do Word e de texto, ou o que você digitar"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Encontrar a contraparte, o valor e as datas"
+      },
+      "dates": {
+        "title": "Calcular a data de término e o prazo de aviso prévio"
+      },
+      "clauses": {
+        "title": "Encontrar cláusulas desfavoráveis e sugerir redação"
+      }
+    },
+    "to": {
+      "book": {
+        "title": "Lista de contratos e alertas",
+        "body": "Os contratos ficam salvos só neste computador"
+      },
+      "paper": {
+        "title": "Contrato corrigido",
+        "body": "Baixe como arquivo do Word ou de texto"
+      }
+    }
+  }
+}

@@ -6,6 +6,12 @@
     "model": "Modelo de IA",
     "model_desc": "Se usa para ordenar lo que pegas y explicar por qué cambió. En automático, usa el modelo que elige la aplicación."
   },
+  "widget": {
+    "net": "Patrimonio neto",
+    "due": "Próximos vencimientos",
+    "net_empty": "Añade tus elementos y aquí verás tu patrimonio neto",
+    "due_empty": "Ningún elemento tiene fecha de vencimiento"
+  },
   "kind": {
     "cash": "Cuentas y efectivo",
     "invest": "Inversiones",
@@ -218,6 +224,16 @@
     "closed": "Cerrado",
     "added": "Nuevo"
   },
+  "budget": {
+    "title": "Presupuesto del hogar",
+    "days": "Del {from} al {to}",
+    "income": "Ingresos",
+    "expense": "Gastos",
+    "left": "Sobró",
+    "over": "Gastado de más",
+    "note": "Es lo que consta en tu Presupuesto del hogar. No se suma a tu patrimonio neto.",
+    "read": "Leído el {date}"
+  },
   "look": {
     "go": "Ver por qué cambió",
     "busy": "Revisando",
@@ -225,6 +241,7 @@
     "retry": "Reintentar",
     "stop": "Parar",
     "sent": "Al modelo de IA solo se envían los nombres y si subieron o bajaron. Los importes no se envían.",
+    "sent_budget": "Solo se envían a un modelo de IA los nombres, si subieron o bajaron, y si en tu Presupuesto del hogar hay más ingresos o más gastos. Los importes no se envían.",
     "changed": "Los valores han cambiado",
     "no_model": "Calculado sin IA",
     "best": "La que más sube",
@@ -284,6 +301,11 @@
     },
     "stale": {
       "any": "Hay valores anotados hace tiempo. Si los actualizas, tu patrimonio neto será más exacto."
+    },
+    "budget": {
+      "up": "En tu Presupuesto del hogar constan más ingresos que gastos en esos mismos días.",
+      "down": "En tu Presupuesto del hogar constan más gastos que ingresos en esos mismos días.",
+      "same": "En tu Presupuesto del hogar constan tantos ingresos como gastos en esos mismos días."
     }
   },
   "panel": {

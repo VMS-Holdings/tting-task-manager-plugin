@@ -10,8 +10,9 @@ const GROUND = { light: '#f0efed', dark: '#262422' }
 const EDGE = { light: '#dedcd8', dark: '#3a3734' }
 export const launch = () => webkit.launch()
 
-/** shots: [{ name, w, h, go(frame, page), clip(frame) }] */
+/** shots: [{ name, w, h, before(context), go(frame, page), clip(frame) }]. For the video make.mjs gives a browser with `record`, which does the steps itself. */
 export async function take(browser, base, lang, out, shots) {
+  if (browser.record) return browser.record(base, shots)
   mkdirSync(out, { recursive: true })
   const jobs = shots.flatMap((s) => THEMES.map((theme) => ({ ...s, theme })))
   const worker = async () => {
@@ -19,6 +20,7 @@ export async function take(browser, base, lang, out, shots) {
       const w = j.w ?? 1280, h = j.h ?? 800
       const context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, locale: lang, timezoneId: 'Asia/Seoul', colorScheme: j.theme })
       try {
+        await j.before?.(context)
         const page = await context.newPage()
         await page.goto(`${base}/?theme=${j.theme}`)
         const f = page.frameLocator('#f')
@@ -52,9 +54,11 @@ const data = (file) => `data:image/png;base64,${readFileSync(file).toString('bas
 
 /** The 16:10 cover: one screenshot in a window that runs off the lower right corner. */
 export async function frameCover(browser, out, shot, width = 1000) {
+  if (browser.record) return
   for (const theme of THEMES) await compose(browser, join(out, `cover-${theme}.png`), { width: 960, height: 600 }, `<body style="margin:0;height:600px;overflow:hidden;background:${GROUND[theme]}"><img src="${data(join(out, `${shot}-${theme}.png`))}" style="display:block;width:${width}px;margin:48px 0 0 48px;border-radius:14px;box-shadow:0 0 0 1px ${EDGE[theme]}"></body>`)
 }
 /** Tall pictures side by side on the same ground. */
 export async function frameRow(browser, out, name, shots, { width, height, tall, top }) {
+  if (browser.record) return
   for (const theme of THEMES) await compose(browser, join(out, `${name}-${theme}.png`), { width, height }, `<body style="margin:0;height:${height}px;box-sizing:border-box;padding-top:${top}px;overflow:hidden;background:${GROUND[theme]};display:flex;justify-content:center;gap:${Math.round(tall * 0.08)}px">${shots.map((s, i) => `<div style="flex:none;width:${tall}px;height:${tall * 16 / 9}px;margin-top:${i % 2 ? 28 : 0}px;border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px ${theme === 'dark' ? EDGE.dark : 'transparent'}"><img src="${data(join(out, `${s}-dark.png`))}" style="width:100%;height:100%;object-fit:cover;transform:scale(1.012)"></div>`).join('')}</body>`)
 }

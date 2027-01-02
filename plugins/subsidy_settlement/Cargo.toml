@@ -1,0 +1,23 @@
+[package]
+name = "subsidy_settlement"
+version = "0.2.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+base64 = "0.22"
+calamine = "0.40"
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+encoding_rs = "0.8.44"
+pdf-extract = "0.12.1"
+quick-xml = "0.42"
+rusqlite = { version = "0.44", features = ["bundled"] }
+rust_xlsxwriter = "0.107"
+serde_json = "1"
+sha2 = "0.11.3"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

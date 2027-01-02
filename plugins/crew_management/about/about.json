@@ -1,0 +1,70 @@
+{
+  "short": { "title": "$t:short.title" },
+  "icon": "ship",
+  "screens": [
+    {
+      "image": "chart",
+      "title": "$t:screens.chart.title",
+      "body": "$t:screens.chart.body"
+    },
+    {
+      "image": "plan",
+      "title": "$t:screens.plan.title",
+      "body": "$t:screens.plan.body"
+    },
+    {
+      "image": "certs",
+      "title": "$t:screens.certs.title",
+      "body": "$t:screens.certs.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-read",
+      "title": "$t:steps.read.title",
+      "body": "$t:steps.read.body"
+    },
+    {
+      "image": "step-plan",
+      "title": "$t:steps.plan.title",
+      "body": "$t:steps.plan.body"
+    },
+    {
+      "image": "step-notice",
+      "title": "$t:steps.notice.title",
+      "body": "$t:steps.notice.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.text.title",
+        "body": "$t:flow.from.text.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.read.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.count.title"
+      },
+      {
+        "title": "$t:flow.work.plan.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.board.title",
+        "body": "$t:flow.to.board.body"
+      },
+      {
+        "title": "$t:flow.to.paper.title",
+        "body": "$t:flow.to.paper.body"
+      }
+    ]
+  }
+}

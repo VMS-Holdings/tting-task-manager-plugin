@@ -1,0 +1,62 @@
+{
+  "short": { "title": "$t:short.title" },
+  "icon": "circle-check",
+  "screens": [
+    {
+      "image": "found",
+      "title": "$t:screens.found.title",
+      "body": "$t:screens.found.body"
+    },
+    {
+      "image": "week",
+      "title": "$t:screens.week.title",
+      "body": "$t:screens.week.body"
+    },
+    {
+      "image": "look",
+      "title": "$t:screens.look.title",
+      "body": "$t:screens.look.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-write",
+      "title": "$t:steps.write.title",
+      "body": "$t:steps.write.body"
+    },
+    {
+      "image": "step-save",
+      "title": "$t:steps.save.title",
+      "body": "$t:steps.save.body"
+    },
+    {
+      "image": "step-look",
+      "title": "$t:steps.look.title",
+      "body": "$t:steps.look.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.text.title",
+        "body": "$t:flow.from.text.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.split.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.check.title"
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.streak.title",
+        "body": "$t:flow.to.streak.body"
+      }
+    ]
+  }
+}

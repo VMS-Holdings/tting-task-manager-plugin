@@ -1,6 +1,6 @@
 {
   "name": "Hello",
-  "description": "Write who you want to greet, and AI makes a greeting for each. The example every plugin starts from.",
+  "description": "Write who you want to greet, and AI makes a greeting for each. An example for people who make plugins.",
   "menu": "Hello",
   "settings": {
     "greeting": "Greeting",
@@ -23,7 +23,8 @@
     "placeholder": "Emma has an exam today, and Noah just got back from a trip",
     "sent_to_ai": "What you write is sent to an AI model to be read.",
     "read": "Make greetings",
-    "reading": "Reading"
+    "reading": "Reading",
+    "stop": "Stop"
   },
   "check": {
     "title": "{n, plural, one {# greeting. Check and save} other {# greetings. Check and save}}",
@@ -32,9 +33,10 @@
     "name": "Name",
     "greeting": "Greeting",
     "not_written": "This name is not in what you wrote",
-    "leave_out": "Leave out",
     "discard": "Discard",
+    "discarded": "Greetings discarded",
     "save": "{n, plural, one {Save # greeting} other {Save # greetings}}",
+    "none": "Check a greeting to save it.",
     "nobody": "There is nobody to greet in this text."
   },
   "list": {
@@ -43,26 +45,31 @@
     "saved": "{n, plural, one {# greeting saved} other {# greetings saved}}",
     "deleted": "Greeting deleted",
     "undo": "Undo",
-    "delete": "Delete the greeting to {name}"
+    "delete": "Delete the greeting to {name}",
+    "more": "Show more"
+  },
+  "widget": {
+    "title": "Latest greetings",
+    "empty": "No greetings yet"
   },
   "sample": {
     "names": "Emma|Noah|Olivia|Liam",
     "on": "You are looking at sample greetings",
-    "clear": "Remove sample",
+    "clear": "Delete sample",
     "load": "Fill with a sample"
   },
   "card": {
     "delete": "Delete greetings",
-    "clear_sample": "Remove the sample greetings",
+    "clear_sample": "Delete the sample greetings",
     "count": "Greetings",
-    "which": "Which",
-    "more": "{n} more"
+    "which": "Which"
   },
   "error": {
     "nothing": "Write something first.",
     "too_long": "This is too long. Up to 2,000 characters fit.",
     "storage": "It could not be saved on this computer. Try again.",
     "failed": "Something went wrong. Try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "close": "Close"
   }
 }

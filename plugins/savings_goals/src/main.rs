@@ -3,6 +3,7 @@
 mod acts;
 mod amount;
 mod app;
+mod budget;
 mod cal;
 mod day;
 mod db;

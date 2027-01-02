@@ -1,0 +1,67 @@
+{
+  "short": { "title": "Mira enseguida qué barco necesita inspección" },
+  "screens": {
+    "home": {
+      "title": "Qué buque urge, de un vistazo",
+      "body": "Separa los buques con atraso, los que están por vencer y los que ya pueden pasar el reconocimiento, y pone primero lo más urgente."
+    },
+    "plan": {
+      "title": "Qué agrupar y en qué puerto",
+      "body": "Junta los reconocimientos cuyos plazos coinciden y compara, en cada escala, cuáles se pueden hacer y cuáles vencen antes. La IA explica por qué recomienda un puerto."
+    },
+    "schedule": {
+      "title": "El calendario de toda la flota",
+      "body": "Cada buque muestra en barras el plazo de sus reconocimientos. Puedes ver de 3 a 60 meses."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "En «Leer y rellenar», pega el texto del certificado y pulsa «Leer»",
+      "body": "También sirven archivos PDF, Excel y CSV. Si tienes una foto del certificado, adjúntala en el chat de la aplicación y pide que lo añada."
+    },
+    "check": {
+      "title": "Compara cada fila con el original y guarda",
+      "body": "Las filas marcadas con «Revisar» salen primero. Los datos erróneos se corrigen ahí mismo."
+    },
+    "letter": {
+      "title": "En el buque, abre «Agrupar», pulsa «Crear solicitud» y prepara el mensaje",
+      "body": "Con «Escribir con IA» obtienes el mensaje para la oficina. El envío lo haces tú."
+    }
+  },
+  "flow": {
+    "from": {
+      "certs": {
+        "title": "Certificados e informe de la clase",
+        "body": "Texto pegado, PDF, Excel, CSV"
+      },
+      "ports": {
+        "title": "Escalas previstas",
+        "body": "El correo del agente, tal cual"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Leer certificados y escalas"
+      },
+      "dates": {
+        "title": "Calcular el plazo de cada reconocimiento"
+      },
+      "choose": {
+        "title": "Elegir el puerto para agrupar"
+      },
+      "write": {
+        "title": "Redactar la solicitud y la lista de preparativos"
+      }
+    },
+    "to": {
+      "schedule": {
+        "title": "Calendario y avisos",
+        "body": "Los datos se guardan en este ordenador"
+      },
+      "letter": {
+        "title": "Mensaje para la oficina",
+        "body": "Lo corriges, lo copias y lo envías"
+      }
+    }
+  }
+}

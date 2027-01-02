@@ -1,0 +1,79 @@
+{
+  "short": {
+    "title": "No pierdas de vista a ningún cliente"
+  },
+  "screens": {
+    "board": {
+      "title": "Tus negocios, etapa por etapa",
+      "body": "Cada negocio es una tarjeta en su etapa. Cada etapa muestra cuántos hay y cuánto suman, y las tarjetas se arrastran a la siguiente."
+    },
+    "record": {
+      "title": "Toda la conversación en una pantalla",
+      "body": "Llamadas, reuniones y notas, ordenadas por fecha. Puedes pedir a la IA un resumen y el siguiente paso."
+    },
+    "paste": {
+      "title": "Pega las notas de una llamada",
+      "body": "La IA las reparte en contactos, empresas, actividades y tareas. Nada se guarda hasta que lo revisas."
+    }
+  },
+  "good": {
+    "stuck": {
+      "title": "Si un negocio se para sin que te des cuenta",
+      "body": "Los que llevan mucho tiempo en una etapa quedan marcados, y ves cuántos días hace del último contacto."
+    },
+    "history": {
+      "title": "Si no recuerdas de qué hablasteis la última vez",
+      "body": "Abre un contacto o un negocio y verás en orden todas sus llamadas y notas."
+    },
+    "list": {
+      "title": "Si tienes los contactos repartidos en varios archivos",
+      "body": "Importa archivos CSV o Excel (XLSX) y busca y filtra en una sola lista."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Pega las notas de la llamada y pulsa «Organizar»",
+      "body": "Corrige lo que haga falta en la pantalla de revisión y guarda. También puedes escribirlo a mano, sin IA."
+    },
+    "move": {
+      "title": "Cuando el negocio avance, mueve su tarjeta",
+      "body": "El total y el importe ponderado (importe por probabilidad de ganar) cambian al momento."
+    },
+    "today": {
+      "title": "Mira en «Tareas» con quién hablar hoy",
+      "body": "Las atrasadas y las de hoy salen por separado. Pulsa el círculo cuando termines una."
+    }
+  },
+  "flow": {
+    "from": {
+      "talk": {
+        "title": "Conversaciones",
+        "body": "Notas de llamadas, correos, texto de tarjetas"
+      },
+      "sheet": {
+        "title": "Tu lista de clientes",
+        "body": "Archivos CSV o XLSX, o una tabla pegada"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Repartir en contactos, empresas, actividades y tareas"
+      },
+      "link": {
+        "title": "Encontrar y vincular contactos y empresas que coinciden"
+      },
+      "sum": {
+        "title": "Calcular el importe de cada etapa"
+      },
+      "next": {
+        "title": "Resumir la conversación y sugerir el siguiente paso"
+      }
+    },
+    "to": {
+      "board": {
+        "title": "Tablero de negocios y tareas",
+        "body": "Los datos se guardan en este ordenador. Al usar la IA, solo se envía al modelo el texto necesario."
+      }
+    }
+  }
+}

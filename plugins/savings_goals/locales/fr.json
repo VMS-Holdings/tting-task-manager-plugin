@@ -104,7 +104,10 @@
     "replan": "Revoir les dates",
     "late": "{n, plural, one {# objectif à la date dépassée n’est pas compté} many {# objectifs à la date dépassée ne sont pas comptés} other {# objectifs à la date dépassée ne sont pas comptés}}",
     "saved": "Épargné jusqu’ici",
-    "bar": "Nécessaire par mois : {needed}. Épargne possible par mois : {capacity}"
+    "bar": "Nécessaire par mois : {needed}. Épargne possible par mois : {capacity}",
+    "budget": "Dans votre Budget du foyer, {month} compte {income} de revenus et {expense} de dépenses. Vous pourriez épargner {amount} par mois.",
+    "budget_use": "Prendre ce montant",
+    "budget_read": "Lu le {date}"
   },
   "list": {
     "look": "À voir d’abord",
@@ -340,6 +343,13 @@
     "move_line": "{from} → {to} {amount}",
     "goals": "Objectifs d’exemple",
     "records": "Lignes à supprimer"
+  },
+  "widget": {
+    "month": "Reste à mettre ce mois-ci",
+    "progress": "Avancement des objectifs",
+    "none": "Pas encore d’objectif",
+    "late": "{n, plural, one {# objectif à la date dépassée} many {# objectifs à la date dépassée} other {# objectifs à la date dépassée}}",
+    "late_out": "{n, plural, one {Sans compter # à la date dépassée} many {Sans compter # à la date dépassée} other {Sans compter # à la date dépassée}}"
   },
   "error": {
     "nothing": "Écrivez d’abord un texte.",

@@ -1,0 +1,69 @@
+{
+  "short": { "title": "$t:short.title" },
+  "icon": "shopping-cart",
+  "screens": [
+    {
+      "image": "home",
+      "title": "$t:screens.home.title",
+      "body": "$t:screens.home.body"
+    },
+    {
+      "image": "check",
+      "title": "$t:screens.check.title",
+      "body": "$t:screens.check.body"
+    },
+    {
+      "image": "due",
+      "title": "$t:screens.due.title",
+      "body": "$t:screens.due.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-write",
+      "title": "$t:steps.write.title",
+      "body": "$t:steps.write.body"
+    },
+    {
+      "image": "step-put",
+      "title": "$t:steps.put.title",
+      "body": "$t:steps.put.body"
+    },
+    {
+      "image": "step-shop",
+      "title": "$t:steps.shop.title",
+      "body": "$t:steps.shop.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.text.title",
+        "body": "$t:flow.from.text.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.split.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.sum.title"
+      },
+      {
+        "title": "$t:flow.work.gap.title"
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.list.title",
+        "body": "$t:flow.to.list.body"
+      },
+      {
+        "title": "$t:flow.to.due.title",
+        "body": "$t:flow.to.due.body"
+      }
+    ]
+  }
+}

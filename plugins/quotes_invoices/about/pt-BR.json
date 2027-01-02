@@ -1,0 +1,18 @@
+{
+  "short": { "title": "A mensagem do cliente vira orçamento" },
+  "screens": {
+    "home": { "title": "O que falta receber, de relance", "body": "Barras coloridas mostram quem deve, quanto e há quanto tempo, e a IA escolhe o que ver primeiro." },
+    "invoice": { "title": "Orçamentos e faturas como vão ficar", "body": "Edite vendo a página pronta e depois salve em PDF ou imprima." },
+    "aging": { "title": "Quanto cada cliente está atrasado", "body": "Os valores são separados por dias de atraso. Clique em um número para ver as faturas." }
+  },
+  "steps": {
+    "ask": { "title": "Cole o pedido e clique em “Criar orçamento”", "body": "Pode colar um e-mail ou uma conversa do jeito que está, ou preencher a tabela à mão." },
+    "form": { "title": "Confira o orçamento preenchido e salve", "body": "Os campos que a IA supôs ficam marcados. Quando o trabalho terminar, converta em fatura com um clique." },
+    "remind": { "title": "Se atrasar, clique em “Enviar lembrete”", "body": "A mensagem já traz os dias de atraso e o valor em aberto. Você mesmo envia pelo seu e-mail." }
+  },
+  "flow": {
+    "from": { "text": { "title": "Pedidos e extrato do banco", "body": "E-mails, conversas, notas, CSV" } },
+    "work": { "read": { "title": "Transformar em itens, quantidades e preços" }, "sum": { "title": "Calcular imposto e valor em aberto" }, "remind": { "title": "Escrever e-mails e combinar pagamentos" } },
+    "to": { "paper": { "title": "Orçamentos, faturas e o que falta receber", "body": "Seus dados ficam só neste computador" } }
+  }
+}

@@ -26,7 +26,9 @@
     "count": "{n, plural, other {#건}}",
     "saved": "저장했어요",
     "loading": "불러오는 중",
-    "arrow": "{from} → {to}"
+    "arrow": "{from} → {to}",
+    "both_title": "다른 곳에서도 바뀌었어요",
+    "both_body": "열어 둔 동안 같은 칸이 바뀌었어요. 저장하면 지금 적은 내용이 남아요."
   },
   "company": {
     "default": "우리 회사"
@@ -504,7 +506,11 @@
     "forever": "주의",
     "forever_text": "되돌릴 수 없어요.",
     "empty": "(없음)",
-    "more": "{n}건 더"
+    "more": "{n}건 더",
+    "save_notice": "공지 저장",
+    "notice_open": "여는 글",
+    "notice_close": "맺는 글",
+    "notice_moves": "공지에 넣는 발령"
   },
   "error": {
     "nothing": "먼저 글을 적어 주세요.",
@@ -524,5 +530,10 @@
     "failed": "잘되지 않았어요. 다시 해 주세요.",
     "retry": "다시 하기",
     "too_many_rows": "한 번에 1,000줄까지 넣을 수 있어요. 지금은 {n}줄이에요. 나눠서 넣어 주세요."
+  },
+  "widget": {
+    "title": "인사 현황",
+    "staff": "인원",
+    "empty": "직원을 넣어 주세요"
   }
 }

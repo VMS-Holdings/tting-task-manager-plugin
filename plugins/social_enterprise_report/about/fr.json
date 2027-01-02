@@ -1,0 +1,66 @@
+{
+  "short": {
+    "title": "Ajoutez vos comptes rendus, le rapport se remplit"
+  },
+  "screens": {
+    "report": {
+      "title": "Le rapport annuel, rubrique par rubrique",
+      "body": "Préparez le rapport annuel d’une entreprise sociale certifiée. Présences, réinvestissement et services sociaux sont calculés à partir de vos lignes ; cliquez sur un chiffre pour voir son origine."
+    },
+    "materials": {
+      "title": "Du texte aux rubriques",
+      "body": "Collez ou importez comptes rendus, états financiers et résultats de services : l’IA les découpe en lignes. Seules celles que vous choisissez sont enregistrées. Numéros de résident, téléphones et e-mails sont masqués avant l’envoi au modèle d’IA, mais les noms présents dans le texte sont transmis."
+    },
+    "check": {
+      "title": "Ce qui est vide ou insuffisant",
+      "body": "Voyez les vides, les points à corriger et à vérifier, avec la règle et votre valeur actuelle. Seules vos saisies sont examinées : l’avis de l’organisme peut différer."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Collez un compte rendu dans « Ajouter des sources » et lancez la lecture",
+      "body": "« Lire avec l’IA » ou « Lire sans IA » répartit la date et les participants par collège. Pour PDF, HWP et photos, copiez-collez le texte."
+    },
+    "save": {
+      "title": "Vérifiez les lignes lues et enregistrez",
+      "body": "Le collège se change sur place. L’enregistrement recalcule présences et réunions."
+    },
+    "check": {
+      "title": "Consultez le reste dans « À vérifier »",
+      "body": "Chaque ligne mène à l’endroit à corriger. Ensuite, téléchargez les documents, puis déposez et signez vous-même dans le système officiel."
+    }
+  },
+  "flow": {
+    "from": {
+      "material": {
+        "title": "Comptes rendus, comptes, résultats",
+        "body": "Texte collé, TXT, CSV, XLSX, DOCX, HWPX"
+      },
+      "roster": {
+        "title": "Registre des salariés",
+        "body": "Excel ou CSV. Noms, dates de naissance et catégories de vulnérabilité ne sont pas envoyés à l’IA"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Lire les sources et les répartir par rubrique"
+      },
+      "count": {
+        "title": "Compter personnes et montants et les comparer aux règles"
+      },
+      "write": {
+        "title": "Rédiger les textes et les vérifier"
+      }
+    },
+    "to": {
+      "files": {
+        "title": "Brouillon et justificatifs",
+        "body": "Rapport annuel et plan d’activité en DOCX ; registre et justificatifs en XLSX. Enregistrés sur cet ordinateur"
+      },
+      "widgets": {
+        "title": "Widgets",
+        "body": "Suivez sur le bureau les jours restants et ce qu’il reste à faire"
+      }
+    }
+  }
+}

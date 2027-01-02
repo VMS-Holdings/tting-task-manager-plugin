@@ -127,6 +127,31 @@
     "last": "Mois dernier : {amount}",
     "saved": "Budgets enregistrés"
   },
+  "planned": {
+    "title": "{n, plural, one {# abonnement pas encore noté} many {# abonnements pas encore notés} other {# abonnements pas encore notés}}",
+    "left": "Il restera {amount} après paiement",
+    "over": "Dépassement {amount} après paiement",
+    "unsure": "{n, plural, one {# paiement ({amount}) semble déjà noté et n’est pas compté. Vérifiez-le dans la liste} many {# paiements ({amount}) semblent déjà notés et ne sont pas comptés. Vérifiez-les dans la liste} other {# paiements ({amount}) semblent déjà notés et ne sont pas comptés. Vérifiez-les dans la liste}}",
+    "written": "{n, plural, one {# paiement déjà noté n’est pas compté} many {# paiements déjà notés ne sont pas comptés} other {# paiements déjà notés ne sont pas comptés}}"
+  },
+  "offers": {
+    "title": "À noter",
+    "panel": "Noter dans le budget",
+    "take": "Noter",
+    "skip": "Écarter",
+    "skip_all": "{n, plural, one {Tout écarter (#)} many {Tout écarter (#)} other {Tout écarter (#)}}",
+    "skipped": "{n, plural, one {# élément écarté} many {# éléments écartés} other {# éléments écartés}}",
+    "more": "{n, plural, one {Voir # de plus} many {Voir # de plus} other {Voir # de plus}}",
+    "same": "C’est le même",
+    "apart": "C’est un autre",
+    "twin": "Est-ce la même chose que cette ligne ? {entry}",
+    "no_amount": "À vous d’indiquer le montant",
+    "other": "{n, plural, one {{name} : # élément dans une autre devise non compté} many {{name} : # éléments dans une autre devise non comptés} other {{name} : # éléments dans une autre devise non comptés}}",
+    "read_on": "{name} : pas de réponse pour l’instant, données du {date}",
+    "from_subscriptions": "Abonnements",
+    "from_quotes_invoices": "Devis et factures",
+    "from_grocery_list": "Liste de courses"
+  },
   "cats": {
     "title": "Dépenses par catégorie"
   },
@@ -277,6 +302,15 @@
     "nothing": "Choisissez les lignes à enregistrer",
     "gone": "Cette ligne a déjà été supprimée",
     "currency": "Cette devise n’est pas disponible",
-    "currency_fixed": "Impossible de changer la devise : il y a déjà des lignes ou des budgets"
+    "currency_fixed": "Impossible de changer la devise : il y a déjà des lignes ou des budgets",
+    "offer_taken": "Cet élément est déjà noté"
+  },
+  "widget": {
+    "month": "Ce mois-ci",
+    "budgets": "Budgets par catégorie",
+    "left": "Reste du budget",
+    "over": "Budget dépassé de",
+    "empty": "Rien d’écrit. Appuyez pour noter une dépense.",
+    "no_budgets": "Fixez un budget par catégorie pour voir ce qu’il reste."
   }
 }

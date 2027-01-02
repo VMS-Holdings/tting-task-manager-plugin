@@ -1,0 +1,64 @@
+{
+  "short": { "title": "Retrouvez à qui appartient chaque versement" },
+  "screens": {
+    "home": {
+      "title": "Le registre et la banque en un coup d’œil",
+      "body": "Sur un seul écran : le nombre de sociétaires, le capital social total et la part des versements en banque déjà confirmée."
+    },
+    "deposits": {
+      "title": "Quand on ne sait pas à qui est l’argent",
+      "body": "Les versements qui ne correspondent pas restent en attente, avec le motif et des candidats. Ni les candidats ni les propositions de l’IA ne comptent dans le solde sans votre clic."
+    },
+    "gaps": {
+      "title": "Seulement les sociétaires avec un écart",
+      "body": "Vous voyez le montant de l’écart et ce qu’il faut faire ensuite. Même si l’IA ne répond pas, les règles fixes permettent d’aller jusqu’au bout."
+    }
+  },
+  "steps": {
+    "bring": {
+      "title": "Importez le registre et le relevé bancaire",
+      "body": "Collez un tableau ou déposez un fichier CSV ou XLSX. Les lignes déjà importées sont signalées."
+    },
+    "link": {
+      "title": "Indiquez à qui revient chaque versement en attente",
+      "body": "Cliquez sur « Rattacher » à côté du candidat. S’il concerne plusieurs personnes, répartissez le montant."
+    },
+    "moves": {
+      "title": "Consultez « Variations » et téléchargez",
+      "body": "Vous voyez comment le capital de chaque sociétaire a évolué sur la période. Le registre d’une date passée est aussi consultable."
+    }
+  },
+  "flow": {
+    "from": {
+      "members": {
+        "title": "Registre des sociétaires",
+        "body": "Tableau avec nom, date d’adhésion et parts sociales"
+      },
+      "bank": {
+        "title": "Relevé bancaire",
+        "body": "Tableau ou texte collé, CSV ou XLSX"
+      }
+    },
+    "work": {
+      "match": {
+        "title": "Rattacher seulement les versements sûrs"
+      },
+      "suggest": {
+        "title": "Proposer à qui reviennent les autres versements"
+      },
+      "gap": {
+        "title": "Calculer l’écart de chaque sociétaire"
+      }
+    },
+    "to": {
+      "balance": {
+        "title": "Solde et écart par sociétaire",
+        "body": "Les propositions non validées ne comptent pas"
+      },
+      "file": {
+        "title": "Fichier XLSX",
+        "body": "Registre, variations, versements en attente et écarts"
+      }
+    }
+  }
+}

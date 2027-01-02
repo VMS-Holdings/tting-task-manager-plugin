@@ -1,0 +1,66 @@
+{
+  "short": { "title": "$t:short.title" },
+  "icon": "graduation-cap",
+  "screens": [
+    {
+      "image": "paper",
+      "title": "$t:screens.paper.title",
+      "body": "$t:screens.paper.body"
+    },
+    {
+      "image": "write",
+      "title": "$t:screens.write.title",
+      "body": "$t:screens.write.body"
+    },
+    {
+      "image": "check",
+      "title": "$t:screens.check.title",
+      "body": "$t:screens.check.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-file",
+      "title": "$t:steps.file.title",
+      "body": "$t:steps.file.body"
+    },
+    {
+      "image": "step-check",
+      "title": "$t:steps.check.title",
+      "body": "$t:steps.check.body"
+    },
+    {
+      "image": "step-finish",
+      "title": "$t:steps.finish.title",
+      "body": "$t:steps.finish.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.files.title",
+        "body": "$t:flow.from.files.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.match.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.count.title"
+      },
+      {
+        "title": "$t:flow.work.draft.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.paper.title",
+        "body": "$t:flow.to.paper.body"
+      }
+    ]
+  }
+}

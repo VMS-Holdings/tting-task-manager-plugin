@@ -2,196 +2,20 @@
 //! card is made by a dry run of the same call, and again when it runs: when that no longer comes out as on the card, nothing happens.
 use crate::app::App;
 use crate::book::{Book, COMPANY, LEAVES, Ref, WORKS};
+use crate::contract::{self, Act, CHART, EDITS, INFO, MOST, MOVES, NOTICE, ORG, PEOPLE, PERSON, REGISTER, SAVED_NOTICE, SET, SETTINGS, STAFF, TODO, tell};
 use crate::export::plural;
-use crate::rpc::{Fault, Out, Rpc, USER_ERROR, s};
+use crate::rpc::{Fault, Out, Rpc, s};
 use crate::table::squeeze;
 use crate::words::Say;
-use crate::day;
+use crate::{day, share};
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-const PEOPLE: &str = "hr_records_people";
-const PERSON: &str = "hr_records_person";
-const CHART: &str = "hr_records_chart";
-const ORG: &str = "hr_records_org";
-const MOVES: &str = "hr_records_moves";
-const TODO: &str = "hr_records_todo";
-const SETTINGS: &str = "hr_records_settings";
-const NOTICE: &str = "hr_records_notice";
-const REGISTER: &str = "hr_records_register";
-const EDIT: &str = "hr_records_edit";
-/// Rows in one answer, and moves in one call.
-const MOST: usize = 200;
 /// Enough for every move there is.
 const ALL: usize = 1_000_000;
-const SET: [&str; 6] = ["org", "lead", "post", "rank", "job", "work"];
-const INFO: [&str; 5] = ["number", "email", "phone", "probation", "contract"];
-
-/// One action of `hr_records_edit`.
-struct Act {
-    name: &'static str,
-    does: &'static str,
-    needs: &'static [&'static str],
-    may: &'static [&'static str],
-    /// A person approves it on a card.
-    asks: bool,
-}
-
-const fn act(name: &'static str, does: &'static str, needs: &'static [&'static str], may: &'static [&'static str]) -> Act {
-    Act { name, does, needs, may, asks: false }
-}
-
-const fn asks(mut a: Act) -> Act {
-    a.asks = true;
-    a
-}
-
-const ACTS: [Act; 11] = [
-    act("save_org", "Without `org`, makes an org (needs `name`; under the company unless `parent`). With `org`, corrects that org or its place among its siblings. To stop using an org set `ends`, its last day. A new name or parent also shows on past dates.", &[], &["org", "name", "parent", "about", "starts", "ends", "shift"]),
-    act("fill_person", "Fills in details of an employee that are still empty.", &["person"], &["number", "email", "phone", "probation", "contract", "memo"]),
-    act("load_sample", "Fills an empty plugin with a made-up company of 14 to look around, and gives a memo to try.", &[], &[]),
-    asks(act("edit_move", "Corrects one move: only what is given changes. The values and first day of joining are the move `h<employee id>`. A return that follows from the last day of a leave is changed by `until` of that leave. The employee and the kind cannot change.", &["move"], &["date", "org", "lead", "post", "rank", "job", "work", "leave", "until", "reason", "title", "body", "labels", "unset"])),
-    asks(act("edit_batch", "Corrects the title or the note of moves that were registered together.", &["batch"], &["title", "note"])),
-    asks(act("cancel", "Takes back moves by `ids`, or all of a `batch` with the employees, orgs and details it brought. Everything is computed again as if they had never been. Taking back a joining deletes the employee.", &[], &["ids", "batch"])),
-    asks(act("change_person", "Changes or empties details of an employee.", &["person"], &["name", "number", "joined", "email", "phone", "probation", "contract", "memo"])),
-    asks(act("delete_person", "Deletes an employee who was put in by mistake, with all moves, for good. For someone who left, register an `exit` instead.", &["person"], &[])),
-    asks(act("delete_org", "Deletes an org that nobody was ever in and that has no orgs under it. Otherwise set `ends` with `save_org`.", &["org"], &[])),
-    asks(act("set_settings", "Changes the name of the company, whether new employees get a number, and the letters before the number.", &[], &["company", "auto", "prefix"])),
-    asks(act("clear_sample", "Removes everything made up. The user's own stays.", &[], &[])),
-];
-
-/// An error for the assistant, in plain English.
-fn tell(text: impl Into<String>) -> Fault {
-    Fault(USER_ERROR, text.into())
-}
-
 fn done(said: impl Into<String>, result: Value) -> Rpc {
     Ok(json!({ "summary": said.into(), "result": result }))
-}
-
-// ---------- the list ----------
-
-fn schema(props: Value, need: &[&str]) -> Value {
-    json!({ "type": "object", "properties": props, "required": need, "additionalProperties": false })
-}
-
-fn prop(k: &str) -> Value {
-    let text = |about: &str| json!({ "type": "string", "description": about });
-    let day = |about: &str| json!({ "type": ["string", "null"], "description": format!("YYYY-MM-DD. {about}") });
-    let who = |about: &str| json!({ "type": ["integer", "string"], "description": about });
-    match k {
-        "person" => who("Id or name of an employee."),
-        "org" => json!({ "type": ["integer", "string", "null"], "description": "Id, name or path (`Product > Dev`) of an org. In a move, the org the person will be in, null for none." }),
-        "parent" => who("Id, name or path of the org above."),
-        "lead" => json!({ "type": "boolean", "description": "Heads the org." }),
-        "post" => text("The seat, such as Team Lead."),
-        "rank" => text("The grade, such as Senior."),
-        "job" => text("The work done, such as backend development."),
-        "work" => json!({ "type": "string", "enum": WORKS, "description": "Type of employment." }),
-        "leave" => json!({ "type": "string", "enum": LEAVES, "description": "Kind of leave." }),
-        "until" => day("Last day of the leave. Without it the leave goes on until a `return`."),
-        "date" => json!({ "type": "string", "description": "YYYY-MM-DD. The day it takes effect: the first day for `hire`, `leave` and `return`, the last day of work for `exit`." }),
-        "joined" => json!({ "type": "string", "description": "YYYY-MM-DD. First day of work." }),
-        "probation" => day("Last day of probation."),
-        "contract" => day("Last day of the contract."),
-        "starts" => day("First day the org is used. null for always."),
-        "ends" => day("Last day the org is used. null for no end."),
-        "reason" => text("Why the person leaves. Only for `exit`."),
-        "title" => text("Of a batch: its title. Of a `note` move: its name, such as an award."),
-        "body" => text("Details of a `note` move."),
-        "labels" => json!({ "type": "array", "items": { "type": "string", "maxLength": 20 }, "maxItems": 10, "description": "Such as promotion or transfer." }),
-        "unset" => json!({ "type": "array", "items": { "type": "string", "enum": SET }, "description": "Values this change should no longer touch." }),
-        "move" => text("Id of a move: `h12` or `m34`, from hr_records_moves or hr_records_person."),
-        "ids" => json!({ "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": MOST, "description": "Ids of moves: `h12`, `m34`." }),
-        "batch" => json!({ "type": "integer", "description": "Id of moves registered together, from hr_records_moves." }),
-        "shift" => json!({ "type": "integer", "enum": [-1, 1], "description": "One place up or down among the orgs with the same parent." }),
-        "auto" => json!({ "type": "boolean", "description": "Give new employees a number." }),
-        "prefix" => text("Up to 10 letters and digits before the number. Empty for none."),
-        "number" => text("Employee number."),
-        "name" => text("Name of the employee or the org."),
-        "note" => text("Note of a batch."),
-        "company" => text("Name of the company, which is also the top org."),
-        "about" => text("What the org does."),
-        "memo" => text("Free notes about the employee."),
-        _ => json!({ "type": "string" }),
-    }
-}
-
-fn props(keys: &[&str]) -> Map<String, Value> {
-    keys.iter().map(|k| (k.to_string(), prop(k))).collect()
-}
-
-fn register_tool() -> Value {
-    let mut one = props(&["person", "name", "date", "org", "lead", "post", "rank", "job", "work", "leave", "until", "reason", "title", "body", "labels", "number", "email", "phone", "probation", "contract"]);
-    one.insert("kind".into(), json!({ "type": "string", "enum": ["hire", "change", "leave", "return", "exit", "note"] }));
-    one.insert("name".into(), json!({ "type": "string", "description": "Name of the new employee. Only for `hire`." }));
-    one.insert("person".into(), json!({ "type": ["integer", "string"], "description": "Id or name of an employee, or the name of someone hired in the same call. Not for `hire`." }));
-    let moves = json!({ "type": "array", "minItems": 1, "maxItems": MOST, "items": schema(Value::Object(one), &["kind", "date"]) });
-    let what = "Registers personnel moves: joining, changes, leaves, returns, leaving and notes such as awards. The employee list and the org chart follow from the moves on their dates, past or future. The user sees every line on a card and approves it. All are saved, or none.
-Read the user's memo or list yourself and give only what is decided. Orgs must be there already: make them first with `save_org` of hr_records_edit.
-- `hire`: needs `name`. May have org, lead, post, rank, job, work and the details number, email, phone, probation, contract. The number is given by itself when left out.
-- `change`: only the values that change. Moving to another org ends the lead and the post of the old one unless you give them.
-- `leave`: `leave` and, when known, `until`. `return`: only for a leave without a last day, or to come back earlier. `exit`: `date` is the last day of work. `note`: needs `title`.
-Several values of one person on the same day are one move. An org has one lead at a time: when someone takes over, also register a change of the old lead with `lead` false and `post` empty.";
-    json!({ "name": REGISTER, "description": what, "ask": true, "annotations": { "readOnlyHint": false, "destructiveHint": false },
-        "inputSchema": schema(json!({ "title": { "type": "string", "maxLength": 80, "description": "What these moves are together." }, "note": { "type": "string", "maxLength": 500 },
-            "labels": { "type": "array", "items": { "type": "string", "maxLength": 20 }, "maxItems": 10, "description": "Put on every move." }, "moves": moves }), &["title", "moves"]) })
-}
-
-fn edit_tool(outside: bool) -> Value {
-    let acts: Vec<&Act> = ACTS.iter().filter(|a| !outside || !a.asks).collect();
-    let line = |a: &&Act| {
-        let join = |keys: &[&str]| keys.join("`, `");
-        let needs = if a.needs.is_empty() { String::new() } else { format!(" Needs `{}`.", join(a.needs)) };
-        let may = if a.may.is_empty() { String::new() } else { format!(" May have `{}`.", join(a.may)) };
-        format!("- `{}`: {}{needs}{may}{}", a.name, a.does, if a.asks { " The user approves it on a card." } else { "" })
-    };
-    let mut all = Map::from_iter([("action".to_string(), json!({ "type": "string", "enum": acts.iter().map(|a| a.name).collect::<Vec<_>>() }))]);
-    for a in &acts {
-        all.extend(props(a.needs));
-        all.extend(props(a.may));
-    }
-    let asking: Vec<&str> = acts.iter().filter(|a| a.asks).map(|a| a.name).collect();
-    let what = "Corrects what is there. Org, lead, post, rank, job and type of employment of an employee change only by a move";
-    let mut tool = json!({ "name": EDIT, "description": format!("{what}{}\n{}", if outside { ", which is registered inside the app." } else { ": use hr_records_register." }, acts.iter().map(line).collect::<Vec<_>>().join("\n")),
-        "inputSchema": schema(Value::Object(all), &["action"]), "annotations": { "readOnlyHint": false, "destructiveHint": !asking.is_empty() } });
-    if !asking.is_empty() {
-        tool["ask"] = json!(asking);
-    }
-    tool
-}
-
-/// `outside`: for assistants outside the app, where no card can be shown.
-pub fn list(outside: bool) -> Vec<Value> {
-    let read = |name: &str, does: &str, props: Value, need: &[&str]| json!({ "name": name, "description": does, "annotations": { "readOnlyHint": true }, "inputSchema": schema(props, need) });
-    let day = json!({ "type": "string", "description": "YYYY-MM-DD. Any day, past or future. Today when left out." });
-    let org = |about: &str| json!({ "type": ["integer", "string"], "description": format!("Id, name or path of an org{about}.") });
-    let offset = json!({ "type": "integer", "minimum": 0, "description": "Where to go on, from `next_offset`." });
-    let text = json!({ "type": "string" });
-    let mut out = vec![
-        read(PEOPLE, "The employee list as of a day, 200 at a time, with counts by status. Without `status`, everyone but those who left or have not joined yet.",
-            json!({ "date": day, "status": { "type": "array", "items": { "type": "string", "enum": ["planned", "active", "probation", "leave", "left"] } }, "org": org(", with those under it"),
-                "find": { "type": "string", "description": "Part of a name, number or email." }, "post": text, "rank": text, "job": text, "work": { "type": "string", "enum": WORKS },
-                "contacts": { "type": "boolean", "description": "Also email and phone. Only when the user needs them." }, "offset": offset }), &[]),
-        read(PERSON, "One employee: details, values now, and every move from joining to what is planned, with the ids of the moves.",
-            json!({ "person": prop("person"), "memo": { "type": "boolean", "description": "Also the memo, reasons for leaving and details of notes. Only when the user asks for them." } }), &["person"]),
-        read(CHART, "The org chart as of a day: orgs from the top down with their ids, lead and headcount (`direct` in the org itself, `total` with those under it). On another day than today also who is there and not today (`came`), and the other way around (`gone`).",
-            json!({ "date": day, "org": org(" to start from") }), &[]),
-        read(ORG, "One org as of a day: what it does, its employees, shares of jobs and ranks, headcount of the last six months and what comes in 30 days.", json!({ "org": org(""), "date": day }), &["org"]),
-        read(MOVES, "Moves that were registered, with their ids, 200 at a time, the latest first. Without `from`, those of the last 12 months and all that is planned.",
-            json!({ "state": { "type": "string", "enum": ["live", "planned", "done", "canceled"], "description": "`live` (default): all but the canceled." }, "kind": { "type": "string", "enum": ["hire", "change", "leave", "return", "exit", "note"] },
-                "label": text, "org": org(" before or after the move, with those under it"), "from": { "type": "string", "description": "YYYY-MM-DD" }, "to": { "type": "string", "description": "YYYY-MM-DD" }, "person": prop("person"), "offset": offset }), &[]),
-        read(TODO, "What needs attention: orgs without a lead, employees without an org, probations and contracts that end. And what comes in the next 30 days.", json!({}), &[]),
-        read(SETTINGS, "Name of the company and how employee numbers are given. Changed by `set_settings` of hr_records_edit.", json!({}), &[]),
-        read(NOTICE, "Writes a notice about moves for everyone at the company: a title, words around it, and a table of before and after. Nothing is sent or saved. With `batch`, moves that show personal matters (leaves, returns, notes, type of employment) stay out and are listed in `left_out`. With `ids`, exactly those are in it. At most 100 moves.",
-            json!({ "batch": prop("batch"), "ids": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 100, "description": "Ids of moves: `h12`, `m34`." }, "tone": { "type": "string", "enum": ["polite", "light"] } }), &[]),
-    ];
-    if !outside {
-        out.push(register_tool());
-    }
-    out.push(edit_tool(outside));
-    out
 }
 
 // ---------- names ----------
@@ -208,7 +32,7 @@ fn one_of(v: &Value, what: &str, tool: &str, exists: impl Fn(i64) -> bool, found
     match &found(said)[..] {
         [(id, _)] => Ok(*id),
         [] => Err(tell(format!("No {what} \"{said}\". Look with {tool}."))),
-        many => Err(tell(format!("Several are called \"{said}\". Ask the user which one, then use its id: {}", many.iter().take(20).map(|(id, about)| format!("{id} ({about})")).collect::<Vec<_>>().join("; ")))),
+        many => Err(tell(format!("{} are called \"{said}\". Ask the user which one, then use its id: {}", many.len(), many.iter().take(20).map(|(id, about)| format!("{id} ({about})")).chain((many.len() > 20).then(|| format!("and {} more", many.len() - 20))).collect::<Vec<_>>().join("; ")))),
     }
 }
 
@@ -225,6 +49,9 @@ fn person_of(say: &Say, book: &Book, v: &Value) -> Out<i64> {
 }
 
 fn org_of(say: &Say, book: &Book, v: &Value) -> Out<i64> {
+    if v.as_str().is_some_and(|said| say.is_unnamed_company(book, said)) {
+        return Ok(COMPANY);
+    }
     one_of(v, "org", CHART, |id| book.org(id).is_some(), |said| {
         book.orgs.iter().filter(|o| [squeeze(&o.name), squeeze(&say.path(book, o.id))].contains(&squeeze(said))).map(|o| (o.id, say.path(book, o.id))).collect()
     })
@@ -437,7 +264,24 @@ fn notice(app: &App, args: &Value) -> Rpc {
     let all = [text(&words["title"]), text(&words["open"]), table.trim().to_string(), text(&words["close"])];
     let private = rows.iter().any(|r| r["private"] == true);
     let said = if words["by"] == "model" { "The notice is written. It is not sent: show it to the user." } else { "The notice is ready with fixed words, as AI did not write any. It is not sent: show it to the user." };
-    done(said, json!({ "title": words["title"], "text": all.into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n\n"), "written_by": words["by"], "left_out": left, "may_show_personal_matters": private }))
+    done(said, json!({ "title": words["title"], "text": all.into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n\n"), "open": words["open"], "close": words["close"], "written_by": words["by"], "left_out": left, "may_show_personal_matters": private }))
+}
+
+/// The notice of a batch, the ids in its table and the rows that are left out of it.
+fn notice_now(app: &App, args: &Value) -> Out<(Value, Vec<Value>, Vec<Value>)> {
+    let open = app.call("notice.open", &json!({ "batch": args["batch"] }))?;
+    let (on, off): (Vec<&Value>, Vec<&Value>) = items(&open["rows"]).partition(|r| r["on"] == true);
+    let short = |r: &Value| json!({ "id": r["id"], "name": r["name"], "kind": r["kind"] });
+    let out = (on.into_iter().map(|r| r["id"].clone()).collect(), off.into_iter().map(short).collect());
+    Ok((open, out.0, out.1))
+}
+
+fn saved_notice(app: &App, args: &Value) -> Rpc {
+    let (open, ids, left) = notice_now(app, args)?;
+    if open["saved"] != true {
+        return done(format!("No notice is kept with this batch. {NOTICE} writes one."), json!({ "batch": args["batch"], "saved": false }));
+    }
+    done("The notice that is kept.", json!({ "batch": args["batch"], "saved": true, "title": open["title"], "open": open["open"], "close": open["close"], "tone": open["tone"], "ids": ids, "left_out": left, "out_of_date": open["stale"] }))
 }
 
 // ---------- words on a card ----------
@@ -495,7 +339,7 @@ fn why(app: &App, out: &Value) -> Fault {
         lines.push(format!("Move these employees first: {}", people.join(", ")));
     }
     if out["used"] == true {
-        lines.push("The org had employees or has orgs under it, so it cannot be deleted. Set its last day with `ends` of `save_org` instead.".into());
+        lines.push("The org had employees or has orgs under it, so it cannot be deleted. Set its last day with `ends` of `save_org` in hr_records_edit_orgs instead.".into());
     }
     tell(format!("Nothing was changed. {}", lines.join("\n")))
 }
@@ -531,8 +375,10 @@ fn patch(say: &Say, book: &Book, args: &Value, keys: &[&str]) -> Out<Map<String,
     for k in keys.iter().filter(|k| args.get(**k).is_some()) {
         let v = &args[*k];
         let v = match *k {
-            "org" if v.is_null() || v == "" => Value::Null,
+            "org" if v.is_null() => Value::Null,
             "org" | "parent" => json!(org_of(say, book, v)?),
+            // Empty is not null: it would take the day away without a word.
+            "date" | "until" | "joined" | "probation" | "contract" | "starts" | "ends" if v.as_str().is_some_and(|d| d.trim().is_empty()) => return Err(tell(format!("`{k}` must be a day as YYYY-MM-DD, or left out"))),
             "date" | "until" | "joined" | "probation" | "contract" | "starts" | "ends" => day_in(args, k)?,
             "work" if !v.as_str().is_some_and(|w| WORKS.contains(&w)) => return Err(tell(format!("`work` must be one of: {}", WORKS.join(", ")))),
             "leave" if !v.as_str().is_some_and(|l| LEAVES.contains(&l)) => return Err(tell(format!("`leave` must be one of: {}", LEAVES.join(", ")))),
@@ -566,7 +412,7 @@ fn fields_of(kind: &str) -> Option<Vec<&'static str>> {
 fn row_in(say: &Say, book: &Book, m: &Value, hired: &[String]) -> Out<Value> {
     let kind = m["kind"].as_str().unwrap_or_default();
     let keys = fields_of(kind).ok_or_else(|| tell("`kind` must be hire, change, leave, return, exit or note"))?;
-    let given = m.as_object().into_iter().flatten().filter(|(k, v)| !v.is_null() || *k == "org").map(|(k, _)| k.as_str());
+    let given = m.as_object().into_iter().flatten().filter(|(_, v)| !v.is_null()).map(|(k, _)| k.as_str());
     if let Some(k) = given.into_iter().find(|k| !keys.contains(k) && !["kind", "date", "labels"].contains(k)) {
         return Err(tell(format!("`{k}` does not go with `{kind}`")));
     }
@@ -662,6 +508,10 @@ fn batch_now(app: &App, id: i64) -> Out<Value> {
     items(&all["batches"]).find(|b| b["id"] == id).cloned().ok_or_else(|| tell(format!("No batch {id} with moves that are not canceled. Find ids with {MOVES}.")))
 }
 
+fn given_or(args: &Value, was: &Value, k: &str) -> Value {
+    args.get(k).unwrap_or(&was[k]).clone()
+}
+
 /// What an action with a card would do now. The card is in the language of `say`.
 fn plan(app: &App, say: &Say, book: &Book, act: &Act, args: &Value) -> Out<Plan> {
     let title = say.w(&format!("card.{}", act.name));
@@ -679,8 +529,11 @@ fn plan(app: &App, say: &Say, book: &Book, act: &Act, args: &Value) -> Out<Plan>
             let was = move_now(app, book, &id)?;
             let kind = was["kind"].as_str().unwrap_or_default();
             let fits: Vec<&str> = fields_of(kind).unwrap_or_default().into_iter().filter(|k| !["person", "name"].contains(k) && !INFO.contains(k)).chain(["date", "labels"]).chain((kind == "change").then_some("unset")).collect();
-            if let Some(k) = act.may.iter().find(|k| args.get(**k).is_some_and(|v| !v.is_null() || **k == "org") && !fits.contains(k)) {
+            if let Some(k) = act.may.iter().find(|k| !args[**k].is_null() && !fits.contains(k)) {
                 return Err(tell(format!("`{k}` does not go with a `{kind}`")));
+            }
+            if let Some(k) = items(&args["unset"]).filter_map(Value::as_str).find(|k| args.get(*k).is_some()) {
+                return Err(tell(format!("`{k}` is given and in `unset`: leave one of them out")));
             }
             let mut change = patch(say, book, args, &fits)?;
             if change.is_empty() {
@@ -802,7 +655,10 @@ fn plan(app: &App, say: &Say, book: &Book, act: &Act, args: &Value) -> Out<Plan>
         }
         "set_settings" => {
             let was = app.call("state", &json!({}))?["settings"].clone();
-            let change = patch(say, book, args, act.may)?;
+            let mut change = patch(say, book, args, act.may)?;
+            if say.is_unnamed_company(book, &s(args, "company")) {
+                change.remove("company");
+            }
             let word = |v: &Value| if v.is_boolean() { say.w(if v == true { "common.yes" } else { "common.no" }) } else { v.as_str().unwrap_or_default().trim().to_string() };
             let rows: Vec<(String, String)> = change.iter().filter(|(k, v)| word(v) != word(&was[*k])).map(|(k, v)| (say.w(&format!("set.{k}")), arrow(say, &json!({ "from": word(&was[k]), "to": word(v) }), &none()))).collect();
             if rows.is_empty() {
@@ -813,6 +669,43 @@ fn plan(app: &App, say: &Say, book: &Book, act: &Act, args: &Value) -> Out<Plan>
                 return Err(tell("`prefix` may have up to 10 letters and digits, and `company` up to 40 characters"));
             }
             Plan { title, rows, method: "settings.set", args: Value::Object(change), facts: json!([was["company"], was["auto"], was["prefix"]]) }
+        }
+        "save_notice" => {
+            let (was, on, _) = notice_now(app, args)?;
+            let batch = batch_now(app, args["batch"].as_i64().unwrap_or_default())?;
+            let all: Vec<&Value> = items(&was["rows"]).collect();
+            let ids: Vec<Value> = args["ids"].as_array().cloned().unwrap_or_else(|| on.clone());
+            if let Some(id) = ids.iter().find(|id| !all.iter().any(|r| r["id"] == **id)) {
+                return Err(tell(format!("{id} is no move of this batch that a notice can show. Find ids with {MOVES}.")));
+            }
+            if ids.is_empty() {
+                return Err(tell("Give `ids`: every move of this batch shows personal matters, so ask the user which ones may be in the notice"));
+            }
+            let mut call = json!({ "batch": args["batch"], "ids": ids, "tone": given_or(args, &was, "tone"), "by": Value::Null });
+            let mut rows = vec![(say.w("card.which"), batch["title"].as_str().unwrap_or_default().to_string())];
+            let saved = was["saved"] == true;
+            for (k, label) in [("title", "card.title"), ("open", "card.notice_open"), ("close", "card.notice_close")] {
+                let new = given_or(args, &was, k).as_str().unwrap_or_default().trim().to_string();
+                if new.chars().count() > crate::notice::KEPT_MAX {
+                    return Err(tell(format!("`{k}` may have up to {} characters", crate::notice::KEPT_MAX)));
+                }
+                let old = if saved { was[k].as_str().unwrap_or_default() } else { "" };
+                if old != new {
+                    rows.push((say.w(label), arrow(say, &json!({ "from": old, "to": new }), &none())));
+                }
+                call[k] = json!(new);
+            }
+            let names = |ids: &[Value]| all.iter().filter(|r| ids.contains(&r["id"])).map(|r| format!("{} · {}", r["name"].as_str().unwrap_or_default(), say.w(&format!("kind.{}", r["kind"].as_str().unwrap_or_default())))).collect::<Vec<_>>().join("\n");
+            if !saved || !(ids.len() == on.len() && ids.iter().all(|i| on.contains(i))) {
+                rows.push((say.w("card.notice_moves"), names(&ids)));
+            }
+            if saved && was["stale"] != true && rows.len() == 1 && call["tone"] == was["tone"] {
+                return Err(tell("Nothing would change"));
+            }
+            if ["title", "open", "close"].iter().all(|k| call[*k] == was[*k]) {
+                call["by"] = was["by"].clone();
+            }
+            Plan { title, rows, method: "notice.save", args: call, facts: was }
         }
         _ => {
             if app.call("state", &json!({}))?["sample"] != true {
@@ -842,15 +735,22 @@ fn who_text(say: &Say, book: &Book, id: i64) -> String {
 fn free(app: &App, say: &Say, book: &Book, act: &Act, args: &Value) -> Rpc {
     match act.name {
         "save_org" => {
-            let change = patch(say, book, args, &["name", "parent", "about", "starts", "ends"])?;
+            let mut change = patch(say, book, args, &["name", "parent", "about", "starts", "ends"])?;
+            let company = say.is_unnamed_company(book, &s(args, "name"));
             let Some(org) = args.get("org").filter(|o| !o.is_null()) else {
                 if s(args, "name").is_empty() {
                     return Err(tell("Give `name` to make an org, or `org` to correct one"));
+                }
+                if company {
+                    return Err(tell(format!("The company is there already: it is org {COMPANY}")));
                 }
                 let out = ask(app, "org.add", &Value::Object(change))?;
                 return done("The org is made.", json!({ "id": out["id"] }));
             };
             let id = org_of(say, book, org)?;
+            if company && id == COMPANY {
+                change.remove("name");
+            }
             let shift = args["shift"].as_i64().filter(|n| [-1, 1].contains(n));
             if change.is_empty() && shift.is_none() {
                 return Err(tell("Give what to correct"));
@@ -888,53 +788,58 @@ fn free(app: &App, say: &Say, book: &Book, act: &Act, args: &Value) -> Rpc {
 
 // ---------- calls ----------
 
-fn act_of(args: &Value) -> Out<&'static Act> {
-    let action = args["action"].as_str().unwrap_or_default();
-    let act = ACTS.iter().find(|a| a.name == action).ok_or_else(|| tell(format!("`action` must be one of: {}", ACTS.map(|a| a.name).join(", "))))?;
-    if let Some(k) = act.needs.iter().find(|k| args[**k].is_null()) {
-        return Err(tell(format!("`{action}` needs `{k}`")));
+/// None for what needs no card.
+fn plan_of(app: &App, say: &Say, book: &Book, name: &str, args: &Value, outside: bool) -> Out<(Option<Plan>, Option<&'static Act>)> {
+    if name == REGISTER {
+        if outside {
+            return Err(tell("This works only in a conversation inside the app, where the user can approve it"));
+        }
+        contract::may_register(args)?;
+        return Ok((Some(plan_register(app, say, book, args)?), None));
     }
-    let extra = args.as_object().into_iter().flatten().find(|(k, v)| !v.is_null() && *k != "action" && !act.needs.contains(&k.as_str()) && !act.may.contains(&k.as_str()));
-    match extra {
-        Some((k, _)) if SET.contains(&k.as_str()) => Err(tell(format!("`{action}` does not take `{k}`: it changes only by a move, with {REGISTER}"))),
-        Some((k, _)) => Err(tell(format!("`{action}` does not take `{k}`"))),
-        None => Ok(act),
-    }
+    let act = EDITS.iter().find(|e| e.name == name).ok_or_else(|| tell(format!("unknown tool: {name}")))?.act(args, outside)?;
+    Ok((if act.asks { Some(plan(app, say, book, act, args)?) } else { None }, Some(act)))
 }
 
-/// None for what needs no card.
-fn plan_of(app: &App, say: &Say, book: &Book, name: &str, args: &Value) -> Out<Option<Plan>> {
+fn own_staff(app: &App, args: &Value) -> Rpc {
+    if let Some(k) = args.as_object().and_then(|a| a.keys().next()) {
+        return Err(tell(format!("{STAFF} takes nothing, not `{k}`")));
+    }
+    let found = share::staff(app)?;
+    done(format!("{} employees.", items(&found["people"]).count()), found)
+}
+
+fn read(app: &App, say: &Say, book: &Book, name: &str, args: &Value) -> Rpc {
     match name {
-        REGISTER => plan_register(app, say, book, args).map(Some),
-        EDIT => match act_of(args)? {
-            act if act.asks => plan(app, say, book, act, args).map(Some),
-            _ => Ok(None),
-        },
+        PEOPLE => people(app, say, book, args),
+        PERSON => person(app, say, book, args),
+        CHART => chart(app, say, book, args),
+        ORG => org(app, say, book, args),
+        MOVES => moves(app, say, book, args),
+        TODO => todo(app),
+        SETTINGS => {
+            let v = app.call("state", &json!({}))?["settings"].clone();
+            done("Settings.", json!({ "company": v["company"], "numbers_given_by_itself": v["auto"], "letters_before_the_number": v["prefix"], "example": v["example"] }))
+        }
+        NOTICE => notice(app, args),
+        SAVED_NOTICE => saved_notice(app, args),
         _ => Err(tell(format!("unknown tool: {name}"))),
     }
 }
 
 fn run(app: &App, name: &str, args: &Value, given: Option<&Value>, outside: bool) -> Rpc {
+    let args = &contract::meant_for(name, args);
+    if name == STAFF {
+        return own_staff(app, args);
+    }
     let (book, say) = (app.book(&app.db()?)?, app.say());
-    match name {
-        PEOPLE => return people(app, &say, &book, args),
-        PERSON => return person(app, &say, &book, args),
-        CHART => return chart(app, &say, &book, args),
-        ORG => return org(app, &say, &book, args),
-        MOVES => return moves(app, &say, &book, args),
-        TODO => return todo(app),
-        SETTINGS => {
-            let v = app.call("state", &json!({}))?["settings"].clone();
-            return done("Settings.", json!({ "company": v["company"], "numbers_given_by_itself": v["auto"], "letters_before_the_number": v["prefix"], "example": v["example"] }));
-        }
-        NOTICE => return notice(app, args),
-        _ => {}
+    if contract::reads(name) {
+        contract::may_read(name, args)?;
+        return read(app, &say, &book, name, args);
     }
-    if outside && (name == REGISTER || (name == EDIT && act_of(args)?.asks)) {
-        return Err(tell("This works only in a conversation inside the app, where the user can approve it"));
-    }
-    let Some(plan) = plan_of(app, &say, &book, name, args)? else {
-        return free(app, &say, &book, act_of(args)?, args);
+    let (plan, act) = plan_of(app, &say, &book, name, args, outside)?;
+    let Some(plan) = plan else {
+        return act.map_or_else(|| Err(tell(format!("unknown tool: {name}"))), |act| free(app, &say, &book, act, args));
     };
     if given != Some(&json!(plan.stamp())) {
         return Err(tell(if given.is_some() {
@@ -967,7 +872,8 @@ pub fn call(app: &App, name: &str, args: &Value, stamp: Option<&Value>, outside:
 pub fn card(app: &App, name: &str, args: &Value, lang: &str) -> Rpc {
     let make = || -> Rpc {
         let (book, say) = (app.book(&app.db()?)?, Say { lang: lang.into(), ..app.say() });
-        let plan = plan_of(app, &say, &book, name, args)?.ok_or_else(|| tell("This needs no approval."))?;
+        let args = &contract::meant_for(name, args);
+        let plan = plan_of(app, &say, &book, name, args, false)?.0.ok_or_else(|| tell("This needs no approval."))?;
         let rows: Vec<Value> = plan.rows.iter().map(|(label, value)| json!({ "label": label, "value": value })).collect();
         Ok(json!({ "title": plan.title, "rows": rows, "stamp": plan.stamp() }))
     };

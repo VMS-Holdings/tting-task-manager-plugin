@@ -1,0 +1,64 @@
+{
+  "short": { "title": "Qué versión del plano usar y desde cuándo" },
+  "screens": {
+    "home": {
+      "title": "Empieza por lo que urge hoy",
+      "body": "Lotes en producción con la versión anterior, proveedores que tardan en confirmar y órdenes de cambio por aprobar: todo en la primera pantalla."
+    },
+    "item": {
+      "title": "Qué versión se usa y desde cuándo",
+      "body": "Una banda muestra el día del cambio de versión y el lote de inicio. Debajo están el BOM y los planos."
+    },
+    "board": {
+      "title": "Los planos que tiene cada proveedor",
+      "body": "Mira en una sola tabla qué versión ha recibido cada proveedor y si la ha confirmado."
+    }
+  },
+  "steps": {
+    "add": {
+      "title": "Importa el archivo del BOM",
+      "body": "Añade un Excel o CSV: la IA asigna las columnas y vincula las piezas que ya existen. Revísalo y guarda."
+    },
+    "change": {
+      "title": "Libera la versión nueva con una orden de cambio",
+      "body": "Incluye los artículos modificados e indica la fecha o el lote de inicio. Al aprobarla, la versión A pasa a B."
+    },
+    "send": {
+      "title": "Envía a los proveedores y registra su respuesta",
+      "body": "Descarga el paquete de planos y BOM y adjúntalo a tu correo. Pega la respuesta recibida y la IA anota quién ha confirmado qué."
+    }
+  },
+  "flow": {
+    "from": {
+      "bom": {
+        "title": "Archivos de BOM y planos",
+        "body": "Excel, CSV, PDF, DXF, imágenes"
+      },
+      "mail": {
+        "title": "Correos y notas de reunión",
+        "body": "Solicitudes de cambio, respuestas de proveedores"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Detectar y rellenar artículos, fechas y versiones"
+      },
+      "version": {
+        "title": "Subir de versión con órdenes de cambio"
+      },
+      "watch": {
+        "title": "Comparar lotes y proveedores con la versión nueva"
+      }
+    },
+    "to": {
+      "todo": {
+        "title": "Por revisar",
+        "body": "Los datos se guardan solo en este ordenador"
+      },
+      "pack": {
+        "title": "Paquete para el proveedor",
+        "body": "Planos, BOM en Excel, aviso de cambios"
+      }
+    }
+  }
+}

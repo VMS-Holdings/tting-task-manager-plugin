@@ -1,0 +1,66 @@
+{
+  "short": {
+    "title": "From breakdown to repair, no machine is forgotten"
+  },
+  "screens": {
+    "home": {
+      "title": "One line from request to repair",
+      "body": "Look over incoming requests, approve them, and they become work orders. Compare similar requests side by side and merge them into one."
+    },
+    "forecast": {
+      "title": "The day a part runs out",
+      "body": "From planned work and your usual use, see when a part runs out and the latest day to order it."
+    },
+    "alert": {
+      "title": "Readings that look unusual",
+      "body": "When temperature or current leaves its usual range, you get an alert, and AI writes what to check."
+    }
+  },
+  "steps": {
+    "tell": {
+      "title": "Describe the problem in your own words",
+      "body": "Press “Fill in the form” and AI fills in the machine, location and priority. You can also type them yourself."
+    },
+    "approve": {
+      "title": "Approve the request to create a work order",
+      "body": "Set the assignees and due date, and add the parts you need."
+    },
+    "finish": {
+      "title": "Once it’s fixed, press “Complete”",
+      "body": "The parts used come out of stock, and the repair stays in the machine’s history."
+    }
+  },
+  "flow": {
+    "from": {
+      "request": {
+        "title": "Breakdown request",
+        "body": "Your own words, photos, manuals"
+      },
+      "reading": {
+        "title": "Meter readings",
+        "body": "Temperature, current, run time"
+      }
+    },
+    "work": {
+      "fill": {
+        "title": "Fills in the request form"
+      },
+      "count": {
+        "title": "Works out when parts run out and the time between failures"
+      },
+      "past": {
+        "title": "Finds clues in past repair records"
+      }
+    },
+    "to": {
+      "history": {
+        "title": "A history for each machine",
+        "body": "Downtime, repairs, causes"
+      },
+      "order": {
+        "title": "Purchase orders on time",
+        "body": "Last day to order and quantity"
+      }
+    }
+  }
+}

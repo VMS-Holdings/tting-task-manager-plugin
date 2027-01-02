@@ -6,7 +6,7 @@ const COLUMNS = ['name', 'status', 'org', 'post', 'rank', 'job', 'work', 'joined
 const STATUSES = ['active', 'probation', 'leave', 'planned', 'left']
 const HERE = ['active', 'probation', 'leave']
 
-const peopleShell = () => [h('div', { id: 'people-filters' }), h('div', { id: 'people-sum' }), h('div', { id: 'people-table', 'data-scroll': 'people' }), h('div', { id: 'people-more' }), h('div', { id: 'people-picked' })]
+const peopleShell = () => [h('div', { id: 'people-filters' }), h('div', { id: 'people-sum' }), h('div', { id: 'people-table' }), h('div', { id: 'people-more' }), h('div', { id: 'people-picked' })]
 
 const findBox = h('input', { type: 'text', id: 'people-find', autocomplete: 'off', oninput: () => { F.find = findBox.value; F.shown = PAGE; paint('view') } })
 function matching() {
@@ -73,9 +73,9 @@ function table(some, rows) {
   }
   return h('table', {}, h('thead', {}, h('tr', {},
     h('th', { class: 'c-pick' }, h('input', { type: 'checkbox', id: 'pick-all', checked: every, 'aria-label': t('people.pick_all'), onchange: (e) => { for (const p of rows) e.target.checked ? picked.add(p.id) : picked.delete(p.id); paint('view') } })), COLUMNS.map(head))),
-  h('tbody', {}, some.map((p) => h('tr', { class: picked.has(p.id) ? 'on' : '' }, h('td', { class: 'c-pick' }, pickBox(p)), COLUMNS.map((k) => h('td', { class: 'c-' + k }, cell[k] ? cell[k](p) : p[k]))))))
+  h('tbody', {}, some.map((p) => h('tr', { class: picked.has(p.id) ? 'on' : '', 'data-id': p.id }, h('td', { class: 'c-pick' }, pickBox(p)), COLUMNS.map((k) => h('td', { class: 'c-' + k }, cell[k] ? cell[k](p) : p[k]))))))
 }
-const personCard = (p) => h('li', { class: 'pcard' + (picked.has(p.id) ? ' on' : '') }, pickBox(p), h('div', {},
+const personCard = (p) => h('li', { class: 'pcard' + (picked.has(p.id) ? ' on' : ''), 'data-id': p.id }, pickBox(p), h('div', {},
   h('p', { class: 'line1' }, nameBtn(p), p.status !== 'active' && statusTag(p), marksOf(p), p.lead && tag(t('field.lead'))),
   h('p', {}, joined(p.org_path || t('hand.no_org'), p.post, p.rank, p.job)),
   h('p', { class: 'sub num' }, joined(p.work && t('work.' + p.work), `${t('field.joined')} ${dayText(p.joined)}`, tenureText(p.tenure), p.number, p.email, p.phone))))

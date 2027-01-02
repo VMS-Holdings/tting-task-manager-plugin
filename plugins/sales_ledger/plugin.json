@@ -1,0 +1,90 @@
+{
+  "id": "sales_ledger",
+  "version": "0.1.4",
+  "manifestVersion": 1,
+  "harness": 2,
+  "apps": {
+    "tting-os": "0.1.0",
+    "tting-task-manager": "0.1.150"
+  },
+  "minAppVersion": "0.1.150",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "common",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/sales_ledger",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "app": {
+    "icon": "store",
+    "tile": "teal",
+    "dock": true,
+    "window": {
+      "width": 1160,
+      "height": 800
+    },
+    "widgets": [
+      {
+        "id": "owed",
+        "title": "$t:widget.title",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 1
+      }
+    ]
+  },
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "default": "auto"
+    }
+  ],
+  "mcp": {
+    "name": "sales-ledger",
+    "args": [
+      "mcp"
+    ]
+  },
+  "provides": [
+    {
+      "method": "sales_ledger_month_sales",
+      "about": "Sales of one `month` (YYYY-MM, needed) until today in one sum, without the sample. In `result`: month, currency, until (the last day counted), count (sales and returns; 0: nothing was written down) and supply, in the smallest unit: without tax, with returns taken off on the day of the return."
+    },
+    {
+      "method": "sales_ledger_owed_on_day",
+      "about": "What customers owed at the end of one `day` (YYYY-MM-DD, needed), without the sample. In `result`: day, currency and `rows`, the largest first: id (text), name, balance with tax in the smallest unit (negative: paid ahead) and oldest (day of the oldest sale, or of an opening balance or money given back, that is not paid in full; null below zero). Customers with a balance of 0 are left out."
+    }
+  ],
+  "requires": {
+    "plugins": [],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [],
+    "filesystem": [
+      "data"
+    ],
+    "run": []
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "short": { "title": "Voyez à qui c’est le tour aujourd’hui" },
+  "screens": {
+    "day": {
+      "title": "Ce que vous avez à faire aujourd’hui",
+      "body": "Le planning de la semaine se fait tout seul pour chaque personne. Vous voyez les tâches du jour et vos points."
+    },
+    "rooms": {
+      "title": "L’état de chaque pièce",
+      "body": "Une barre compte depuis le dernier nettoyage. Le plus urgent peut passer en premier."
+    },
+    "house": {
+      "title": "Qui a fait quoi",
+      "body": "Tout ce qui est fait est noté par jour et par personne, et les points font monter au classement."
+    }
+  },
+  "good": {
+    "week": {
+      "title": "Les semaines où aucun jour ne se ressemble",
+      "body": "Chaque personne fixe ses efforts jour par jour et le planning s’y adapte. Les jours de repos sont possibles."
+    },
+    "fair": {
+      "title": "Les maisons qui veulent un partage juste",
+      "body": "L’IA regarde ce que chaque personne peut faire, et combien, puis propose qui s’en charge et pourquoi. Seuls vos choix sont appliqués."
+    },
+    "kids": {
+      "title": "Les familles où les enfants participent",
+      "body": "Quand un enfant a terminé une tâche, une autre personne la valide, puis les points sont comptés."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Décrivez votre maison dans « Créer par texte »",
+      "body": "L’IA en tire des pièces et des tâches. Vérifiez, corrigez, puis créez. Vous pouvez aussi choisir parmi les suggestions."
+    },
+    "done": {
+      "title": "Appuyez sur une tâche, puis sur « C’est fait »",
+      "body": "Changez de personne en haut à droite : toute la maison peut utiliser le même ordinateur."
+    },
+    "tell": {
+      "title": "Écrivez les imprévus dans « Dites ce qui change »",
+      "body": "Indiquez qui manque de temps ou qui a fait quoi hier. Vous voyez d’abord les changements, et seuls ceux que vous choisissez sont appliqués."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Votre texte",
+        "body": "La maison, ce qui a changé"
+      },
+      "done": {
+        "title": "Tâches faites",
+        "body": "Par qui et quand"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Tirer du texte des pièces et des tâches"
+      },
+      "who": {
+        "title": "Proposer qui se charge de quoi"
+      },
+      "plan": {
+        "title": "Préparer le planning de la semaine"
+      }
+    },
+    "to": {
+      "day": {
+        "title": "Les tâches du jour de chaque personne",
+        "body": "À copier en texte pour les envoyer aux autres"
+      },
+      "log": {
+        "title": "Historique et classement",
+        "body": "Enregistrés uniquement sur cet ordinateur"
+      }
+    }
+  }
+}

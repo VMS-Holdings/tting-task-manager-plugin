@@ -1,0 +1,67 @@
+{
+  "name": "Démineur",
+  "description": "Ouvrez toutes les cases sans mine, en trois tailles. Vos meilleurs temps et la partie en cours sont gardés, et l’assistant peut vous donner un indice.",
+  "menu": "Démineur",
+  "level": {
+    "label": "Difficulté",
+    "easy": "Facile",
+    "medium": "Moyen",
+    "hard": "Difficile"
+  },
+  "mode": {
+    "flags": "Poser des drapeaux",
+    "about": "Quand c’est activé, un clic pose un drapeau au lieu d’ouvrir la case."
+  },
+  "setup": {
+    "title": "Réglages",
+    "skin": "Apparence",
+    "close": "Fermer"
+  },
+  "skin": {
+    "sea": "Mer",
+    "sky": "Ciel nocturne",
+    "jelly": "Gelée",
+    "classic": "Classique"
+  },
+  "bar": {
+    "left": "Mines sans drapeau : {n}",
+    "time": "Temps",
+    "paused": "Temps, en pause pendant votre absence",
+    "new": "Nouvelle partie",
+    "back": "Revenir à la partie en cours"
+  },
+  "board": {
+    "label": "Grille de {wide} sur {high}"
+  },
+  "how": {
+    "start": "Cliquez sur une case pour commencer. La première n’est jamais une mine.",
+    "play": "Clic droit ou touche F pour poser un drapeau. Une fois ses drapeaux posés, cliquez sur un chiffre pour ouvrir les cases autour."
+  },
+  "end": {
+    "won": "Gagné en {time}",
+    "best": "Nouveau record",
+    "helped": "Gagné avec l’aide de l’assistant. Cette partie ne compte pas dans vos records.",
+    "lost": "C’était une mine",
+    "wrong": "{n, plural, one {Drapeau mal placé, mine ouverte} other {# drapeaux mal placés, mine ouverte}}",
+    "left": "{n, plural, one {Il restait # case sûre} other {Il restait # cases sûres}}"
+  },
+  "record": {
+    "best": "Meilleur temps",
+    "games": "Parties gagnées",
+    "won_of": "{won} sur {played}"
+  },
+  "cell": {
+    "covered": "Ligne {row}, colonne {col}, fermée",
+    "flag": "Ligne {row}, colonne {col}, drapeau",
+    "empty": "Ligne {row}, colonne {col}, aucune mine autour",
+    "number": "Ligne {row}, colonne {col}, {n, plural, one {# mine} other {# mines}} autour",
+    "mine": "Ligne {row}, colonne {col}, mine",
+    "boom": "Ligne {row}, colonne {col}, la mine qui a explosé",
+    "wrong": "Ligne {row}, colonne {col}, drapeau sans mine"
+  },
+  "error": {
+    "failed": "Un problème est survenu. Réessayez.",
+    "storage": "L’enregistrement sur cet ordinateur a échoué. Réessayez.",
+    "retry": "Réessayer"
+  }
+}

@@ -1,7 +1,9 @@
 {
   "id": "stock_quant_investing",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "manifestVersion": 1,
+  "harness": 2,
+  "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.0" },
   "minAppVersion": "0.1.0",
   "name": "$t:name",
   "description": "$t:description",
@@ -11,6 +13,14 @@
   "server": { "bin": "bin/stock_quant_investing", "args": [] },
   "ui": "ui/index.html",
   "menu": { "section": "tools", "label": "$t:menu" },
+  "app": {
+    "icon": "chart-candlestick", "tile": "green", "dock": true,
+    "window": { "width": 1240, "height": 820 },
+    "widgets": [
+      { "id": "signals", "title": "$t:widget.signals", "entry": "ui/widget.html", "w": 2, "h": 1 },
+      { "id": "account", "title": "$t:widget.account", "entry": "ui/widget.html", "w": 2, "h": 1 }
+    ]
+  },
   "slots": [],
   "settings": [
     {

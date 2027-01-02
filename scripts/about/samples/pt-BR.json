@@ -111,28 +111,17 @@
   "question": "O que fazemos pelo cliente quando a entrega atrasa?"
  },
  "daily_article": {
-  "team": "Diário de uma equipe pequena",
-  "kitchen": "Caderno de testes na cozinha",
-  "find": {
-   "interests": "Desenvolvimento de agentes de IA, artigos recentes",
-   "blogs": [
-    {
-     "title": "Notas de campo sobre agentes",
-     "reason": "Posts sobre design de chamadas de ferramentas e avaliação de agentes combinam com o desenvolvimento de agentes."
-    },
-    {
-     "title": "Terça dos artigos",
-     "reason": "Um artigo novo explicado por semana combina com artigos recentes."
-    },
-    {
-     "title": "Laboratório de modelos pequenos",
-     "reason": "Experimentos de ajuste fino em modelos pequenos combinam em parte com o desenvolvimento."
-    },
-    {
-     "title": "Lista diária de artigos",
-     "reason": "Listas de artigos sobre agentes e modelos de linguagem combinam com artigos recentes."
-    }
-   ]
+  "interests": "Desenvolvimento de agentes de IA, desempenho web",
+  "about": {
+   "agent-notes.example": "Notas constantes sobre criar e operar agentes de IA",
+   "eval-room.example": "Como avaliar agentes e prompts, com casos reais",
+   "small-models.example": "Experimentos para escolher, treinar e usar modelos pequenos",
+   "paint-layout.example": "Encontra o que deixa a renderização e a interação lentas e corrige",
+   "millisecond.example": "Mostra com números como as páginas ficaram mais rápidas",
+   "team-of-six.example": "Como trabalha uma equipe de produto pequena",
+   "query-plan.example": "Explica por dentro por que um banco de dados ficou lento",
+   "edge-of-cloud.example": "Revê falhas e custos na nuvem",
+   "design-margin.example": "Como são projetadas as telas e os textos de um produto"
   }
  },
  "stock_quant_investing": {
@@ -149,7 +138,7 @@
   "names": [
    "Ana",
    "João",
-   "Mundo"
+   "Beatriz"
   ]
  },
  "shop": {
@@ -307,5 +296,70 @@
   "ask": "Gostei da página de agendamento. Quanto custa por mês?",
   "draft": "Agradeço por olhar. Custa R$ 99 por mês e o primeiro mês é grátis. Posso mostrar a página em dez minutos nesta semana?",
   "hand": "Quero conversar por telefone para saber se funciona com o programa que usamos hoje."
+ },
+ "seller_manager": {
+  "stores": [
+   "Kongsae Casa",
+   "Kongsae Madeira"
+  ],
+  "suppliers": [
+   "Oficina Luar",
+   "Atacado Riacho"
+  ],
+  "place": "Depósito Kongsae",
+  "origin": "Coreia",
+  "goods": [
+   [
+    "Cesto de roupa em corda de algodão",
+    "Marfim"
+   ],
+   [
+    "Potes de vidro, kit com 3",
+    ""
+   ],
+   [
+    "Avental de linho",
+    "Sálvia"
+   ],
+   [
+    "Vaso de cerâmica",
+    "Branco"
+   ],
+   [
+    "Tábua de corte de bambu",
+    "Média"
+   ],
+   [
+    "Gancho de parede de madeira",
+    ""
+   ],
+   [
+    "Bandeja redonda de madeira",
+    ""
+   ],
+   [
+    "Porta-lenços de madeira",
+    ""
+   ]
+  ],
+  "buyers": [
+   "Jiwoo",
+   "Orin",
+   "Haneul",
+   "Daon",
+   "Garam",
+   "Ideun",
+   "Eunbyul"
+  ],
+  "paths": [
+   "Casa > Organização > Porta-lenços",
+   "Decoração > Organizadores > Porta-lenços"
+  ],
+  "moved": [
+   "Cozinha > Utensílios > Tábuas de corte",
+   "Decoração > Organizadores > Ganchos",
+   "Cozinha > Mesa posta > Bandejas"
+  ],
+  "desc": "Porta-lenços de madeira maciça. Deslize a base para repor os lenços."
  }
 }

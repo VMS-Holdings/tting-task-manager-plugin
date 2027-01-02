@@ -1,7 +1,12 @@
 {
   "id": "attendance_leave",
-  "version": "0.1.0",
+  "version": "0.1.4",
   "manifestVersion": 1,
+  "harness": 2,
+  "apps": {
+    "tting-os": "0.1.0",
+    "tting-task-manager": "0.1.150"
+  },
   "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
@@ -13,6 +18,24 @@
     "args": []
   },
   "ui": "ui/index.html",
+  "app": {
+    "icon": "calendar-check",
+    "tile": "teal",
+    "dock": true,
+    "window": {
+      "width": 1240,
+      "height": 820
+    },
+    "widgets": [
+      {
+        "id": "issues",
+        "title": "$t:widget.title",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 1
+      }
+    ]
+  },
   "menu": {
     "section": "tools",
     "label": "$t:menu"
@@ -36,8 +59,20 @@
       "mcp"
     ]
   },
+  "provides": [
+    {
+      "method": "attendance_leave_month_work",
+      "about": "What one `month` (YYYY-MM, needed) of attendance came to, without the sample. In `result`: `month`, `until` (last day with a record, or null) and `people`, each with id, name, joined, from (the plugin, id and name this person was matched to, or null), worked (minutes), overtime and day_off_work (lists of day and minutes: past the planned hours of a workday, and all work on a day off or holiday), leave, other_leave and absent (days), nights (days with work between 22:00 and 06:00), leave_worked (days of leave with work that is in neither list) and missing (days left out because a clock time is missing). Approved leave only."
+    }
+  ],
   "requires": {
-    "plugins": [],
+    "plugins": [
+      {
+        "id": "hr_records",
+        "range": "^0.1",
+        "methods": ["hr_records_own_staff"]
+      }
+    ],
     "mcp": []
   },
   "permissions": {

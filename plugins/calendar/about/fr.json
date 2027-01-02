@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Collez un texte, les dates vont dans l’agenda" },
   "screens": {
     "home": {
       "title": "Toutes vos dates sur un mois",
@@ -35,7 +36,7 @@
       },
       "others": {
         "title": "Dates d’autres sources",
-        "body": "Tâches, abonnements, notes de travail et cours. Lecture seule"
+        "body": "Tâches, abonnements, notes de travail, cours, candidatures, factures et publications. Lecture seule"
       }
     },
     "work": {

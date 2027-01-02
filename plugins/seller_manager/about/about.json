@@ -1,0 +1,107 @@
+{
+  "short": { "title": "$t:short.title" },
+  "icon": "chart-column",
+  "screens": [
+    {
+      "image": "orders",
+      "title": "$t:screens.orders.title",
+      "body": "$t:screens.orders.body"
+    },
+    {
+      "image": "products",
+      "title": "$t:screens.products.title",
+      "body": "$t:screens.products.body"
+    },
+    {
+      "image": "page",
+      "title": "$t:screens.page.title",
+      "body": "$t:screens.page.body"
+    },
+    {
+      "image": "profit",
+      "title": "$t:screens.profit.title",
+      "body": "$t:screens.profit.body"
+    }
+  ],
+  "good": [
+    {
+      "image": "good-cost",
+      "title": "$t:good.cost.title",
+      "body": "$t:good.cost.body"
+    },
+    {
+      "image": "good-items",
+      "title": "$t:good.items.title",
+      "body": "$t:good.items.body"
+    },
+    {
+      "image": "good-move",
+      "title": "$t:good.move.title",
+      "body": "$t:good.move.body"
+    }
+  ],
+  "steps": [
+    {
+      "image": "step-connect",
+      "title": "$t:steps.connect.title",
+      "body": "$t:steps.connect.body"
+    },
+    {
+      "image": "step-list",
+      "title": "$t:steps.list.title",
+      "body": "$t:steps.list.body"
+    },
+    {
+      "image": "step-orders",
+      "title": "$t:steps.orders.title",
+      "body": "$t:steps.orders.body"
+    },
+    {
+      "image": "step-profit",
+      "title": "$t:steps.profit.title",
+      "body": "$t:steps.profit.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.orders.title",
+        "body": "$t:flow.from.orders.body"
+      },
+      {
+        "title": "$t:flow.from.goods.title",
+        "body": "$t:flow.from.goods.body"
+      },
+      {
+        "title": "$t:flow.from.ads.title",
+        "body": "$t:flow.from.ads.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.cost.title"
+      },
+      {
+        "title": "$t:flow.work.slips.title"
+      },
+      {
+        "title": "$t:flow.work.page.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.stores.title",
+        "body": "$t:flow.to.stores.body"
+      },
+      {
+        "title": "$t:flow.to.supplier.title",
+        "body": "$t:flow.to.supplier.body"
+      },
+      {
+        "title": "$t:flow.to.money.title",
+        "body": "$t:flow.to.money.body"
+      }
+    ]
+  }
+}

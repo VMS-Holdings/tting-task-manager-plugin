@@ -82,6 +82,7 @@
     "move_to": "日程移到",
     "deleted": "已删除日历",
     "last": "只剩这一个日历，无法删除。",
+    "gone": "该日历已被删除",
     "saved": "已保存日历"
   },
   "color": {
@@ -100,12 +101,15 @@
     "subscriptions": "订阅扣款日",
     "work_notes": "工作笔记",
     "class_timetable": "课程表",
+    "job_applications": "求职申请",
+    "quotes_invoices": "报价与请款",
+    "content_calendar": "内容日历",
     "count": "此期间有 {n, plural, other {# 个}}",
     "none": "安装后会显示在这里",
     "failed": "读取失败",
     "retry": "重试",
     "waiting": "正在读取",
-    "partial": "由于工作笔记中的筛选，仅显示部分内容"
+    "partial_posts": "内容太多，仅显示一部分"
   },
   "grid": {
     "more": "{n, plural, other {还有 # 个}}",
@@ -163,7 +167,8 @@
     "only": "仅这一天",
     "all": "全部",
     "back": "取消",
-    "prepares": "这是为截止事项预留的准备时间"
+    "prepares": "这是为截止事项预留的准备时间",
+    "clash": "期间已在别处更改：{now}。保存后将保留你在这里填写的内容"
   },
   "repeat": {
     "none": "从不",
@@ -192,7 +197,11 @@
     "open": "在{source}中打开",
     "prepare": "添加准备时间",
     "fixed": "这里无法修改。在原来的位置修改后，日历也会更新。",
-    "prepare_title": "准备：{title}"
+    "prepare_title": "准备：{title}",
+    "apply": "{name} 申请截止",
+    "owes": "{name} 应收款",
+    "draft": "草稿 · {name}",
+    "untitled": "无文字的内容"
   },
   "write": {
     "title": "从文字添加",
@@ -257,6 +266,13 @@
     "busy_line": "这一天最好不要再安排新的日程。",
     "see_day": "查看当天",
     "stopped": "已停止查看"
+  },
+  "widget": {
+    "next": "接下来",
+    "month": "本月",
+    "empty": "添加日程后会显示在这里",
+    "part": "部分未显示",
+    "failed": "部分其他来源的日期读取失败"
   },
   "card": {
     "delete": "删除日程",

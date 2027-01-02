@@ -1,0 +1,16 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; }
+button { border: 0; background: none; }
+:focus-visible { outline-offset: -2px; }
+#widget { height: 100%; }
+#widget:has(> .last, > .empty) { display: grid; align-items: center; }
+.row { display: flex; align-items: center; gap: 8px; width: 100%; height: 34px; padding: 0 12px; border-radius: 6px; font-size: 13px; text-align: left; }
+.row:hover, .last:hover, .empty:hover { background: var(--hover); }
+.row .cut { flex: 1; }
+.much { flex: none; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
+.row .late-day { flex: none; }
+.last { width: 100%; height: 100%; padding: 0 8px; border-radius: 6px; font-size: 26px; font-weight: 700; text-align: center; overflow: hidden; overflow-wrap: anywhere; }
+.last.empty { color: var(--ink2); }
+button.empty, p.empty { width: 100%; height: 100%; padding: 0 12px; border-radius: 6px; color: var(--ink2); font-size: 13px; text-align: center; }
+.last.empty { font-size: 26px; }
+p.empty { display: grid; place-items: center; }

@@ -7,6 +7,7 @@ use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::thread;
 use std::time::Duration;
 
@@ -14,7 +15,9 @@ const MINUTE: u64 = 60_000;
 /// A longer gap means the computer slept: an average over it would say nothing.
 const GAP: u64 = 150_000;
 /// The app answers only once it has noted that the plugin runs, which is after `activate` returns.
-const FIRST_READ: Duration = Duration::from_secs(3);
+pub const FIRST_READ: Duration = Duration::from_secs(3);
+/// Minutes after which the newest row no longer says how it is now.
+const FRESH: i64 = 3;
 const KEEP_EACH: usize = 8;
 /// CPU below this is not worth a row.
 const IDLE: f64 = 0.2;
@@ -26,42 +29,48 @@ pub fn range(name: &str) -> Out<(i64, i64)> {
     RANGES.iter().find(|r| r.0 == name).map(|r| (r.1, r.2)).ok_or(user("error.bad_range"))
 }
 
-/// Starts once and goes on while the plugin runs. It looks at the setting each time, so turning it off needs no restart.
-pub fn start(app: Arc<App>) {
+/// Looks after `wait`, apart from the call. The first look does not wait for the app's `tick`: a row needs two.
+pub fn soon(app: Arc<App>, wait: Duration) {
     thread::spawn(move || {
-        let mut before: Option<Snapshot> = None;
-        app.nap(FIRST_READ);
-        loop {
-            match app.keep_days() {
-                Some(days) => match minute(&app, before.take(), days) {
-                    Ok(now) => before = Some(now),
-                    Err(e) => eprintln!("history: {}", e.1),
-                },
-                None => {
-                    before = None;
-                    if let Err(e) = app.db().and_then(|c| forget(&c, i64::MAX)) {
-                        eprintln!("history: {}", e.1);
-                    }
-                }
-            }
-            app.nap(Duration::from_millis(MINUTE));
-        }
+        thread::sleep(wait);
+        record(&app);
     });
 }
 
-fn minute(app: &App, before: Option<Snapshot>, days: i64) -> Out<Snapshot> {
-    let now = read(app)?;
-    let cpu = app.take_cpu();
-    if let Some(before) = before
-        && (MINUTE / 4..GAP).contains(&now.at.saturating_sub(before.at))
-    {
-        let seen = Seen::between(&before, now);
-        let mut c = app.db()?;
-        keep(&mut c, &seen, cpu)?;
-        forget(&c, (seen.now.at / MINUTE) as i64 - days * 24 * 60)?;
-        return Ok(seen.now);
+/// Once a minute, before `tick` is answered: only what is asked meanwhile does not count as use of the plugin,
+/// and the app updates a plugin when it has not been used for a while.
+pub fn record(app: &App) {
+    let mut before = lock(&app.minute);
+    let done = match app.keep_days() {
+        Some(days) => minute(app, &mut before, days),
+        None => {
+            *before = None;
+            app.db().and_then(|c| forget(&c, i64::MAX))
+        }
+    };
+    app.refused.store(done.as_ref().is_err_and(|e| e.1 == "error.no_permission"), Ordering::Relaxed);
+    if let Err(e) = done {
+        eprintln!("history: {}", e.1);
     }
-    Ok(now)
+}
+
+fn minute(app: &App, before: &mut Option<Snapshot>, days: i64) -> Out<()> {
+    let now = read(app)?;
+    let since = before.as_ref().and_then(|b| now.at.checked_sub(b.at));
+    // Too soon for a row: the next look still compares with the one before.
+    if since.is_some_and(|ms| ms < MINUTE / 4) {
+        return Ok(());
+    }
+    let cpu = app.take_cpu();
+    let Some(was) = before.take().filter(|_| since.is_some_and(|ms| ms < GAP)) else {
+        *before = Some(now);
+        return Ok(());
+    };
+    let seen = Seen::between(&was, now);
+    *before = Some(seen.now.clone());
+    let mut c = app.db()?;
+    keep(&mut c, &seen, cpu)?;
+    forget(&c, (seen.now.at / MINUTE) as i64 - days * 24 * 60)
 }
 
 /// `cpu`: the average of the looks the screen took meanwhile, when there were any.
@@ -153,25 +162,41 @@ pub fn call(app: &App, m: &str, args: &Value) -> Rpc {
     }
 }
 
+/// For the widget: the minute kept last. It reads the storage only, since what is asked of the app keeps the plugin in use.
+pub fn last(app: &App) -> Rpc {
+    let c = app.db()?;
+    let from = now_minute() - FRESH;
+    let now = one(&c, "SELECT at, cpu, mem, mem_total FROM samples WHERE at >= ?1 ORDER BY at DESC LIMIT 1", [from], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, f64>(1)?, r.get::<_, i64>(2)?, r.get::<_, i64>(3)?)))?;
+    let now = match now {
+        Some((at, cpu, mem, mem_total)) => json!({ "at": at * MINUTE as i64, "cpu": cpu, "mem": mem, "mem_total": mem_total, "apps": busy(&c, at, at + 1)? }),
+        None => Value::Null,
+    };
+    Ok(json!({ "days": app.keep_days(), "refused": app.refused.load(Ordering::Relaxed), "now": now }))
+}
+
+/// A minute since 1970 in local time, as an assistant reads and gives it.
+pub fn clock(c: &Connection, at: i64) -> rusqlite::Result<String> {
+    c.query_row("SELECT strftime('%Y-%m-%d %H:%M', ?1 * 60, 'unixepoch', 'localtime')", [at], |r| r.get(0))
+}
+
 /// For an assistant: a coarse line and the busiest apps, in local time.
 pub fn told(app: &App, args: &Value) -> Out<(String, Value)> {
     let c = app.db()?;
-    let clock = |at: i64| c.query_row("SELECT strftime('%Y-%m-%d %H:%M', ?1 * 60, 'unixepoch', 'localtime')", [at], |r| r.get::<_, String>(0));
     if let Some(at) = args["at"].as_str() {
         let at: i64 = one(&c, "SELECT strftime('%s', ?1, 'utc') / 60", [at], |r| r.get::<_, Option<i64>>(0))?.flatten().ok_or(user("error.bad_time"))?;
         let (from, to) = (at - 2, at + 3);
         let n = count(&c, "SELECT count(*) FROM samples WHERE at >= ?1 AND at < ?2", [from, to])?;
         let text = if n == 0 { "Nothing was kept for that time: the app was closed, the computer slept, or it is older than what is kept." } else { "Averages of the 5 minutes around that time." };
-        return Ok((text.into(), json!({ "at": clock(at)?, "computer": line(&c, from, 1)?.into_iter().take(n as usize).collect::<Vec<_>>(), "apps": busy(&c, from, to)? })));
+        return Ok((text.into(), json!({ "kept_days": app.keep_days(), "at": clock(&c, at)?, "computer": line(&c, from, 1)?.into_iter().take(n as usize).collect::<Vec<_>>(), "apps": busy(&c, from, to)? })));
     }
     let (back, size) = range(args["range"].as_str().unwrap_or("day"))?;
     let to = now_minute() + 1;
     let mut points = line(&c, to - back, size * 4)?;
     for p in &mut points {
-        p["at"] = json!(clock(p["at"].as_i64().unwrap_or(0) / MINUTE as i64)?);
+        p["at"] = json!(clock(&c, p["at"].as_i64().unwrap_or(0) / MINUTE as i64)?);
     }
-    let first = first(&c)?.map(clock).transpose()?;
-    Ok((format!("{} points. CPU is in percent of the whole computer, memory in bytes, disk and network in bytes a second.", points.len()), json!({ "kept_since": first, "points": points, "apps": busy(&c, to - back, to)? })))
+    let first = first(&c)?.map(|at| clock(&c, at)).transpose()?;
+    Ok((format!("{} points. CPU is in percent of the whole computer, memory in bytes, disk and network in bytes a second.", points.len()), json!({ "kept_days": app.keep_days(), "kept_since": first, "points": points, "apps": busy(&c, to - back, to)? })))
 }
 
 impl App {

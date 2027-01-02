@@ -1,8 +1,10 @@
 {
   "id": "process_manager",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "manifestVersion": 1,
+  "harness": 2,
   "minAppVersion": "0.1.158",
+  "apps": { "tting-os": "0.1.8", "tting-task-manager": "0.1.158" },
   "name": "$t:name",
   "description": "$t:description",
   "category": "common",
@@ -17,6 +19,8 @@
     "section": "tools",
     "label": "$t:menu"
   },
+  "app": { "icon": "cpu", "tile": "slate", "dock": true, "window": { "width": 1200, "height": 780 },
+    "widgets": [{ "id": "busy", "title": "$t:widget.title", "entry": "ui/widget.html", "w": 2, "h": 1 }] },
   "slots": [],
   "settings": [
     {

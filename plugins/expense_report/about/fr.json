@@ -1,0 +1,60 @@
+{
+  "short": { "title": "Ajoutez les reçus, la note de frais est prête" },
+  "screens": {
+    "home": {
+      "title": "Toutes vos dépenses dans une liste",
+      "body": "Carte, espèces, reçus : tout est réuni, et les dépenses en double ou au-delà du plafond sont signalées."
+    },
+    "report": {
+      "title": "Un contrôle qui isole ce qui est à vérifier",
+      "body": "Les dépassements sont calculés aussitôt, et l’IA indique quoi vérifier et pourquoi, éléments à l’appui."
+    },
+    "journal": {
+      "title": "L’approbation génère l’écriture",
+      "body": "Chaque dépense est répartie entre débit et crédit, avec son compte et sa TVA. Les lignes sans code sont signalées."
+    }
+  },
+  "steps": {
+    "in": {
+      "title": "Ajoutez vos reçus dans « Lire des reçus »",
+      "body": "L’IA lit le commerçant et le montant et joint le reçu à l’opération de carte correspondante. Pour lire les images, Claude Code doit être installé et connecté sur cet ordinateur. Sans lui, ajoutez le fichier Excel de votre banque ou saisissez la dépense."
+    },
+    "review": {
+      "title": "Soumettez la note de frais et cliquez sur « Contrôle IA »",
+      "body": "Seules les dépenses à vérifier s’affichent d’abord. Vous décidez d’approuver ou de renvoyer."
+    },
+    "out": {
+      "title": "Cliquez sur « Exporter » dans « Écritures »",
+      "body": "Récupérez les écritures et le journal des achats en Excel ou CSV."
+    }
+  },
+  "flow": {
+    "from": {
+      "cards": {
+        "title": "Opérations carte",
+        "body": "Excel ou CSV de votre carte"
+      },
+      "receipts": {
+        "title": "Reçus",
+        "body": "Photos, PDF"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Lire les reçus et suggérer des catégories"
+      },
+      "rules": {
+        "title": "Calculer les plafonds et vérifier la politique"
+      },
+      "review": {
+        "title": "Rassembler les dépenses à vérifier et les motifs"
+      }
+    },
+    "to": {
+      "files": {
+        "title": "Notes de frais et écritures",
+        "body": "PDF, Excel, CSV. Les données restent sur cet ordinateur"
+      }
+    }
+  }
+}

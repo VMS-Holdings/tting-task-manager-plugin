@@ -59,7 +59,7 @@ export async function shoot(b, p, s, lang, out) {
   const { batch, first } = await register(p)
   const led = (await p.call('state', { date: first })).orgs.find((o) => o.lead_changed)
   const after = async (f, page) => {
-    await f.locator(`[data-jump="${first}"]`).click()
+    await f.locator(`[data-id="${first}"]`).click()
     await page.waitForTimeout(800)
     if (led) await f.locator(`[data-org="${led.id}"]`).scrollIntoViewIfNeeded()
   }

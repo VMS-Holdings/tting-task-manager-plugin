@@ -1,0 +1,25 @@
+{
+  "short": { "title": "Escríbelo una vez y sale un currículum listo" },
+  "screens": {
+    "finish": { "title": "El PDF sale tal como lo ves", "body": "Pulsa cualquier texto de la página para corregirlo y usa «Autoajustar» para llenar justo una página." },
+    "form": { "title": "¿Te atascas? La IA sigue la frase", "body": "Nada se guarda hasta que lo añades. Si no sabe una cifra, deja un hueco en vez de inventarla." },
+    "templates": { "title": "18 plantillas", "body": "Las ves todas con tu propio contenido. Al cambiar de plantilla, tu texto sigue igual." }
+  },
+  "steps": {
+    "new": { "title": "Pulsa «Nuevo currículum» y ponle nombre", "body": "Si ya tienes uno, también puedes importarlo en PDF o Word." },
+    "write": { "title": "Rellena cada sección y guarda", "body": "Añade poco a poco contacto, experiencia, formación y aptitudes. También puedes escribirlo todo sin IA." },
+    "pdf": { "title": "En «Finalizar», elige plantilla y descarga", "body": "El PDF o el Word aparece en tu carpeta de descargas." }
+  },
+  "flow": {
+    "from": {
+      "career": { "title": "Tu experiencia y formación", "body": "Lo escribes una sola vez" },
+      "old": { "title": "Tu currículum anterior", "body": "PDF, Word o texto pegado" }
+    },
+    "work": {
+      "write": { "title": "Escribir y pulir frases" },
+      "check": { "title": "Detectar palabras flojas y cifras que faltan" },
+      "lay": { "title": "Colocarlo todo en la plantilla" }
+    },
+    "to": { "file": { "title": "Currículum en PDF o Word", "body": "Tus datos se quedan en este ordenador" } }
+  }
+}

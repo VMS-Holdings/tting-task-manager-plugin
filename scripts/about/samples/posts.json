@@ -1,42 +1,303 @@
-{
- "team": [
-  {
-   "slug": "small-batch",
-   "title": "작게 자주 내보내기: 배포를 하루 열 번으로 늘린 과정",
-   "hours": 6,
-   "html": "<p>우리 팀은 한 달에 두 번 배포했다. 배포 전날이면 모두 늦게까지 남았고, 문제가 생기면 어느 변경 때문인지 찾는 데 반나절이 걸렸다. 여섯 달이 지난 지금은 하루 평균 열 번 배포한다.</p><h2>변경을 작게 나눈다</h2><p>가장 먼저 한 일은 한 번에 합치는 변경을 200줄 아래로 줄인 것이다. 큰 기능은 스위치 뒤에 숨겨 두고 조금씩 합쳤다. 검토 시간은 평균 이틀에서 세 시간으로 줄었다.</p><h2>되돌리기를 먼저 만든다</h2><p>되돌리는 데 5분이 넘게 걸리면 아무도 자주 배포하지 않는다. 단추 하나로 직전 판으로 돌아가게 했고, 매주 한 번씩 연습했다. 평균 복구 시간은 47분에서 4분으로 줄었다.</p><h2>지표를 배포에 붙인다</h2><p>배포할 때마다 오류율과 응답 시간을 10분 동안 자동으로 비교한다. 기준을 넘으면 사람이 누르지 않아도 되돌아간다. 여섯 달 동안 자동으로 되돌아간 배포는 14번이었고, 고객이 먼저 알려 준 장애는 한 번도 없었다.</p>"
-  },
-  {
-   "slug": "onboarding",
-   "title": "새 동료의 첫 주를 바꾼 체크리스트 한 장",
-   "hours": 30,
-   "html": "<p>새로 온 동료가 첫 변경을 내보내기까지 평균 11일이 걸렸다. 지금은 이틀이다. 바꾼 것은 문서 한 장이다.</p><h2>첫날 할 일은 세 개만</h2><p>계정 만들기, 앱 켜 보기, 오타 하나 고치기. 첫날 할 일을 세 개로 줄였더니 모두가 첫날에 변경을 하나씩 내보냈다.</p><h2>질문을 문서로 바꾼다</h2><p>새 동료가 물은 질문은 그날 문서에 더한다. 세 달 동안 문서에 62개의 답이 쌓였고, 같은 질문은 절반으로 줄었다.</p><h2>짝을 정해 준다</h2><p>처음 두 주는 하루 한 시간씩 같이 화면을 본다. 팀장이 아니라 가장 최근에 들어온 사람이 짝이 된다. 무엇이 어려운지 가장 잘 기억하기 때문이다.</p>"
-  },
-  {
-   "slug": "meeting",
-   "title": "회의를 절반으로 줄이고 남은 시간에 한 일",
-   "hours": 54,
-   "html": "<p>매주 14시간이던 회의를 6시간으로 줄였다. 줄인 방법은 간단하다. 회의마다 정할 것을 하나씩 적게 했다.</p><h2>정할 것이 없으면 열지 않는다</h2><p>초대장에 정할 것이 적혀 있지 않으면 거절해도 된다는 규칙을 만들었다. 첫 주에 정기 회의 아홉 개 가운데 다섯 개가 사라졌다.</p><h2>공유는 글로</h2><p>진행 상황은 매일 오전 10시까지 세 줄로 적는다. 읽는 데 2분이면 충분하다.</p><h2>오후를 비운다</h2><p>오후 1시부터 5시까지는 회의를 잡지 않는다. 끊기지 않고 일한 시간이 하루 평균 1.8시간에서 3.6시간으로 두 배가 됐다.</p>"
-  }
- ],
- "kitchen": [
-  {
-   "slug": "rice",
-   "title": "밥물, 손등 대신 저울로 맞추기",
-   "hours": 12,
-   "html": "<p>같은 쌀로 밥을 열두 번 지어 보았다. 물의 양만 바꿨다. 가장 고르게 맛있던 비율은 쌀 무게의 1.2배였다.</p><h2>쌀을 씻으면 물이 는다</h2><p>쌀 300g은 씻는 동안 물을 35g쯤 머금는다. 이만큼을 빼야 질지 않다.</p><h2>30분을 불린다</h2><p>불린 쌀은 속까지 고르게 익었다. 불리지 않은 쌀은 가운데가 단단했다.</p><h2>뜸은 10분</h2><p>불을 끄고 10분을 두면 위와 아래의 물기가 비슷해진다. 바로 열면 윗부분이 마른다.</p>"
-  },
-  {
-   "slug": "coffee",
-   "title": "집 커피가 시었던 까닭은 물 온도였다",
-   "hours": 36,
-   "html": "<p>같은 원두를 88도, 92도, 96도의 물로 내렸다. 셋을 섞어 놓고 다섯 사람이 골랐다.</p><h2>88도는 시다</h2><p>다섯 사람 모두 88도를 가장 시다고 했다. 물이 식으면 단맛이 덜 나온다.</p><h2>92도에서 가장 달다</h2><p>네 사람이 92도를 골랐다. 끓인 물을 주전자에 옮기고 40초를 기다리면 이 온도가 된다.</p><h2>굵기는 다음 문제</h2><p>온도를 맞춘 뒤에 굵기를 바꾸는 편이 빨랐다. 둘을 함께 바꾸면 무엇 때문인지 알 수 없다.</p>"
-  },
-  {
-   "slug": "freezer",
-   "title": "냉동실 정리에 쓴 규칙 세 가지",
-   "hours": 60,
-   "html": "<p>냉동실에서 1년이 넘은 음식이 열네 개 나왔다. 규칙을 세 개로 정했고, 석 달 뒤에는 하나도 없었다.</p><h2>날짜를 앞에 쓴다</h2><p>봉투마다 넣은 날짜를 크게 적는다. 이름보다 날짜가 먼저다.</p><h2>납작하게 얼린다</h2><p>납작하게 얼리면 녹는 시간이 40분에서 12분으로 준다. 세워서 꽂으면 자리도 덜 든다.</p><h2>한 칸은 비워 둔다</h2><p>빈 칸이 있어야 새로 넣을 때 정리하게 된다.</p>"
-  }
- ]
-}
+[
+ {
+  "host": "agent-notes.example",
+  "title": "Agent Field Notes",
+  "posts": [
+   {
+    "slug": "tool-descriptions-are-prompts-too",
+    "title": "Tool descriptions are prompts too",
+    "markdown": "## Why the description matters\n\nWhen we added a search tool to our support agent last month, we wrote its description in one line: \"Searches tickets.\" On questions that needed it, the agent skipped the call about 40 percent of the time, and when it did call, it often sent a query that matched nothing. The model reads that description the same way it reads a system prompt, so a vague sentence costs us accuracy.\n\n## What we changed\n\nWe rewrote the description to say when to use the tool, what it returns, and what it does not cover. We also added one example input. Across 200 test questions, the correct first-tool rate rose from 61 to 88 percent.\n\n- Name the situation: \"Use when the user asks about an existing order.\"\n- State the output: \"Returns up to five tickets, newest first.\"\n- Mark the limits: \"Does not search refunds or billing.\"\n- Include one short example call.\n\n## A quick check\n\nBefore shipping, we now run each tool description past a small set of questions and log which tool the agent picks. If the choice surprises us, we read the description first, not the code."
+   },
+   {
+    "slug": "what-we-log-when-an-agent-goes-wrong",
+    "title": "What we log when an agent goes wrong",
+    "markdown": "## Start with the boring fields\n\nEvery step our agent takes gets one line in the log: a timestamp, the tool name, the arguments, the first 200 characters of the result, and how long the step took. That comes to about 41,000 lines a week across our internal test runs. Most are dull, which is the point. When something breaks, the dull lines are already there.\n\n## What we added after the bad week\n\nIn March, one run looped on the same failed file read 312 times before it hit our step limit. The logs showed the loop but not why. So we now record four more things for every failure:\n\n- the exact prompt sent to the model at that step\n- the tool error text, untrimmed\n- how many retries the agent made before giving up\n- the step number where the plan last changed\n\nWith those in place, we traced 19 of the 23 failures we reviewed to one bad path in a config file. The other four were real model mistakes, and we kept those runs as examples.\n\n## What we still get wrong\n\nLogs grow fast. We keep full prompts for seven days and only summaries after that, so a bug found in week three is harder to trace. We are not sure that trade is right yet. For now, we would rather lose some detail than pay to store everything forever."
+   },
+   {
+    "slug": "giving-an-agent-fewer-tools-made-it-better",
+    "title": "Giving an agent fewer tools made it better",
+    "markdown": "## What we removed\n\nLast month our support triage agent was running with 23 tools. It could search tickets, read docs, edit macros, post to chat, and check billing. On a test set of 140 tickets, it picked the right tool on the first try only 61% of the time. It often looked at three tools before answering.\n\nWe cut the list to seven. We kept what a ticket actually needs: search tickets, read one ticket, read the help article index, draft a reply, and tag the ticket. Billing and macro edits moved to a separate human step.\n\n## What changed\n\n- First-try tool choice rose from 61% to 84%.\n- Average tool calls per ticket fell from 6.2 to 3.1.\n- Median time to a drafted reply dropped from 48 seconds to 19.\n\nThe gains were not uniform. Ambiguous tickets still went wrong, but they went wrong faster.\n\n## Why it helped\n\nEach tool description takes up space in the prompt and adds another choice the model has to make. Overlapping names, like \"search_tickets\" and \"find_ticket,\" made it hesitate. Fewer tools meant clearer choices.\n\nWe still keep the removed tools in a separate server, so they can come back when a task needs them."
+   },
+   {
+    "slug": "a-budget-for-every-step-an-agent-takes",
+    "title": "A budget for every step an agent takes",
+    "markdown": "## Why we stopped trusting open-ended loops\n\nLast month our research agent ran for forty minutes on a question that should have taken two. It kept searching, reading, and re-searching the same three pages. Nothing crashed, so nothing alerted us. We only noticed when the bill for that one task came in at eleven times the usual amount.\n\n## What we set per step\n\nWe now give every step its own small budget instead of one budget for the whole run. Each step gets:\n\n1. A cap of six tool calls before it must return or hand off.\n2. A ceiling of 4,000 output tokens per reply.\n3. A wall-clock limit of 90 seconds.\n\nWhen a step hits a limit, the agent writes a short note about what it found and stops. We log that note so a person can decide what happens next.\n\n## What changed\n\nIn the two weeks since, we have seen 37 runs hit a step limit. Most were honest dead ends, and the notes made them easy to triage. Average cost per task dropped by about a third, and median time to answer fell from 52 seconds to 31.\n\nThe budgets are not perfect. Six tool calls is too few for some questions, and we are still tuning it. But a limit we can see is far easier to fix than a loop we only notice on the invoice."
+   },
+   {
+    "slug": "handing-work-between-two-agents-without-losing-i",
+    "title": "Handing work between two agents without losing it",
+    "markdown": "## Why handoffs drop work\n\nLast month we ran a two-agent pipeline. One agent drafted a data-cleaning plan, and a second agent carried it out. In 41 of 300 test runs, the second agent started without a key constraint, usually the date range or the column to skip. Nobody noticed at first, because the output looked finished and the format was correct. We traced nearly all of the failures to one gap: the handoff message was a summary, and summaries drop details.\n\n## What we changed\n\nWe stopped passing summaries. Each handoff now carries a small structured record:\n\n- The goal, in one sentence\n- Constraints the receiving agent must keep\n- Files or IDs it can touch\n- What the sending agent has already checked\n\nHere is the shape we use:\n\n```json\n{\"goal\": \"dedupe orders\", \"keep\": [\"2026 rows only\"], \"done\": [\"schema checked\"]}\n```\n\n## Checking the result\n\nBefore the second agent reports success, it compares its output against the constraints list. After this change, missing-constraint runs fell from 41 to 6 out of 300. The check takes about two seconds and catches most mistakes before anyone reads the output. We still read a sample by hand every Friday, since the check cannot tell us whether the answer is useful."
+   },
+   {
+    "slug": "when-an-agent-should-stop-and-ask",
+    "title": "When an agent should stop and ask",
+    "markdown": "## Where we draw the line\n\nMost of the time our agent just gets on with the job. It reads files, runs the test suite, and fixes what it can. But over the last quarter we logged 412 tasks where it paused to ask us something first, and we learned that the pauses matter more than the speed.\n\n## Three cases where it stops\n\n- The change would delete or overwrite data we cannot restore from version control.\n- A command needs credentials it was not given, or touches a shared environment.\n- Two reasonable readings of the request lead to very different results.\n\nIn the 412 pauses, about 60 percent were the third kind. The agent usually had a sensible default, but it could not tell whether we wanted it.\n\n## What asking costs\n\nEach question adds about four minutes of waiting, and we still think that is cheap. A wrong guess on a deleted table took us most of a day to unwind last spring. Our rule is simple: if a wrong guess would be hard to undo, the agent asks. We also tuned it to ask short, specific questions with a suggested default, not open-ended ones. Most replies now take under a minute."
+   }
+  ]
+ },
+ {
+  "host": "eval-room.example",
+  "title": "The Eval Room",
+  "posts": [
+   {
+    "slug": "fifty-real-cases-beat-a-thousand-made-up-ones",
+    "title": "Fifty real cases beat a thousand made-up ones",
+    "markdown": "## Why we stopped writing synthetic cases\n\nFor the first two months, our eval set was a spreadsheet of 1,000 prompts we had written ourselves. They looked tidy, and the scores looked good. Then we pulled fifty real support tickets from the queue and ran the same model against them. The pass rate dropped from 94 percent to 61 percent.\n\n## What the real cases showed\n\nReal users write in fragments, paste logs with typos, and ask two questions in one message. Our made-up cases rarely did any of that. The fifty real cases also surfaced failure modes we had never thought to write down.\n\n## How we build the set now\n\nWe keep the set in a plain CSV so anyone on the team can add to it. Each new case follows four rules:\n\n- Sample from last month's tickets, not from our imagination\n- Keep the original wording, including typos\n- Label each case with the outcome a reviewer would accept\n- Add a new case every time a bug report slips through\n\nFifty good cases now do more for us than the thousand we used to have. We run the full set on every prompt change, and it takes about four minutes."
+   },
+   {
+    "slug": "grading-agents-by-the-state-they-leave-behind",
+    "title": "Grading agents by the state they leave behind",
+    "markdown": "Most agent evals we run check the final answer. That is the easy part to grade, and it misses a lot. An agent can write a correct-looking reply while leaving the repo half-changed, a temp file behind, or a config value it never meant to touch.\n\n## Why the answer is not enough\n\nLast month we reran 120 coding tasks. The reply text passed 104 of them. When we checked the workspace itself, only 89 passed. The 15 runs in the gap had edits in files the task never mentioned, or tests that were skipped rather than fixed.\n\n## What we check instead\n\nWe now grade the end state directly. Each task ends with a short script that inspects the sandbox:\n\n- Did the target files change, and only those?\n- Do the tests pass on a clean copy?\n- Are there leftover files in the scratch folder?\n- Did any secret or config key move?\n\nEach item is a yes or no, so a run gets a score out of four and we can compare runs without arguing about wording.\n\n## What it costs us\n\nThe checks are fast, but they are brittle. When we renamed a helper, 22 tasks failed for reasons unrelated to agent behavior. We now keep the state checks next to each task, so a rename shows up in one place."
+   },
+   {
+    "slug": "why-our-judge-model-disagreed-with-us",
+    "title": "Why our judge model disagreed with us",
+    "markdown": "## What we expected\n\nLast month we ran our judge model over 240 sample answers from the support bot. We expected it to agree with our human reviewers most of the time. It agreed on 201 of them, or about 84 percent. That looked fine until we read the 39 cases where it did not.\n\n## Where the judge split\n\nMost of the disagreements fell into three groups:\n\n1. Long answers that buried the correct step under a paragraph of apology. The judge scored them higher because they sounded careful.\n2. Answers that were correct but used the customer's old plan name. Reviewers marked these down, but the judge did not.\n3. Refusals phrased as polite redirects. The judge read them as helpful.\n\nThe first group alone accounted for 17 of the 39 splits.\n\n## What we changed\n\nWe added two rules to the judge prompt: check the first two sentences for the actual fix, and treat outdated product names as errors. We also gave the judge five worked examples from the disagreement set. On a fresh batch of 200, agreement rose to 91 percent. We still do not trust it on refusals, so those still go to a person."
+   },
+   {
+    "slug": "reading-traces-every-friday",
+    "title": "Reading traces every Friday",
+    "markdown": "## Why we started\n\nEvery Friday afternoon, the two of us sit down with coffee and read through traces from the past week. Nobody is in a hurry, and we keep the meeting to one hour. We began this habit in March, after a support bot gave a customer the wrong refund window three times in a row and none of our scores caught it.\n\n## What we check\n\nWe pick about twelve traces at random, plus any that a user flagged. For each one, we ask:\n\n- Did the model call the right tool, with the right arguments?\n- Did the answer match the retrieved document?\n- How many turns did it take to finish?\n- Did anything time out or retry?\n\n## What we have learned\n\nOur automated scores said the pass rate was 91 percent. Reading traces, we found closer to 78 percent of answers were actually useful. The gap came mostly from answers that were technically correct but ignored what the user asked. Most of the time, the fix is a clearer system prompt, not a new model. We also add two test cases for every bad trace we find, so the same mistake is less likely to come back."
+   },
+   {
+    "slug": "a-regression-suite-for-prompts",
+    "title": "A regression suite for prompts",
+    "markdown": "We kept shipping prompt edits that fixed one case and quietly broke three others. Last spring, a tweak to our summary prompt cut tone complaints by a third but dropped citation accuracy from 94 to 81 percent, and we only noticed a week later.\n\n## What the suite checks\n\nOur suite now holds 142 cases. Each one has a short input, an expected property, and a pass rule. We run the whole set on every prompt change:\n\n- Format: output is valid JSON with all required keys.\n- Grounding: every claim maps to a line in the source text.\n- Length: summaries stay under 90 words.\n- Tone: a rubric scored by a second pass, with a human checking a 10 percent sample.\n\n## Running it\n\nEach run takes about four minutes and costs under two dollars. We keep a threshold for each check, and a change may not drop any score by more than two points. Last month the suite caught 3 regressions in 11 proposed edits, and we rolled back two of them before merging.\n\nThe suite is plain Python and lives next to the prompts, so a failing case shows up in the same pull request as the change that caused it."
+   }
+  ]
+ },
+ {
+  "host": "small-models.example",
+  "title": "Small Model Lab",
+  "posts": [
+   {
+    "slug": "fine-tuning-a-small-model-to-route-requests",
+    "title": "Fine-tuning a small model to route requests",
+    "markdown": "Our support inbox gets about 4,000 messages a week, and until last month a person sorted every one of them into billing, bugs, account access, or sales. We wanted a small model to do that first pass, so we fine-tuned a compact classifier on 6,200 labeled tickets from the past two years.\n\n## How we set it up\n\nWe kept the setup simple:\n\n1. Cleaned the labels and merged 3 near-duplicate categories.\n2. Held out 800 tickets for testing and never touched them during training.\n3. Trained for 4 epochs on a single GPU, which took about 40 minutes.\n\n## What the numbers looked like\n\nOn the held-out set, the model routed 91 percent of tickets to the correct queue. Billing and account access were the easiest, at 96 and 94 percent. Bug reports were harder, because customers often describe symptoms instead of naming the problem. For those, we set a confidence threshold of 0.75. Anything below it goes to a person, which covers about 12 percent of traffic.\n\n## What we would change next\n\nNext, we want to add examples of the messy, multi-topic messages that the model still gets wrong, and to check whether a larger training set helps more than a better threshold does."
+   },
+   {
+    "slug": "how-much-context-a-small-model-really-uses",
+    "title": "How much context a small model really uses",
+    "markdown": "## How we tested it\n\nWe gave a small model three prompt sizes: 512, 2,048, and 8,192 tokens. Every size used the same instructions and the same 40 questions from our notes. We ran each set three times on a laptop with 16 GB of memory.\n\n## What we measured\n\nFor each run we tracked:\n\n1. Peak memory during the first pass\n2. Time until the first useful token\n3. How often the answer used facts from the early part of the prompt\n\n## What we found\n\nAt 512 tokens, the model answered 31 of 40 questions correctly. At 8,192 tokens, it got 34 right, but took about 2.6 times as long and peaked at 6.4 GB of memory, compared with 2.1 GB for the short prompt. Most of the gain came from three questions that needed a fact placed near the top of the prompt. When we moved those facts to the end, the 2,048-token version matched the larger run.\n\nSo the useful context was much smaller than the window we paid for. We now trim notes before sending them, and we keep the most recent and most specific lines first."
+   },
+   {
+    "slug": "distilling-a-judge-into-something-we-can-run-on",
+    "title": "Distilling a judge into something we can run on every request",
+    "markdown": "## Why we wanted a cheap judge\n\nOur large judge model scores every reply for tone and factual slips, but it costs too much to run on each request. In March we logged 4,200 judged replies, and the judge took about 1.8 seconds per call. That was fine for nightly audits but not for live traffic.\n\n## Building the training set\n\nWe sampled 6,000 judge outputs and kept the labels that the judge gave with high confidence. We dropped the ones it hedged on, which left 5,137 examples. We then trained a small classifier with three outputs: pass, review, and fail.\n\n- Agreement on held-out data: 91 percent with the judge\n- Median latency: 38 ms on a single CPU core\n- Model size: 14 MB after quantization\n\n## What we still send to the big judge\n\nThe small model is wrong about 9 percent of the time, mostly on sarcasm and long multi-part answers. So we route anything marked review to the original judge, which handles about one reply in eight. That keeps the bill close to a fifth of what it was."
+   },
+   {
+    "slug": "running-a-model-on-a-laptop-for-a-week",
+    "title": "Running a model on a laptop for a week",
+    "markdown": "## Setting it up\n\nWe started on a Tuesday with a 14-inch laptop, 16 GB of memory, and a quantized model that takes up about 4 GB on disk. The download took most of the time. Setup itself was under twenty minutes, and we did not touch a single config file.\n\n## What we measured\n\nOver seven days we kept a simple log. A few numbers stood out:\n\n- Average speed: 11 tokens per second on battery, 18 when plugged in\n- Longest single answer: about 1,200 tokens before we stopped it\n- Fan noise: audible for roughly three hours a day\n- Crashes: two, both when we had more than thirty browser tabs open\n\n## What we learned\n\nShort questions felt fast enough to be pleasant. Long drafts were a different story, since the model slowed down as the conversation grew. We found that starting a fresh session every few exchanges kept things responsive. Privacy was the other win, because nothing left the machine. We would run it again for quick summaries and rough drafts, though we would still send anything important to a larger model."
+   }
+  ]
+ },
+ {
+  "host": "paint-layout.example",
+  "title": "Paint and Layout",
+  "posts": [
+   {
+    "slug": "finding-the-interaction-that-blocks-the-page",
+    "title": "Finding the interaction that blocks the page",
+    "markdown": "## Where the time goes\n\nLast month we opened a long product page in the browser's performance panel and saw a 240 ms task on every scroll. The flame chart pointed to one listener: a scroll handler that read layout values and then wrote styles, which forced the browser to recalculate layout on each frame.\n\n## Narrowing it down\n\nWe used three steps:\n\n1. Record a trace while doing only the slow action.\n2. Sort long tasks by duration and find the event that started them.\n3. Disable one listener at a time until the jank stops.\n\nThe culprit was a loop like this:\n\n```js\nfor (const card of cards) {\n  card.style.height = card.offsetWidth + 'px';\n}\n```\n\nEach `offsetWidth` read came after the previous `style` write, so the browser had to recalculate layout on every pass. The cost grew with the number of cards.\n\n## Fixing it\n\nWe read all the widths first, then wrote all the heights, which reduced the work to one layout. We also moved the handler behind `requestAnimationFrame`. On a mid-range laptop, the scroll task dropped from 240 ms to 9 ms, and dropped frames fell from about 38 per minute to 2. Next, we want to check the same trace on a phone."
+   },
+   {
+    "slug": "fonts-without-the-layout-shift",
+    "title": "Fonts without the layout shift",
+    "markdown": "Web fonts can make a page jump as it loads, and that jump is easy to miss in development. This post covers how we stopped it without dropping the font we liked.\n\n## Why the text jumps\n\nWhen a page loads a web font after the fallback font has already painted, line breaks move. On our test page, the headline shifted down 14 px and the body text reflowed across 3 lines. We counted a layout shift score of 0.09 across 20 loads, which is enough to notice.\n\n## What we changed\n\n- Preloaded the one font file used above the fold\n- Set font-display: swap, but only after matching metrics\n- Used size-adjust and ascent-override on the fallback font so its line boxes match\n\n```css\n@font-face {\n  font-family: \"Body Fallback\";\n  src: local(\"Arial\");\n  size-adjust: 104%;\n  ascent-override: 90%;\n}\n```\n\n## Results\n\nAfter the change, the shift score dropped to 0.00 on 18 of 20 loads. The other two were under 0.01. Load time stayed about the same, at 1.1 seconds for first paint on a mid-range phone. We kept the web font, and nobody on the team noticed a difference in glyph shape."
+   },
+   {
+    "slug": "what-content-visibility-did-to-our-long-list",
+    "title": "What content-visibility did to our long list",
+    "markdown": "## What we changed\n\nOur changelog page renders about 2,400 rows in one long list. On a mid-range laptop, the first paint took 1.8 seconds, and scrolling felt sticky. We added `content-visibility: auto` to each row, with a `contain-intrinsic-size` value so the scrollbar stayed steady.\n\n```css\n.row {\n  content-visibility: auto;\n  contain-intrinsic-size: auto 56px;\n}\n```\n\n## What changed on screen\n\nThe first paint dropped to 0.6 seconds in our local tests. Layout work fell by roughly two thirds, because the browser skips layout and paint for rows that are off screen. We noticed three things:\n\n- Find-in-page still works, since the browser reveals hidden content as needed.\n- Row heights need a good estimate, or the scrollbar jumps as rows render.\n- Older browsers ignore the property, so the full list renders there as before.\n\n## What we would do again\n\nWe would measure first. Our numbers came from twelve runs on one test machine, so they are not a promise. We kept the change because it was one line of CSS, it needed no new JavaScript, and it made the page feel quick on the slowest device we own."
+   },
+   {
+    "slug": "a-slow-button-and-forty-event-listeners",
+    "title": "A slow button and forty event listeners",
+    "markdown": "## Where the time went\n\nLast week a settings page we maintain took almost 400 milliseconds to respond when someone clicked the Save button. Nothing was wrong with the network. The profiler showed most of the time in a single click handler, and the handler itself was short. The slow part was what happened around it: forty event listeners had been attached to the same row of checkboxes, one per field, and each one forced the browser to recalculate layout before the next.\n\n## What we changed\n\nWe replaced the forty listeners with one listener on the parent container and read the target from the event. We also stopped reading element sizes inside the loop, so the browser could batch its work.\n\n```js\nform.addEventListener('change', (e) => {\n  if (e.target.matches('input[type=checkbox]')) markDirty();\n});\n```\n\n## Results\n\n- Click-to-paint dropped from about 390 ms to 45 ms on our test laptop\n- Listener count on the page fell from 40 to 1\n- Layout passes per click went from 12 to 2\n\nWe still have work to do on the sidebar, which reflows every time the window resizes. For now, the button feels instant, and we have stopped guessing about what is slow."
+   },
+   {
+    "slug": "measuring-soft-navigations-in-a-single-page-app",
+    "title": "Measuring soft navigations in a single-page app",
+    "markdown": "## Why full page loads hide the picture\n\nOur app rarely reloads the page, so the usual load timing tells us almost nothing after the first visit. Last month we tested the settings screen. A click on \"Billing\" swapped the view in about 40 ms, yet our dashboard recorded zero navigations for that session. We were measuring the wrong thing.\n\n## What counts as a navigation\n\nWe now treat any click that changes the URL and the main content as a soft navigation. The timer starts at the click and stops after the next paint that changes the main content. We ignore updates that only touch a counter or a timestamp. In practice:\n\n- Start at the click or the history update\n- Stop after the next paint that changes the main content\n- Skip updates to small widgets such as counters\n\n## Results from two weeks of sample traffic\n\nAcross 4,200 sessions, the median soft navigation took 118 ms and the 75th percentile took 240 ms. The slowest group was the reports page, where layout shifts pushed the 75th percentile above 400 ms. Moving the chart library to load after first paint cut that figure by about a third.\n\nWe still need to check older phones and tie the numbers to conversion data."
+   },
+   {
+    "slug": "the-image-that-was-slower-than-all-our-scripts",
+    "title": "The image that was slower than all our scripts",
+    "markdown": "## What we measured\n\nLast month we added a hero image to the landing page. It was a 2.4 MB PNG, sized for a 4K screen, and nobody on the team thought twice about it. Then we ran a trace on a mid-range phone and found the image took 1.9 seconds to decode. That was more than all of our scripts put together, which took 1.1 seconds.\n\n## Why it hurt\n\nThe browser could not paint the content below the image until the image was ready. The layout also kept jumping, because we had not set a width or height on the element. Our main paint metric sat at 3.8 seconds for three days in a row.\n\n## What we changed\n\nWe made three small changes:\n\n- Resized the image to 1280 pixels wide and saved it in a compressed format, which brought it down to 186 KB.\n- Added explicit width and height attributes, so the browser could reserve space early.\n- Loaded the image lazily only when it sat below the fold.\n\nOn the same phone, paint time dropped to 1.2 seconds, and layout shift fell from 0.19 to 0.02. Next, we plan to check the other images on the site, since we suspect a few are just as large."
+   }
+  ]
+ },
+ {
+  "host": "millisecond.example",
+  "title": "Millisecond Journal",
+  "posts": [
+   {
+    "slug": "cutting-our-script-bundle-in-half-in-three-weeks",
+    "title": "Cutting our script bundle in half in three weeks",
+    "markdown": "## Where the weight came from\n\nWe started the month at 642 KB of minified JavaScript on the product page. Most of it was not ours. Three charting helpers and a date library loaded on every route, even though only the dashboard used them.\n\n## What we changed\n\nNone of these fixes was hard. Each one took a careful look at what actually ran on each page.\n\n- Split the dashboard into its own route, saving 210 KB on other pages\n- Swapped the date library for 40 lines of formatting code\n- Replaced a full icon font with 14 inline SVGs\n- Deferred the analytics snippet until after first paint\n\n```js\nconst chart = await import('./dashboard-chart.js');\n```\n\n## What it did\n\nMedian load time on a mid-range Android phone dropped from 3.8 seconds to 1.9 seconds. Bounce from the landing page fell by 6 percent over the same stretch. The biggest surprise was how little the charts mattered to most visitors, who never left the home page. The bundle now sits at 318 KB, and we plan to keep it under 300 KB by spring. We will report again once the next round is done."
+   },
+   {
+    "slug": "server-rendering-is-not-free",
+    "title": "Server rendering is not free",
+    "markdown": "## Where the time goes\n\nLast month we measured our product listing page on a small test box. Each request took about 84 ms to render on the server, and only 31 ms of that was our own template code. We did not expect that number. The rest went to fetching data, building the component tree, and serializing state into the HTML so the browser could pick it up later.\n\n## What we changed\n\nWe tried three things over two weeks:\n\n- Cached the rendered fragment for anonymous visitors for 60 seconds\n- Dropped a duplicate database call that the header and footer both made\n- Moved the price table out of the initial HTML and loaded it after the page was interactive\n\nAfter the changes, median server time fell to 29 ms, and the 95th percentile dropped from 210 ms to 96 ms.\n\n## What it still costs\n\nCaching helps only some pages. Logged-in views still render every time, and the cache adds a new thing to get wrong when prices change. Our rule now: render on the server only what a visitor sees before anything else, and treat every extra piece as a cost we have to justify."
+   },
+   {
+    "slug": "how-we-set-a-performance-budget-people-keep",
+    "title": "How we set a performance budget people keep",
+    "markdown": "## Start with a number people already care about\n\nWe began with one rule: the product page must render in under 2.5 seconds on a mid-range Android phone over a slow 4G connection. Nobody argued with that. It was easy to remember and easy to test.\n\n## Keep the budget small enough to read\n\nOur first draft had twelve metrics. People skipped it within a week. We cut it down to four:\n\n1. Largest content paint under 2.5 seconds\n2. JavaScript under 180 KB compressed\n3. Total image weight under 900 KB on the home page\n4. Build time under six minutes\n\nEach one fits on a sticky note.\n\n## Make breaking it hurt a little, but not too much\n\nThe check runs on every pull request. When a change pushes a number over, the bot posts the diff in the thread. In March, a new chart library added 64 KB and the build failed. The author swapped it for a smaller one that afternoon.\n\nWe also learned to allow exceptions. Anyone can override the budget with a one-line note explaining why. In the last quarter we logged eleven overrides and reviewed all of them in a 15-minute meeting."
+   },
+   {
+    "slug": "prefetching-without-wasting-data",
+    "title": "Prefetching without wasting data",
+    "markdown": "## Why we prefetch at all\n\nOur reader app loads the next article while you finish the current one, so taps feel instant. In March we measured a median tap-to-paint of 380 ms on mid-range Android phones, and about 60 percent of that was network wait. Prefetching cut the wait, but it also pulled down data nobody read.\n\n## Where the waste came from\n\nOur first version fetched every link on screen. Across a week of sample sessions, that meant 41 percent of prefetched bytes were never opened. We fixed the worst of it with three rules:\n\n1. Prefetch only the next item in the list, not all visible items.\n2. Skip images above 200 KB until the reader scrolls to them.\n3. Cancel the request if the user leaves the screen within 800 ms.\n\n## What changed\n\nAfter the rules shipped in April, unused prefetch dropped to 12 percent, and median tap-to-paint fell to 290 ms. Cellular usage per session went down by about 1.8 MB. We still see waste on slow connections, so we are testing a shorter window there, and we will share the numbers next month."
+   },
+   {
+    "slug": "what-real-visitors-taught-us-that-lab-tests-did",
+    "title": "What real visitors taught us that lab tests did not",
+    "markdown": "## Our lab numbers looked great\n\nFor two months, every page on our site scored well in our test runs. Each test ran on a fast laptop, over a wired connection, with a cleared cache. The median load time for the home page sat at 0.9 seconds, and we felt good about that.\n\n## Real visitors told a different story\n\nWe then added a small script that recorded timing from actual readers. Across 14,000 visits in March, the median load was 2.8 seconds. The gap came from three places:\n\n- Older budget phones on mobile networks\n- Ad scripts that loaded before the article text\n- Fonts that blocked the first paint for about 600 ms\n\n## What we changed\n\nWe moved the ad scripts below the fold, set the font to swap during load, and trimmed the header image to 40 KB on small screens. After three weeks, the real-visitor median dropped to 1.6 seconds, and the bounce rate on mobile fell from 58 percent to 49 percent.\n\nThe lesson for us is simple: a lab test shows what a page can do, while real visitors show what it actually does. We now check both before we publish anything."
+   }
+  ]
+ },
+ {
+  "host": "team-of-six.example",
+  "title": "Team of Six",
+  "beside": true,
+  "posts": [
+   {
+    "slug": "ten-small-releases-a-day",
+    "title": "Ten small releases a day",
+    "markdown": "## Why we ship small\n\nWe are six people, and we ship about ten small releases a day. Last month we shipped 214 times, and the median change touched only 38 lines. Small batches are easier to review, easier to test, and easier to undo when something goes wrong, which matters more than speed.\n\n## How a change goes out\n\nEvery change follows the same short path:\n\n1. Open a pull request with one idea in it.\n2. Get two reviews, which usually take under an hour.\n3. Let the tests run on every push. The full run takes about six minutes.\n4. Release behind a flag, starting with 5 percent of users.\n\n## What we learned\n\nLast quarter we rolled back 9 of 1,912 releases. Most rollbacks took under two minutes, because the change was small enough to revert on its own. The hard part is not the deploy. It is cutting work into pieces a reviewer can hold in their head. We still get it wrong sometimes, and when we do, we split the branch and start again, usually before lunch."
+   },
+   {
+    "slug": "the-one-page-checklist-that-changed-first-weeks",
+    "title": "The one-page checklist that changed first weeks",
+    "markdown": "## Why we wrote one page\n\nOur first weeks on the team were a blur. Six of us started in the same month, and by the second Monday, the same questions came up in chat four or five times a day: where the staging keys live, which branch gets merged first, who answers the on-call phone. We decided to stop answering them one at a time.\n\n## What went on the page\n\nWe kept it to one sheet, printed and pinned above the coffee machine, and mirrored it in the team wiki. It holds:\n\n- Your accounts: email, repo access, and the password manager vault\n- Three people to ask first, with their hours\n- The daily standup time and where notes go\n- Our merge rule: one approval, green tests, no Friday deploys\n\n## What changed\n\nIn the first month, direct questions in chat dropped from about 40 a week to 12. New hires finished setup in two days instead of five, and nobody had to ask twice. We still get questions, but now they are about the work itself, which is the point. Last week Dana updated the list herself, and it took her ten minutes."
+   },
+   {
+    "slug": "half-the-meetings-and-what-we-did-with-the-time",
+    "title": "Half the meetings, and what we did with the time",
+    "markdown": "We counted for two weeks in March. Six of us logged 41 hours a week in recurring meetings, about seven hours each. Most of it was status updates that could have been a document.\n\n## What we cut\n\n- The daily standup dropped from 30 minutes to 10, and only blockers get discussed.\n- The weekly sync became biweekly.\n- Any meeting without an agenda is declined by default.\n- Three recurring calls were merged into one planning hour.\n\n## What we did with the time\n\nMeeting time fell by about half, to roughly 20 hours a week across the team. Focused work went from 14 to 26 hours per person. Ren finally finished the migration to the new SQL schema, and Priya shipped the CSS refactor that had sat in the backlog since spring. We also wrote more things down, so the shared notes page now gets read and there are fewer repeat questions in chat.\n\nNot everything improved. Two people said they felt out of the loop during the first week, so we added a short Friday written update. It takes about ten minutes to write, and it has kept everyone in the loop."
+   },
+   {
+    "slug": "writing-decisions-down-where-people-look",
+    "title": "Writing decisions down where people look",
+    "markdown": "## Why we moved decisions out of chat\n\nLast quarter our team of six lost track of three decisions that had been settled in a long chat thread. Two people then built against the old choice. We spent most of a Thursday untangling it.\n\nSo we started a simple rule: every decision goes into a one-page note in the team repo, in the same folder as the code it affects. Chat is for arguing; the note is for the result.\n\n## What goes in a note\n\nEach note keeps to four things:\n\n1. The question we were answering\n2. The option we picked and why\n3. What we rejected, in one line each\n4. The date and who was in the room\n\nWe keep them short. Most run under 150 words.\n\n## How it has gone\n\nSince March we have written 23 notes. Two people have asked about an old decision in the last month, and both times the answer was in the folder within a minute. Nobody has needed to scroll back through a thread.\n\nThe cost is about ten minutes per decision. We think that is cheap. The habit still slips when we are in a hurry, so we review the notes folder in our Monday sync to catch the gaps."
+   }
+  ]
+ },
+ {
+  "host": "query-plan.example",
+  "title": "Query Plan",
+  "posts": [
+   {
+    "slug": "deleting-a-billion-rows-without-anyone-noticing",
+    "title": "Deleting a billion rows without anyone noticing",
+    "markdown": "We had a table of old session logs with about 1.2 billion rows, and most of them were no longer read by anyone. Deleting them in one statement would have locked the table for most of an afternoon, so we treated the job like a migration instead.\n\n## Count first\n\nWe ran a count on a read replica to confirm the target: 1,204,518,930 rows older than 90 days. Then we wrote the delete as a loop that removes a fixed batch at a time.\n\n```sql\nDELETE FROM session_logs\nWHERE id IN (\n  SELECT id FROM session_logs\n  WHERE created_at < now() - interval '90 days'\n  LIMIT 5000\n);\n```\n\n## What we checked between batches\n\nEach batch ran in about 40 milliseconds, and we paused 200 milliseconds between them so the write queue could drain. We kept an eye on a few things:\n\n- Replica lag, which stayed under 1.5 seconds the whole run\n- P99 latency on the checkout endpoint, which moved from 180 ms to 186 ms\n- Autovacuum activity, which we nudged once after the first million rows\n\nThe job finished in 6 hours and 12 minutes. Nobody on the support queue mentioned slow pages, and the table shrank from 410 GB to 118 GB."
+   },
+   {
+    "slug": "an-index-that-made-writes-twice-as-slow",
+    "title": "An index that made writes twice as slow",
+    "markdown": "## The slowdown\n\nLast month we added a composite index on `orders (customer_id, status, created_at)` to speed up the dashboard query. Reads got faster, dropping from 840 ms to 60 ms at the p95. Nobody checked the write path, though, and two weeks later the nightly import was taking 19 minutes instead of 9.\n\n## Why it happened\n\nEvery insert now writes to the table and to a second index. The import adds about 1.2 million rows a night, and most of them land on random pages in that index, so the buffer cache churns. We reproduced it on a staging copy and saw the same ratio.\n\n## What we changed\n\nWe made three changes:\n\n- Dropped the index and moved the dashboard to a summary table refreshed hourly.\n- Switched the import to batched inserts of 5,000 rows.\n- Added a write-latency check to the release checklist.\n\nAfter these changes the import finished in 8 minutes, and the dashboard still loads in under 100 ms. The lesson we keep relearning is that an index is a write cost you pay on every row, so measure both sides before you ship it."
+   },
+   {
+    "slug": "moving-a-table-while-it-is-being-used",
+    "title": "Moving a table while it is being used",
+    "markdown": "Last month we had to move our orders table to a new database server. The table held about 4.2 million rows and handled roughly 300 reads and writes per second, so a dump and restore would have meant hours of downtime. We wanted the app to stay up the whole time.\n\n## The plan\n\nWe split the move into four steps:\n\n1. Create the new table and copy the old rows in batches of 5,000.\n2. Write every new order to both tables.\n3. Compare row counts and checksums, then point reads at the new table.\n4. Stop writing to the old table, and drop it a week later.\n\n## What went wrong\n\nOur first copy job ran for six hours and slowed the main server. We added a 50 millisecond pause between batches, and the copy finished in about 41 minutes. The checks also caught 12 rows where a timestamp had been saved in the wrong time zone. A small fix in the write path solved it, and we corrected those rows by hand.\n\n## What we took away\n\nMoving a live table is slow, but it is mostly routine. Small batches, a short dual-write window, and a clear rollback step mattered far more than any special tool. We plan to use the same pattern for the next table."
+   },
+   {
+    "slug": "reading-a-query-plan-from-the-inside-out",
+    "title": "Reading a query plan from the inside out",
+    "markdown": "## Start with the innermost step\n\nWhen we first opened a query plan, we read it top to bottom and got lost. The plan is a tree, and the work happens at the leaves, so we now start at the deepest indented line and move outward.\n\nOn our sample orders query, the bottom node was a sequential scan on the orders table. It read 48,211 rows and kept 1,906 after the filter on status. That single line explained most of the 340 ms runtime.\n\n## Follow the row counts\n\nEach node passes rows up to its parent. We check whether the numbers shrink or grow at each step:\n\n1. Scan: 48,211 rows in, 1,906 out\n2. Hash join with customers: 1,906 in, 1,898 out\n3. Sort by created_at: 1,898 in, 1,898 out\n4. Limit 20: returns 20 rows\n\nWhen a node's output is far larger than its input, we know the join is multiplying rows and the query probably needs a closer look.\n\n## What we changed\n\nAdding an index on (status, created_at) turned the scan into an index scan that read 1,906 rows. The runtime dropped to 41 ms. We still read every plan from the inside out, because the cheapest fix is usually in the innermost node."
+   }
+  ]
+ },
+ {
+  "host": "edge-of-cloud.example",
+  "title": "Edge of the Cloud",
+  "posts": [
+   {
+    "slug": "cold-starts-measured-properly",
+    "title": "Cold starts, measured properly",
+    "markdown": "## Why we stopped trusting the average\n\nOur first cold-start dashboard showed a p50 of 212 ms, and we were pleased. Then we looked at the tail. One in twenty requests took more than 1.4 seconds, and nearly all of them came right after a deploy or a quiet period of about ten minutes.\n\n## What we changed in the harness\n\nWe wrote a small load script that sends a request, waits 15 minutes, and sends another, so every sample starts cold. We record time to first byte and the full response separately. We also tag each sample with the runtime version and the memory setting.\n\n- Run each configuration 500 times, not 50\n- Report p95 and p99 next to the median\n- Discard the first warm-up batch after each deploy\n- Keep the raw timings in a spreadsheet for later\n\n## What the numbers said\n\nRaising memory from 128 MB to 512 MB cut the median cold start from 640 ms to 310 ms. Bundling the config loader into the main file saved another 90 ms. The p99 barely moved after that, which told us the remaining delay was in connection setup, not in loading code.\n\nWe now run the harness nightly and post the results in the team channel, so a regression shows up the next morning instead of in a customer complaint."
+   },
+   {
+    "slug": "a-queue-between-two-services-that-hated-each-oth",
+    "title": "A queue between two services that hated each other",
+    "markdown": "We inherited two services that talked directly over HTTP. The orders service called the billing service on every checkout, and when billing slowed down, orders timed out too. Nobody owned the timeout, so everyone just raised it. In March we counted 41 failed checkouts in one afternoon, all from billing taking longer than five seconds.\n\n## What we put in between\n\nWe put a queue between them. Orders now writes a message and returns right away, and billing reads messages at its own pace. The change itself was small:\n\n- Orders publishes one message per checkout\n- Billing consumes messages in batches of 20\n- Failed messages retry three times, then move to a dead-letter queue\n\n## What changed\n\nCheckout errors dropped from 41 to 3 in the first week. Median response time on the orders endpoint fell from 780 ms to 120 ms. Billing still runs behind sometimes, but now nobody sees it. We did lose one thing: a customer can see an order confirmed before billing has finished. We handle that with a status field that moves from \"accepted\" to \"paid\" a few seconds later. The on-call pager has been quiet since."
+   },
+   {
+    "slug": "our-bill-went-down-when-we-stopped-retrying",
+    "title": "Our bill went down when we stopped retrying",
+    "markdown": "## What we saw\n\nIn March our monthly bill for the document-parsing service jumped from about $410 to $690. Traffic explained only part of it. Our request count grew 8 percent, but billed calls grew 60 percent. The gap was retries.\n\nOur worker wrapped every call to the parsing API in a retry loop with three attempts. When a request timed out after 20 seconds, the worker sent it again. The first call was often still running on the provider's side, so it finished and billed anyway.\n\n## What we changed\n\nWe made three changes:\n\n- Raised the client timeout from 20 to 60 seconds, so slow but successful calls stopped counting as failures.\n- Retried only on 429 and 503 responses, which mean the request was never processed.\n- Added an idempotency key to each job, so a retry could not create a second parse.\n\n## Results\n\nIn April the bill was $388, about 44 percent lower than March. Failed jobs dropped from 3.1 percent to 0.9 percent. Most of the old failures were timeouts on requests that had actually succeeded, and the worker had been throwing away good results.\n\nWe still lose some jobs to real errors, and we still need a dead-letter queue for those. But we no longer pay twice for work we already got back."
+   },
+   {
+    "slug": "what-an-outage-at-two-in-the-morning-taught-us",
+    "title": "What an outage at two in the morning taught us",
+    "markdown": "## What happened\n\nAt 2:14 a.m. on a Tuesday, our alerts fired for a spike in failed requests. Within six minutes, about 38 percent of checkout calls were returning errors. Our on-call engineer, Mina, woke up to a dashboard full of red and a status page that still said everything was fine.\n\nWe spent the next 71 minutes tracing the problem to a config change that had gone out at 1:50 a.m. The change looked small. It lowered a connection pool limit from 200 to 20, and nobody had tested it under peak load.\n\n## What we changed\n\nWe made three changes the following week:\n\n1. Every config change now goes through the same canary rollout as code.\n2. Pool limits and timeouts are checked against a load profile before merge.\n3. The status page is updated by a person within ten minutes of the first alert, not by us hoping someone remembers.\n\n## What we still get wrong\n\nOur rollback took longer than it should have. Our runbook assumed the previous config was still in the cache, and it was not. We have since stored the last five known-good versions, and a test rollback runs every Friday. It takes about four minutes now, down from thirty-one."
+   }
+  ]
+ },
+ {
+  "host": "design-margin.example",
+  "title": "Design Margin",
+  "posts": [
+   {
+    "slug": "empty-screens-are-the-first-screens",
+    "title": "Empty screens are the first screens",
+    "markdown": "## Why the blank state matters\n\nWhen we ship a new feature, the first thing a person sees is usually nothing. No projects, no messages, no saved filters. That empty screen does more work than we give it credit for. In our last round of tests with twelve volunteers, nine of them decided whether to keep using the tool within the first ninety seconds, and most of those decisions were made on the empty state alone.\n\n## What we changed\n\nWe rebuilt the empty view around three things:\n\n- One sentence saying what the screen is for\n- A single button that starts the first real task\n- A short example filled in so people can see what good output looks like\n\nAfter the change, the share of new users who finished their first task rose from 41 percent to 63 percent over two weeks. We didn't add any new features to get there.\n\n## A small rule we now follow\n\nEvery empty screen gets reviewed like a landing page. If a sample item can't be explained in one line, we cut it. Clear beats clever, and a blank screen with no direction is just a wall."
+   },
+   {
+    "slug": "writing-error-messages-with-the-support-team",
+    "title": "Writing error messages with the support team",
+    "markdown": "## Why we started with the support team\n\nLast spring our error messages were written by engineers for engineers. A typical one read \"ERR_CODE 4031: invalid payload.\" Support tickets about that message came in at about 40 a week, and most of them asked the same question: what do I do now?\n\nWe sat down with the support team for two afternoons. They brought a folder of 60 real tickets, and we read each one aloud.\n\n## What we changed\n\nWe agreed on three rules for every message:\n\n1. Say what happened in one sentence.\n2. Say what the person can do next.\n3. Include the code only at the end, for the support team.\n\nThe new version of the payload error reads: \"We couldn't save your file because the date format is wrong. Use YYYY-MM-DD and try again.\" Code 4031 moved to a small grey line underneath.\n\n## What we saw\n\nOver the next six weeks, tickets tagged \"unclear error\" dropped from 40 to 17 a week. Support also stopped asking us to translate messages for them. We still have plenty of work left, but this was a good first step."
+   },
+   {
+    "slug": "a-color-system-that-survives-dark-mode",
+    "title": "A color system that survives dark mode",
+    "markdown": "Last spring we rebuilt our color system after dark mode broke three of our most-used components. The bug was simple: we had picked colors one at a time, so a gray that looked calm on white turned muddy on near-black. This time we started from roles instead of hex codes.\n\n## Name colors by job\n\nWe stopped naming tokens after shades like \"gray-300.\" Instead we wrote roles such as `text-muted`, `surface-raised`, and `border-strong`. Each role gets a light value and a dark value, chosen together, so the pair always reads as the same idea.\n\n```css\n:root { --text-muted: #5b6370; }\n[data-theme=\"dark\"] { --text-muted: #a3acb9; }\n```\n\n## Check every role in both modes\n\nBefore a color ships, we run it through three checks:\n\n1. Body text against its surface has a contrast of at least 4.5 to 1.\n2. The focus ring stays visible on both backgrounds.\n3. Status colors keep their meaning when shown as small badges.\n\nAcross 48 roles, the first pass failed 11 in dark mode and 2 in light mode. Most failures came from saturated accents that glowed too much on dark surfaces.\n\n## What we would do again\n\nRoles took longer to write, about two extra afternoons, but reviews got faster. Designers now argue about meaning instead of shade, and that turns out to be the easier conversation."
+   },
+   {
+    "slug": "five-interviews-before-the-first-sketch",
+    "title": "Five interviews before the first sketch",
+    "markdown": "## Why we talk first\n\nLast spring we started a new onboarding flow for a small scheduling app. Before opening a design file, we booked five interviews with people who had quit the app within their first week. We kept each call to thirty minutes.\n\n## What we asked\n\nWe kept the questions plain:\n\n1. What were you trying to do the first time you opened the app?\n2. Where did you pause, and what were you looking for?\n3. Who else did you ask for help along the way?\n4. What did you expect to happen after you tapped \"Continue\"?\n\nFour of the five people mentioned the same thing: they assumed the calendar would sync on its own. It did not.\n\n## What changed\n\nThe first sketch had three screens. The revised one has two, and the sync step now comes first, with a clear status line. In the two weeks after launch, trial completion rose from 31 percent to 44 percent across 96 new sign-ups. The sample is small, so we treat it as a hint, not a result. Next we will run five more calls on the checkout step."
+   }
+  ]
+ },
+ {
+  "host": "paper-tuesday.example",
+  "title": "Paper Tuesday",
+  "posts": [
+   {
+    "slug": "planning-before-acting-what-the-newest-agent-pap",
+    "title": "Planning before acting: what the newest agent papers agree on",
+    "markdown": "## What the papers share\n\nThis month we read seven new papers on language model agents that write a plan before they take any action. Most of them agree on one thing: a short plan written up front catches more mistakes than a long chain of repairs made afterward. In one set of runs quoted across the papers, agents that wrote a three-step plan finished 14 of 20 tasks, while agents that started calling tools right away finished 9.\n\n## Where they differ\n\nThe authors disagree on how much planning is enough. Some re-plan after every tool result, and others plan once and hold to it unless something breaks. The group kept returning to three habits:\n\n1. Keep each step short enough to check.\n2. Name the tool each step will use.\n3. Stop and re-plan after two failed calls in a row.\n\n## What we would try\n\nWe would start small. Pick one repetitive task from your own week, ask the agent for a numbered plan, and read it before you press go. Reading takes a minute, and it often exposes a wrong assumption before anything gets touched."
+   },
+   {
+    "slug": "memory-for-agents-compared",
+    "title": "Memory for agents, compared",
+    "markdown": "## Three ways to remember\n\nWe tested three memory setups for our support agent over two weeks. Each one kept notes between sessions, but they stored them differently.\n\n- Full transcript replay: every past message goes back into the prompt. Simple, but it cost us about 4,100 tokens per turn by the end of week one.\n- Summary file: a short note the agent rewrites after each session. It stayed around 300 tokens, but it dropped details in 14 of 60 test conversations.\n- Searchable notes: facts stored as rows in a SQL table and pulled in by keyword match. It needed the most setup, but it recalled the right fact in 57 of 60 cases.\n\n## What the numbers say\n\nReplay was the most accurate at first, but accuracy fell once conversations passed about 30 turns, when older messages got crowded out. The summary file was cheap and easy to read, which made it good for debugging. The searchable notes won on recall and cost, at about 900 tokens per turn.\n\n## What we picked\n\nWe kept searchable notes for facts and a short summary for the session's tone and goals. Both are plain text we can open, edit, and delete by hand, which matters more to us than any single score."
+   },
+   {
+    "slug": "do-longer-chains-of-thought-help",
+    "title": "Do longer chains of thought help?",
+    "markdown": "## What we tested\n\nWe gave 40 grade-school math problems to a small model and asked it to reason in three ways: a one-line answer, a short chain of about 60 words, and a long chain of about 300 words. Each setting ran three times with a fixed seed, so the numbers below are averages.\n\n## What we saw\n\nAccuracy rose from 52 percent with no reasoning to 71 percent with the short chain. The long chain reached 73 percent, a gain of only two points, and cost about five times as many tokens. Most of the extra text repeated earlier steps or wandered into checks that never changed the answer.\n\nThe gains were uneven. Problems with three or fewer steps barely moved. Problems with six or more steps gained the most, and the long chains helped only there. Results go in the order none, short, long:\n\n- Three steps or fewer: 88, 90, and 90 percent\n- Six steps or more: 34, 55, and 61 percent\n\n## What it means\n\nFor this set, a moderate amount of reasoning did most of the work. We would not assume that longer is better. Before paying for long outputs, we now test a small sample, measure the gain on the hard items, and stop once extra words stop changing the answer."
+   },
+   {
+    "slug": "how-benchmarks-leak-into-training-data",
+    "title": "How benchmarks leak into training data",
+    "markdown": "## How it happens\n\nMost benchmark questions are published on the open web long before a model is tested on them. Someone posts a quiz to a forum, a teacher uploads worksheets, or a developer commits a test file to a public repository. Once a page is indexed, nobody remembers it was ever meant to be a test. Web crawls pick these pages up, and the answers ride along into the training mix.\n\n## What we checked\n\nLast month we compared our 1,200-question eval set against a 3 TB sample of crawled text. We flagged 41 questions with near-exact matches, about 3.4 percent of the set. Most of the matches were copies of answer keys posted by study groups. Scores on those items ran 12 points higher than on the rest, which is a sign of memorization, not reasoning.\n\n## What we changed\n\nWe now do three things before we trust a score:\n\n1. Hash every question and search for overlaps in the training sample.\n2. Write fresh questions each quarter and keep them offline.\n3. Report scores on the clean subset next to the full set.\n\nNone of this is perfect, but it keeps our numbers honest."
+   }
+  ]
+ },
+ {
+  "host": "kitchen-notes.example",
+  "title": "Kitchen Experiments",
+  "gone": true
+ },
+ {
+  "host": "daily-papers.example",
+  "title": "Daily Paper Listing",
+  "gone": true
+ }
+]

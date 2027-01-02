@@ -1,0 +1,15 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 12px; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#widget { height: 100%; display: grid; grid-auto-rows: minmax(0, 1fr); }
+.cell { display: grid; align-content: center; gap: 1px; min-width: 0; padding: 0 10px; border-radius: 6px; text-align: left; }
+.cell:hover { background: var(--hover); }
+.cell span { line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink2); }
+.cell b { font-size: 18px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cell.late b { color: var(--danger); }
+.none b { color: var(--ink2); font-weight: 400; }
+.only { text-align: center; gap: 2px; }
+.only b { font-size: 30px; line-height: 36px; }
+.fail { margin: 0; padding: 0 10px; align-self: center; line-height: 16px; color: var(--ink2); overflow-wrap: anywhere; }

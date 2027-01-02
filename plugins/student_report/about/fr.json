@@ -1,0 +1,56 @@
+{
+  "short": { "title": "Ajoutez les notes, obtenez un bilan par élève" },
+  "screens": {
+    "paper": {
+      "title": "Un bilan d’une page par élève",
+      "body": "Les présences du mois, les notes et votre appréciation tiennent sur une page. Enregistrez l’image et envoyez-la aux parents."
+    },
+    "write": {
+      "title": "Écrire les appréciations",
+      "body": "À partir des présences et des notes, l’IA propose une appréciation par élève. Il vous reste à relire et à ajuster."
+    },
+    "check": {
+      "title": "Importez vos présences telles quelles",
+      "body": "○, △, × : chacun a ses signes, et l’IA en propose le sens. Vérifiez, puis importez."
+    }
+  },
+  "steps": {
+    "file": {
+      "title": "Cliquez sur « Importer » et déposez vos présences ou vos notes",
+      "body": "Les fichiers Excel et CSV sont lus. Vous pouvez aussi copier et coller un tableau."
+    },
+    "check": {
+      "title": "Vérifiez le sens proposé par l’IA, puis importez",
+      "body": "Les signes incertains portent la mention « Vérifier ». Corrigez le sens sur place si besoin."
+    },
+    "finish": {
+      "title": "Ajustez les appréciations et cliquez sur « Terminer »",
+      "body": "Cliquez ensuite sur « Tout enregistrer » : une image par élève, réunies dans un seul fichier compressé."
+    }
+  },
+  "flow": {
+    "from": {
+      "files": {
+        "title": "Présences et notes",
+        "body": "Excel, CSV ou tableau copié"
+      }
+    },
+    "work": {
+      "match": {
+        "title": "Reconnaître les colonnes et les signes"
+      },
+      "count": {
+        "title": "Calculer les présences et les moyennes"
+      },
+      "draft": {
+        "title": "Proposer une appréciation par élève"
+      }
+    },
+    "to": {
+      "paper": {
+        "title": "Une page par élève",
+        "body": "Vos données restent sur cet ordinateur"
+      }
+    }
+  }
+}

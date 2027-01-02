@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Tap a subject and your study time adds up" },
   "screens": {
     "home": {
       "title": "Pick a subject and the timer starts",

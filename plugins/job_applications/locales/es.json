@@ -4,7 +4,16 @@
   "menu": "Candidaturas",
   "settings": {
     "model": "Modelo de IA",
-    "model_desc": "Se usa para leer ofertas y escribir borradores. En automático, la aplicación elige el modelo."
+    "model_desc": "Se usa para leer ofertas y escribir borradores. En automático, la aplicación elige el modelo.",
+    "widget_company": "Nombres de empresas en los widgets",
+    "widget_company_desc": "Si está desactivado, el widget solo muestra qué hay y cuándo, porque otras personas pueden ver tu escritorio."
+  },
+  "widget": {
+    "todo": "Candidaturas: pendiente",
+    "stages": "Candidaturas por etapa",
+    "going": "En curso",
+    "date": "Fecha",
+    "empty": "Aquí verás tus candidaturas cuando añadas una"
   },
   "stage": {
     "writing": "En preparación",
@@ -433,7 +442,14 @@
     "no_match": "No hay experiencias que coincidan",
     "saved": "Experiencia guardada",
     "added": "{n, plural, one {# experiencia añadida} many {# experiencias añadidas} other {# experiencias añadidas}}",
-    "deleted": "Experiencia borrada"
+    "deleted": "Experiencia borrada",
+    "careers": "Traer de Currículum",
+    "careers_hint": "Elige los trabajos del plugin Currículum que quieres añadir aquí. Las experiencias que ya tienes no cambian.",
+    "careers_read": "Leído el {date}, porque ahora no responde.",
+    "careers_here": "Ya añadido",
+    "careers_cut": "Es demasiado largo: la parte final no se incluye.",
+    "careers_add": "{n, plural, one {Traer # trabajo} other {Traer # trabajos}}",
+    "now": "Actualidad"
   },
   "trash": {
     "open": "Papelera",
@@ -477,6 +493,7 @@
     "delete_events": "Borrar eventos",
     "delete_experiences": "Borrar experiencias",
     "purge_cards": "Borrar candidaturas para siempre",
+    "drop_draft": "Descartar el borrador",
     "clear_sample": "Borrar ejemplo",
     "count": "Cantidad",
     "company": "Empresa",
@@ -508,6 +525,7 @@
     "no_limit": "Esta pregunta no tiene límite de longitud.",
     "storage": "No se pudo guardar en este ordenador. Inténtalo de nuevo.",
     "failed": "Algo ha fallado. Inténtalo de nuevo.",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "take": "Esto ya se trajo o ya no existe. Vuelve a elegir."
   }
 }

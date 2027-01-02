@@ -7,6 +7,7 @@ use crate::study::{self, Said};
 use crate::{make, sample, stats};
 use rusqlite::Connection;
 use serde_json::{Map, Value, json};
+use std::collections::BTreeSet;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 
@@ -24,12 +25,14 @@ struct Act {
     does: &'static str,
     needs: &'static [&'static str],
     may: &'static [&'static str],
+    /// The methods of the screen it does the work of.
+    covers: &'static [&'static str],
     /// A person approves it on a card.
     asks: bool,
 }
 
-const fn act(name: &'static str, does: &'static str, needs: &'static [&'static str], may: &'static [&'static str]) -> Act {
-    Act { name, does, needs, may, asks: false }
+const fn act(name: &'static str, does: &'static str, needs: &'static [&'static str], may: &'static [&'static str], covers: &'static [&'static str]) -> Act {
+    Act { name, does, needs, may, covers, asks: false }
 }
 
 const fn asks(mut a: Act) -> Act {
@@ -48,47 +51,51 @@ const TOOLS: [Tool; 5] = [
         name: PROPOSALS,
         does: "Corrects the proposed cards and puts them in a deck. Nothing is in a deck before `save`.",
         acts: &[
-            act("save", "Puts proposals in a deck: the one with `deck_id`, or the one named `deck_name`, which is made when it is not there. Without `ids`, the chosen ones; the others are then dropped. With `ids`, only those; the others stay. Cards the deck has already are skipped unless `allow_duplicates`.", &[], &["deck_id", "deck_name", "ids", "allow_duplicates"]),
-            act("update", "Corrects proposals or changes whether they are chosen.", &["cards"], &[]),
-            act("discard", "Drops all proposals.", &[], &[]),
+            act("save", "Puts proposals in a deck: the one with `deck_id`, or the one named `deck_name`, which is made when it is not there. Without `ids`, the chosen ones; the others are then dropped. With `ids`, only those; the others stay. Cards the deck has already are skipped unless `allow_duplicates`.", &[], &["deck_id", "deck_name", "ids", "allow_duplicates"], &["make.save"]),
+            act("update", "Corrects proposals or changes whether they are chosen.", &["cards"], &[], &["make.update"]),
+            act("choose_all", "Chooses all proposals the deck does not have yet, or none.", &["chosen"], &[], &["make.choose"]),
+            act("set_deck", "Sets the deck they are meant for, without saving: the one with `deck_id`, or a new one named `deck_name`. Marks the cards that deck has already.", &[], &["deck_id", "deck_name"], &["make.target"]),
+            asks(act("discard", "Drops all proposals, for good.", &[], &[], &["make.discard"])),
         ],
     },
     Tool {
         name: DECK,
         does: "Changes decks.",
         acts: &[
-            act("create", "Makes an empty deck.", &["name"], &["kind"]),
-            act("update", "Changes the name or the kind of a deck.", &["deck_id"], &["name", "kind"]),
-            asks(act("delete", "Removes a deck with its cards and answers, for good.", &["deck_id"], &[])),
+            act("create", "Makes an empty deck.", &["name"], &["kind"], &["decks.add"]),
+            act("update", "Changes the name or the kind of a deck.", &["deck_id"], &["name", "kind"], &["decks.update"]),
+            asks(act("delete", "Removes a deck with its cards and answers, for good.", &["deck_id"], &[], &["decks.delete"])),
         ],
     },
     Tool {
         name: CARD,
         does: "Changes cards in decks.",
         acts: &[
-            act("add", "Adds 1 to 100 cards to a deck. Cards the deck has already are skipped unless `allow_duplicates`.", &["deck_id", "cards"], &["allow_duplicates"]),
-            act("update", "Corrects cards. What is not given stays, and so do the box and the next day.", &["cards"], &[]),
-            act("move", "Moves cards to another deck with their boxes and answers.", &["ids", "deck_id"], &["allow_duplicates"]),
-            asks(act("delete", "Removes 1 to 100 cards and their answers, for good.", &["ids"], &[])),
+            act("add", "Adds 1 to 100 cards to a deck. Cards the deck has already are skipped unless `allow_duplicates`.", &["deck_id", "cards"], &["allow_duplicates"], &["cards.add"]),
+            act("update", "Corrects cards. What is not given stays, and so do the box and the next day.", &["cards"], &[], &["cards.update"]),
+            act("move", "Moves cards to another deck with their boxes and answers.", &["ids", "deck_id"], &["allow_duplicates"], &["cards.move"]),
+            asks(act("delete", "Removes 1 to 100 cards and their answers, for good.", &["ids"], &[], &["cards.delete"])),
         ],
     },
     Tool {
         name: STUDY,
         does: "Asks the user one card at a time. Never tell the answer before the user has answered.",
         acts: &[
-            act("start", "Starts the cards due today, or practice, and gives the first question. A round that is open goes on instead, unless `restart`.", &[], &["source", "deck_id", "direction", "restart"]),
-            act("next", "Gives the question that is asked now, or opens the next round when this one is finished.", &[], &[]),
-            act("answer", "Judges the user's own words for the card that is asked now. An empty `said` means the user does not know. Gives the verdict, the right answer, the reason and when the card comes back.", &["card_id", "said"], &[]),
-            act("set_verdict", "Sets or changes right or wrong for an answer, when the user says so.", &["answer_id", "verdict"], &[]),
-            act("result", "The answers of this round and the score.", &[], &[]),
+            act("start", "Starts the cards due today, or practice, and gives the first question. A round that is open goes on instead, unless `restart`.", &[], &["source", "deck_id", "direction", "restart"], &["study.start"]),
+            act("next", "Gives the question that is asked now, or opens the next round when this one is finished.", &[], &[], &["study.next", "study.state"]),
+            act("answer", "Judges the user's own words for the card that is asked now. An empty `said` means the user does not know. Gives the verdict, the right answer, the reason and when the card comes back.", &["card_id", "said"], &[], &["study.answer", "study.grade"]),
+            act("set_verdict", "Sets or changes right or wrong for an answer, when the user says so.", &["answer_id", "verdict"], &[], &["study.verdict"]),
+            act("result", "The answers of this round and the score.", &[], &[], &["study.state"]),
+            act("end", "Closes the open round. The answers given stay.", &[], &[], &["study.end"]),
+            act("set_options", "Sets what the screen starts a round with. In a conversation the user always writes.", &["direction", "method"], &[], &["study.options"]),
         ],
     },
     Tool {
         name: SAMPLES,
         does: "Made-up decks to look around with.",
         acts: &[
-            act("add", "Adds two made-up decks with a history, and gives a text to make cards from.", &[], &[]),
-            asks(act("remove", "Removes everything made up. The user's own stays.", &[], &[])),
+            act("add", "Adds two made-up decks with a history, and gives a text to make cards from.", &[], &[], &["sample.load"]),
+            asks(act("remove", "Removes everything made up. The user's own stays.", &[], &[], &["sample.clear"])),
         ],
     },
 ];
@@ -113,10 +120,11 @@ fn prop(tool: &str, k: &str) -> Value {
         "deck_name" | "name" => json!({ "type": "string", "maxLength": 60 }),
         "ids" if tool == PROPOSALS => json!({ "type": "array", "items": { "type": "integer" }, "minItems": 1, "description": "Of proposals, from flashcards_proposals." }),
         "ids" => json!({ "type": "array", "items": { "type": "integer" }, "minItems": 1, "maxItems": MOST, "description": "Of cards, from flashcards_cards." }),
-        "allow_duplicates" | "restart" => json!({ "type": "boolean" }),
+        "allow_duplicates" | "restart" | "chosen" => json!({ "type": "boolean" }),
         "kind" => json!({ "type": "string", "enum": ["word", "term"], "description": "`word`: words and their meaning. `term`: terms and their explanation." }),
         "source" => json!({ "type": "string", "enum": ["due", "deck", "wrong", "often"], "description": "`due` (default): cards due today. Practice, on any day: `deck` (a whole deck, needs `deck_id`), `wrong` (missed in the last round), `often` (often missed)." }),
         "direction" => json!({ "type": "string", "enum": ["forward", "reverse"], "description": "`forward` (default): see the front, say the back. `reverse`: see the back, write the front, letter by letter." }),
+        "method" => json!({ "type": "string", "enum": ["write", "flip"], "description": "`write`: write the answer. `flip`: turn the card over and judge oneself." }),
         "card_id" => json!({ "type": "integer", "description": "`card_id` of the question." }),
         "answer_id" => json!({ "type": "integer", "description": "`answer_id` of the judged answer." }),
         "verdict" => json!({ "type": "string", "enum": ["right", "wrong"] }),
@@ -141,29 +149,30 @@ fn make_tool(outside: bool) -> Value {
     let mut props = json!({
         "text": { "type": "string", "maxLength": make::TEXT_MAX, "description": needs },
         "kind": prop("", "kind"),
-        "split": { "type": "boolean" }, "replace": { "type": "boolean", "description": "Drops the proposals that wait. Ask the user first." }, "stop": { "type": "boolean", "description": "Stops the making. What is made so far stays." }
+        "split": { "type": "boolean" }, "stop": { "type": "boolean", "description": "Stops the making. What is made so far stays." }
     });
     if !outside {
         props["level"] = json!({ "type": "string", "enum": ["auto", "easy", "hard"], "description": "For running text: `easy` also takes easy words, `hard` only difficult ones." });
     }
-    json!({ "name": "flashcards_make", "annotations": { "readOnlyHint": false }, "inputSchema": schema(props, &[]),
-        "description": format!("{reads} When proposals wait already, nothing happens unless `replace`.") })
+    json!({ "name": "flashcards_make", "annotations": { "readOnlyHint": false }, "inputSchema": schema(props, &[]), "covers": ["make.start", "make.split", "make.stop"],
+        "description": format!("{reads} When proposals wait already, nothing is made.") })
 }
 
 /// `outside`: for assistants outside the app, where no card can be shown.
 pub fn list(outside: bool) -> Vec<Value> {
-    let read = |name: &str, does: &str, props: Value| json!({ "name": name, "description": does, "annotations": { "readOnlyHint": true }, "inputSchema": schema(props, &[]) });
+    let read = |name: &str, does: &str, covers: &[&str], props: Value| json!({ "name": name, "covers": covers, "description": does, "annotations": { "readOnlyHint": true }, "inputSchema": schema(props, &[]) });
     let deck = json!({ "type": "integer", "description": "Only this deck. From flashcards_decks." });
     let mut out = vec![
-        read("flashcards_today", "How many cards are due today, in all and by deck, how many come in the next 7 days, and how far the open round is.", json!({})),
-        read("flashcards_decks", "All decks with their ids, how many cards they have, how many are due and how much is learned.", json!({})),
+        read("flashcards_today", "How many cards are due today, in all and by deck, how many come in the next 7 days, and how far the open round is and what the screen starts one with.", &["state"], json!({})),
+        read("flashcards_decks", "All decks with their ids, how many cards they have, how many are due and how much is learned.", &["state"], json!({})),
         read(
             "flashcards_cards",
             "Finds cards and their ids. Shows both sides, so do not use it to choose quiz questions. `total` counts all that match.",
+            &["deck", "cards.get"],
             json!({ "deck_id": deck, "find": { "type": "string", "description": "Letters in the front, the back or the example." }, "due_only": { "type": "boolean" }, "often_wrong": { "type": "boolean", "description": "Only cards missed twice or more in 30 days." }, "limit": { "type": "integer", "minimum": 1, "maximum": MOST, "default": 20 } }),
         ),
-        read("flashcards_stats", "The last 7 days, cards by box, the days ahead and the cards often missed.", json!({ "deck_id": deck })),
-        read("flashcards_proposals", "Cards made from a text that are in no deck yet, and how far the making is.", json!({})),
+        read("flashcards_stats", "The last 7 days, cards by box, the days ahead and the cards often missed.", &["stats"], json!({ "deck_id": deck })),
+        read("flashcards_proposals", "Cards made from a text that are in no deck yet, and how far the making is, with the text in the box on the screen.", &["make.state"], json!({})),
         make_tool(outside),
     ];
     for t in &TOOLS {
@@ -180,13 +189,38 @@ pub fn list(outside: bool) -> Vec<Value> {
         }
         let asking: Vec<&str> = acts.iter().filter(|a| a.asks).map(|a| a.name).collect();
         let mut tool = json!({ "name": t.name, "description": format!("{}\n{}", t.does, acts.iter().map(line).collect::<Vec<_>>().join("\n")),
-            "inputSchema": schema(Value::Object(props), &["action"]), "annotations": { "readOnlyHint": false, "destructiveHint": !asking.is_empty() } });
+            "inputSchema": schema(Value::Object(props), &["action"]), "covers": acts.iter().flat_map(|a| a.covers).collect::<BTreeSet<_>>(), "annotations": { "readOnlyHint": false, "destructiveHint": !asking.is_empty() } });
         if !asking.is_empty() {
             tool["ask"] = json!(asking);
         }
         out.push(tool);
     }
     out
+}
+
+/// The methods a person must allow each time the assistant presses for them on the screen.
+pub fn asking() -> Vec<&'static str> {
+    TOOLS.iter().flat_map(|t| t.acts).filter(|a| a.asks).flat_map(|a| a.covers).copied().collect()
+}
+
+/// The methods no tool does, and why.
+pub fn left_out() -> Value {
+    json!({
+        "rev": "A number the screen and the widget compare every few seconds to see whether something changed.",
+        "make.draft": "Keeps what is being typed in the box. `flashcards_proposals` reads it, and `flashcards_make` takes its text itself.",
+    })
+}
+
+/// Which tools read and change each table.
+pub fn data() -> Value {
+    json!({
+        "decks": { "reads": ["flashcards_decks"], "changes": [DECK, PROPOSALS, SAMPLES] },
+        "cards": { "reads": ["flashcards_cards"], "changes": [CARD, DECK, PROPOSALS, STUDY, SAMPLES] },
+        "answers": { "reads": ["flashcards_stats"], "changes": [STUDY, CARD, DECK, SAMPLES] },
+        "proposals": { "reads": ["flashcards_proposals"], "changes": ["flashcards_make", PROPOSALS, SAMPLES] },
+        "settings": { "reads": ["flashcards_today", "flashcards_proposals"], "changes": [STUDY, "flashcards_make", PROPOSALS, SAMPLES],
+            "why": "The open round, what a round starts with, and the text and the deck new cards are made from. The rest are the plugin's own: the language, a copy of the app's settings and the number of the last change." },
+    })
 }
 
 fn act_of(name: &str, args: &Value) -> Out<&'static Act> {
@@ -262,6 +296,18 @@ fn plan(app: &App, c: &Connection, name: &str, args: &Value, lang: &str) -> Out<
             }
             let rows = vec![(say("which", &[]), fronts.join("\n")), line("cards", ids.len() as i64), line("answers", store::answers_of(c, &ids)?)];
             Plan { title: say("delete_cards", &[]), rows, stamp: stamp(&cards.iter().map(|x| (x.id, &x.front, &x.back)).collect::<Vec<_>>()) }
+        }
+        PROPOSALS => {
+            let all = make::rows(c)?;
+            if all.is_empty() {
+                return Err(tell("There are no proposals to drop."));
+            }
+            let mut fronts: Vec<String> = all.iter().take(NAMED).map(|r| r.front.clone()).collect();
+            if all.len() > NAMED {
+                fronts.push(say("more", &[("n", (all.len() - NAMED).to_string())]));
+            }
+            let rows = vec![(say("which", &[]), fronts.join("\n")), line("cards", all.len() as i64)];
+            Plan { title: texts.t(lang, "make.discard", &[]), rows, stamp: stamp(&all.iter().map(|r| (r.id, &r.front, &r.back, &r.example)).collect::<Vec<_>>()) }
         }
         _ => {
             if !sample::is_on(c)? {
@@ -349,6 +395,17 @@ fn studying(app: &Arc<App>, action: &str, args: &Value) -> Rpc {
             let a = app.verdict(id, verdict)?;
             done(format!("Set to {verdict}."), judged(&a))
         }
+        "end" => {
+            need()?;
+            app.write(|c| study::end(c).map(|_| Value::Null))?;
+            done("Round closed.", json!({ "ended": true }))
+        }
+        "set_options" => {
+            let pick = |k: &str, of: [&'static str; 2]| of.into_iter().find(|v| args[k] == *v).ok_or_else(|| tell(format!("`{k}` must be {} or {}", of[0], of[1])));
+            let (direction, method) = (pick("direction", ["forward", "reverse"])?, pick("method", ["write", "flip"])?);
+            app.write(|c| study::set_options(c, direction, method).map(|_| Value::Null))?;
+            done("Set.", json!({ "direction": direction, "method": method }))
+        }
         _ => {
             need()?;
             let study = app.study(&c)?;
@@ -387,13 +444,13 @@ fn making(app: &Arc<App>, args: &Value, outside: bool) -> Rpc {
     if outside && !split {
         return Err(tell("AI reads a text only inside the app. Use `split` for lines with two sides, or write the cards yourself and add them with `edit_flashcard`."));
     }
-    let mut ask = json!({ "text": text, "kind": args["kind"], "level": args["level"], "replace": args["replace"] });
+    let mut ask = json!({ "text": text, "kind": args["kind"], "level": args["level"] });
     if ask["kind"].is_null() {
         ask["kind"] = json!("word");
     }
     let out = app.call(if split { "make.split" } else { "make.start" }, &ask)?;
     if let Some(n) = out["waiting"].as_i64() {
-        return Err(tell(format!("{n} proposed cards are in no deck yet, so nothing was made. Ask the user, then save them, or call again with `replace` to drop them.")));
+        return Err(tell(format!("{n} proposed cards are in no deck yet, so nothing was made. Ask the user, then save them or drop them with `edit_flashcard_proposals`{}.", if outside { ". Dropping works only in the app" } else { "" })));
     }
     if split { proposals(app, &app.db()?) } else { done("Started. Look at flashcards_proposals until it is finished.", out) }
 }
@@ -404,7 +461,7 @@ fn reading(app: &Arc<App>, name: &str, args: &Value) -> Rpc {
     match name {
         "flashcards_today" => {
             let v = app.call("state", &json!({}))?;
-            let result = json!({ "today": v["today"], "due": v["due"], "seen_today": v["seen"], "right_today_percent": v["right"], "decks": v["decks"], "next_7_days": stats::ahead(&c, &now, None)?, "open_round": v["study"], "sample": made_up });
+            let result = json!({ "today": v["today"], "due": v["due"], "seen_today": v["seen"], "right_today_percent": v["right"], "decks": v["decks"], "next_7_days": stats::ahead(&c, &now, None)?, "open_round": v["study"], "screen_starts_with": { "direction": v["direction"], "method": v["method"] }, "sample": made_up });
             done(format!("{} cards are due today.", v["due"]), result)
         }
         "flashcards_decks" => {
@@ -423,24 +480,33 @@ fn reading(app: &Arc<App>, name: &str, args: &Value) -> Rpc {
             v["sample"] = json!(made_up);
             done(format!("{} of {} answers right in the last 7 days.", v["right"], v["answered"]), v)
         }
-        _ => proposals(app, &c),
+        _ => {
+            let mut v = proposals(app, &c)?;
+            let m = make::json(&c, app)?;
+            // The text is long, and while it is read the assistant looks again and again.
+            if m["state"] != "reading" {
+                v["result"]["box"] = json!({ "text": m["text"], "kind": m["kind"], "level": m["level"] });
+            }
+            Ok(v)
+        }
+    }
+}
+
+/// The deck in the call is the one the proposals are meant for from now on.
+fn aim(c: &Connection, args: &Value) -> Out<()> {
+    if let Some(d) = deck_id(c, args)? {
+        return make::set_target(c, Some(d), None);
+    }
+    let name = args["deck_name"].as_str().map(str::trim).filter(|n| !n.is_empty()).ok_or_else(|| tell("This needs `deck_id` or `deck_name`"))?;
+    match store::deck_named(c, name)? {
+        Some(d) => make::set_target(c, Some(d), None),
+        None => make::set_target(c, None, Some(name)),
     }
 }
 
 /// Puts proposals in a deck. What is chosen on the screen stays as the person left it.
 fn save(app: &App, c: &Connection, args: &Value) -> Rpc {
-    let deck = match deck_id(c, args)? {
-        Some(d) => Some(d),
-        None => {
-            let name = args["deck_name"].as_str().map(str::trim).filter(|n| !n.is_empty()).ok_or_else(|| tell("`save` needs `deck_id` or `deck_name`"))?;
-            let there = store::deck_named(c, name)?;
-            make::set_target(c, there, Some(name))?;
-            there
-        }
-    };
-    if deck.is_some() {
-        make::set_target(c, deck, None)?;
-    }
+    aim(c, args)?;
     let ids = store::ids(&args["ids"]);
     let all = make::rows(c)?;
     if let Some(id) = ids.iter().find(|id| !all.iter().any(|r| r.id == **id)) {
@@ -479,6 +545,14 @@ fn change(app: &App, c: &Connection, name: &str, act: &Act, args: &Value) -> Rpc
                 })
                 .collect::<Out<Vec<_>>>()?;
             done(format!("{} proposals changed.", all.len()), json!({ "proposals": all }))
+        }
+        (PROPOSALS, "choose_all") => {
+            make::choose(c, args["chosen"].as_bool().ok_or_else(|| tell("`chosen` must be true or false"))?)?;
+            proposals(app, c)
+        }
+        (PROPOSALS, "set_deck") => {
+            aim(c, args)?;
+            proposals(app, c)
         }
         (PROPOSALS, _) => {
             make::stop(c)?;

@@ -1,7 +1,7 @@
 //! What a person looks at every day: how far the work is, emails waiting for a yes, answers, and new companies.
 use crate::app::App;
-use crate::engine::{Who, get, post};
-use crate::rpc::{Out, Rpc, s, user};
+use crate::engine::{Phase, Who, get, post};
+use crate::rpc::{Out, Rpc, lock, s, user};
 use serde_json::{Value, json};
 use std::fs;
 
@@ -14,6 +14,10 @@ const STEPS: [&str; 7] = ["find", "read", "contacts", "check", "write", "sent", 
 
 fn rows(v: &Value) -> impl Iterator<Item = &Value> {
     v.as_array().into_iter().flatten()
+}
+
+fn is_paused(status: &Value) -> bool {
+    status["sending_paused"].as_str().is_some_and(|x| !x.is_empty())
 }
 
 fn name(first: &Value, last: &Value) -> String {
@@ -50,7 +54,7 @@ impl App {
         let count = |k: &str| today["stats"][k].as_i64().unwrap_or(0);
         let held = |key: &str| ["brain-paused", "email-rules", "sends-held", "precleared-hold"].contains(&key);
         Ok(json!({
-            "running": status["running"], "paused": status["sending_paused"].as_str().is_some_and(|x| !x.is_empty()), "steps": steps,
+            "running": status["running"], "paused": is_paused(status), "steps": steps,
             // With this on, emails go out without a yes. The plugin has no switch for it, Sellbird's own dashboard has.
             "autopilot": mode["mode"] == "autopilot",
             "waiting": outbox["pending_total"], "handed_over": count("needs_human"), "talks": count("open_conversations"), "companies": count("companies"), "people": count("prospects"),
@@ -93,9 +97,14 @@ impl App {
         self.one(Who::Person, post(format!("/api/outbox/{}/approve", path(&id)?), json!({})))
     }
 
+    /// `was`: the text the person had before them. Another one in its place is not written over.
     pub fn rewrite(&self, args: &Value) -> Rpc {
         let id = s(args, "id");
-        self.waiting(&id)?;
+        let there = self.waiting(&id)?;
+        let was = &args["was"];
+        if was.is_object() && (there["subject"] != was["subject"] || there["body"] != was["body"]) {
+            return Err(user("error.changed_edit"));
+        }
         self.one(Who::Person, post(format!("/api/outbox/{}/edit", path(&id)?), json!({ "subject": args["subject"], "body": args["body"] })))?;
         self.waiting(&id)
     }
@@ -155,10 +164,36 @@ impl App {
         self.one(Who::Person, post("/api/discover/run", search))
     }
 
+    fn now_waiting(&self) -> Rpc {
+        let v = self.ask(Who::Person, vec![get("/api/outbox"), get("/api/today"), get("/api/sellbird/status")])?;
+        Ok(json!({ "emails": v[0]["pending_total"], "replies": v[1]["stats"]["needs_human"], "running": v[2]["running"], "paused": is_paused(&v[2]) }))
+    }
+
+    /// The widget: what waits for the person, and whether Sellbird is at work.
+    pub fn waits(&self) -> Rpc {
+        let rev = self.rev();
+        let phase = self.phase();
+        let mut out = json!({});
+        if phase == Phase::On {
+            out = self.now_waiting()?;
+            *lock(&self.seen) = out.clone();
+        }
+        out["phase"] = json!(phase.name());
+        out["installed"] = json!(self.installed());
+        out["rev"] = json!(rev);
+        Ok(out)
+    }
+
     /// A notice when more is waiting for the person than the last time.
     pub fn tell_new(&self) -> Out<()> {
-        let v = self.ask(Who::Person, vec![get("/api/outbox"), get("/api/today")])?;
-        let is = json!({ "emails": v[0]["pending_total"], "replies": v[1]["stats"]["needs_human"] });
+        let now = self.now_waiting()?;
+        if std::mem::replace(&mut *lock(&self.seen), now.clone()) != now {
+            self.changed();
+        }
+        if !self.wants("notify") {
+            return Ok(());
+        }
+        let is = json!({ "emails": now["emails"], "replies": now["replies"] });
         let was = self.setting("told");
         if is == was {
             return Ok(());

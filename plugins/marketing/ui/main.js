@@ -2,32 +2,34 @@
 /** What the server says is kept. */
 let S = null
 /** What only the screen knows. */
-const U = { tab: 'aim', sort: 'score', active: true, reading: false, posted: false }
+const U = { tab: null, sort: 'score', active: true, reading: false, posted: false }
 let turn = 0
 
-/** Draws again and puts the focus back where it was. */
-function redraw(work) {
-  const el = document.activeElement, at = spot(el)
-  work()
-  if (at && !el.isConnected) document.querySelector(at)?.focus({ preventScroll: true })
-}
-const draw = () => redraw(() => {
+/** Draws again and leaves the person where they were. */
+const redraw = (work) => drawAround(work)
+function draw() {
   drawBanner()
   drawFirst()
   drawTop()
   drawNext()
   drawTabs()
   drawTab()
-})
-async function load() {
+}
+/** Reads everything. The function it returns draws it, or says that it could not be read. */
+async function readAll() {
   const mine = ++turn
   let s
-  try { s = await call('state') } catch (e) { return S ? sayError(e) : failed(e) }
-  if (mine !== turn) return
+  try { s = await call('state') } catch (e) { return () => { if (S) sayError(e); else failed(e) } }
+  return () => { if (mine === turn) show(s) }
+}
+const load = async () => redraw(await readAll())
+function show(s) {
   const begin = !S
   S = s
-  if (begin) U.tab = startTab()
+  if (begin) U.tab ??= startTab()
+  put('failed')
   draw()
+  followPanel()
   byId('app').hidden = false
   if (begin && S.empty) byId('aim')?.focus()
 }
@@ -35,7 +37,7 @@ async function load() {
 const startTab = () => S.next[0]?.tab ?? 'wins'
 function failed(e) {
   byId('app').hidden = false
-  put('failed', h('p', {}, errorText(e)), btn(t('error.retry'), () => { put('failed'); load() }))
+  put('failed', h('p', {}, errorText(e)), btn(t('error.retry'), load, '', { id: 'retry' }))
 }
 /** One change, then what is kept is read again. */
 async function run(work) {
@@ -44,16 +46,30 @@ async function run(work) {
 }
 
 const A = {}
+/** Leaves the first screen for `tab`. */
+async function begin(work, tab) {
+  A.sending = true
+  try { await work(); U.tab = tab } catch (e) { sayError(e) }
+  await load()
+  A.sending = false
+}
 function drawFirst() {
   byId('app').classList.toggle('first', S.empty)
-  if (!S.empty) { A.aim = ''; return put('first') }
-  if (byId('aim')) return
+  if (!S.empty) {
+    const written = A.sending ? '' : A.aim
+    A.aim = ''
+    put('first')
+    if (written?.trim()) openAim(written)
+    return
+  }
+  if (byId('aim') && A.lang === lang) return
+  A.lang = lang
   const box = h('input', { type: 'text', id: 'aim', maxlength: '120', autocomplete: 'off', placeholder: t('aim.example'), 'aria-label': t('first.title'), value: A.aim ?? '', oninput: () => { A.aim = box.value; go.disabled = !box.value.trim() } })
   const go = h('button', { class: 'btn accent', type: 'submit', id: 'begin', disabled: !A.aim }, t('first.begin'))
   put('first', h('h1', {}, t('first.title')), h('p', { class: 'sub2' }, t('first.body')),
-    h('form', { class: 'acts', onsubmit: (e) => { e.preventDefault(); if (box.value.trim()) run(async () => { await call('aim.set', { aim: box.value }); U.tab = 'refs' }) } }, box, go),
+    h('form', { class: 'acts', onsubmit: (e) => { e.preventDefault(); if (box.value.trim()) begin(() => call('aim.set', { aim: box.value }), 'refs') } }, box, go),
     h('ol', { class: 'loop' }, ['aim', 'refs', 'ideas', 'trials', 'wins'].map((k) => h('li', {}, h('b', {}, t('tab.' + k)), h('span', {}, t('first.' + k))))),
-    h('div', { class: 'acts' }, btn(t('sample.load'), () => run(async () => { await call('sample.load'); U.tab = 'wins' }), '', { id: 'load-sample' })))
+    h('div', { class: 'acts' }, btn(t('sample.load'), () => begin(() => call('sample.load'), 'wins'), '', { id: 'load-sample' })))
 }
 
 function drawBanner() {
@@ -69,7 +85,7 @@ function drawTop() {
   const u = S.usual
   const stat = (label, value) => h('div', { class: 'stat' }, h('span', { class: 'name' }, label), h('span', { class: 'fig' }, value))
   put('top',
-    h('div', { class: 'aim' }, h('span', { class: 'name' }, t('top.aim')), h('h1', {}, S.aim ? [S.aim, icoBtn('pen', t('aim.edit'), openAim, { id: 'edit-aim' })] : link(t('aim.set'), openAim, { id: 'edit-aim' }))),
+    h('div', { class: 'aim' }, h('span', { class: 'name' }, t('top.aim')), h('h1', {}, S.aim ? [S.aim, icoBtn('pen', t('aim.edit'), () => openAim(), { id: 'edit-aim' })] : link(t('aim.set'), () => openAim(), { id: 'edit-aim' }))),
     u.n > 0 && h('div', { class: 'stats' }, stat(t('top.views'), count(u.views)), stat(t('top.score'), count(u.score)), stat(t('num.rate'), u.rate == null ? t('num.none') : one(u.rate))))
 }
 
@@ -87,7 +103,7 @@ const GO = {
 function drawNext() {
   put('next', !S.empty && S.next.length > 0 && [h('h2', {}, t('next.title')), h('ol', { class: 'next' }, S.next.map((s) => {
     const busy = s.key === 'idea' ? drafting('ref', s.id) : s.key === 'why' && thinking(s.id)
-    return h('li', {}, h('span', {}, t(`next.${s.key}`, { name: s.name, n: s.n })), btn([busy && spin(), t(`next.${s.key}_do`)], () => { setTab(s.tab); GO[s.key](s); redraw(drawNext) }, 'small', { 'data-next': s.key, disabled: busy }))
+    return h('li', { 'data-id': `${s.key}-${s.id ?? ''}` }, h('span', {}, t(`next.${s.key}`, { name: s.name, n: s.n })), btn([busy && spin(), t(`next.${s.key}_do`)], () => { setTab(s.tab); GO[s.key](s); redraw(drawNext) }, 'small', { id: `next-${s.key}-${s.id ?? ''}`, disabled: busy }))
   }))])
 }
 
@@ -107,47 +123,45 @@ function moveTab(e) {
   setTab(TABS[to])
   byId('tab-' + TABS[to]).focus()
 }
-function drawTab() { if (!S.empty) DRAW[U.tab]() }
+function drawTab() {
+  // A hidden tab keeps nothing: the same button may stand in two of them.
+  for (const k of TABS) if (k !== U.tab || S.empty) put(k === 'refs' ? 'refs' : 'at-' + k)
+  if (S.empty) return
+  DRAW[U.tab]()
+  markPlace(U.tab)
+}
+onPlace(async (at) => {
+  const tab = TABS.includes(at) ? at : null
+  if (!S) { U.tab = tab; return }
+  // An open panel is left first, as with Esc.
+  await closePanel()
+  if (P) return markPlace(U.tab)
+  redraw(() => setTab(tab ?? startTab()))
+})
 
-/** Changes made by the assistant, by Instagram and by the model show up by themselves. */
+/** Changes made by Instagram and by the model show up by themselves too. */
 let peeking = false
 async function peek() {
-  if (!S || !U.active || document.hidden || peeking || P) return
+  if (!U.peeks || !U.active || document.hidden || peeking || P?.busy) return
+  if (!S) return refresh()
   peeking = true
   try {
     const now = await call('rev')
-    if (!P && (now.rev !== S.rev || now.busy !== (S.busy.length > 0 || !!S.insta?.syncing))) await load()
+    if (now.rev !== S.rev || now.busy !== (S.busy.length > 0 || !!S.insta?.syncing)) await refresh()
   } catch (e) { console.error(e) } finally { peeking = false }
 }
-setInterval(peek, 2000)
 document.addEventListener('visibilitychange', peek)
-
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    put('first')
-    setTheme(m)
-    U.active = m.active !== false
-    drawPanel()
-    load()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
-})
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) closePanel() })
 makeComposer()
-post({ kind: 'ready' })
+start({
+  init(m) {
+    U.active = m.active !== false
+    placeFrom(m)
+    drawPanel()
+    if (!U.peeks) U.peeks = setInterval(peek, 2000)
+    load()
+  },
+  reload: readAll,
+  route: placeFrom,
+  active(m) { U.active = m.active !== false; peek() },
+})

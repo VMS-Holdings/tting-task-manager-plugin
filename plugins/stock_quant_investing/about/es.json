@@ -1,4 +1,5 @@
 {
+  "short": { "title": "La valoración de cada acción y su porqué" },
   "screens": {
     "main": {
       "title": "EE. UU.",
@@ -10,7 +11,7 @@
     },
     "models": {
       "title": "Simulación",
-      "body": "Los modelos cuantitativos compran y venden con dinero virtual. Nunca se envían órdenes reales."
+      "body": "Los modelos cuantitativos compran y venden con dinero virtual. Nunca se envían órdenes reales. Solo para añadir un modelo de GitHub hacen falta git y uv en este equipo. Lo demás funciona sin ellos."
     },
     "investors": {
       "title": "Inversores",

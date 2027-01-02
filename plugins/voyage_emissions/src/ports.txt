@@ -1,0 +1,511 @@
+NLRTM|Rotterdam||로테르담
+NLAMS|Amsterdam||암스테르담
+NLVLI|Vlissingen||플리싱언
+NLTNZ|Terneuzen||테르뇌전
+NLMOE|Moerdijk||무르데이크
+NLDOR|Dordrecht||도르드레흐트
+NLHAR|Harlingen||하를링언
+NLDZL|Delfzijl||델프제일
+NLEEM|Eemshaven||에임스하번
+NLIJM|IJmuiden||에이마위던
+BEANR|Antwerpen||안트베르펜,앤트워프
+BEZEE|Zeebrugge||제브뤼헤
+BEGNE|Gent||겐트
+BEOST|Oostende||오스텐더
+DEHAM|Hamburg||함부르크
+DEBRV|Bremerhaven||브레머하펜
+DEBRE|Bremen||브레멘
+DEWVN|Wilhelmshaven||빌헬름스하펜
+DERSK|Rostock||로스토크
+DEKEL|Kiel||킬
+DELBC|Lubeck||뤼베크
+DEEME|Emden||엠덴
+DEBKE|Brake||브라케
+DESTA|Stade||슈타데
+DECUX|Cuxhaven||쿡스하펜
+DEWIS|Wismar||비스마어
+DENHA|Nordenham||노르덴함
+FRLEH|Le Havre||르아브르
+FRMRS|Marseille||마르세유
+FRFOS|Fos-sur-Mer||포스쉬르메르
+FRDKK|Dunkerque||됭케르크
+FRNTE|Nantes||낭트
+FRSNR|Saint-Nazaire||생나제르
+FRLRH|La Rochelle||라로셸
+FRBOD|Bordeaux||보르도
+FRCQF|Calais||칼레
+FRBES|Brest||브레스트
+FRURO|Rouen||루앙
+FRBAY|Bayonne||바욘
+FRSET|Sete||세트
+FRTLN|Toulon||툴롱
+FRCER|Cherbourg||셰르부르
+FRLPE|La Pallice||라팔리스
+FRLIO|Lorient||로리앙
+ESALG|Algeciras||알헤시라스
+ESVLC|Valencia||발렌시아
+ESBCN|Barcelona||바르셀로나
+ESBIO|Bilbao||빌바오
+ESCAR|Cartagena||카르타헤나
+ESTAR|Tarragona||타라고나
+ESHUV|Huelva||우엘바
+ESGIJ|Gijon||히혼
+ESLCG|A Coruna||아코루냐
+ESCAD|Cadiz||카디스
+ESSVQ|Sevilla||세비야
+ESMLG|Malaga||말라가
+ESCAS|Castellon||카스테욘
+ESVGO|Vigo||비고
+ESSDR|Santander||산탄데르
+ESALC|Alicante||알리칸테
+ESPMI|Palma de Mallorca||팔마데마요르카,팔마
+ESFRO|Ferrol||페롤
+ESSAG|Sagunto||사군토
+ESLEI|Almeria||알메리아
+ESLPA|Las Palmas|IC|라스팔마스
+ESSCT|Santa Cruz de Tenerife|IC|산타크루스데테네리페,테네리페
+ESACE|Arrecife de Lanzarote|IC|아레시페
+ESFUE|Puerto del Rosario|IC|푸에르토델로사리오
+PTLIS|Lisboa||리스본
+PTLEI|Leixoes||레이숑이스
+PTSIE|Sines||시네스
+PTSET|Setubal||세투발
+PTAVE|Aveiro||아베이루
+PTPDL|Ponta Delgada|20|폰타델가다
+PTHOR|Horta|20|오르타
+PTPRV|Praia da Vitoria|20|프라이아다비토리아
+PTFNC|Funchal|30|푼샬
+PTCNL|Canical|30|카니살
+ITGOA|Genova||제노바
+ITGIT|Gioia Tauro||조이아타우로
+ITLIV|Livorno||리보르노
+ITNAP|Napoli||나폴리
+ITTRS|Trieste||트리에스테
+ITVCE|Venezia||베네치아,베니스
+ITRAN|Ravenna||라벤나
+ITSPE|La Spezia||라스페치아
+ITTAR|Taranto||타란토
+ITAUG|Augusta||아우구스타
+ITCAG|Cagliari||칼리아리
+ITSVN|Savona||사보나
+ITAOI|Ancona||안코나
+ITBDS|Brindisi||브린디시
+ITBRI|Bari||바리
+ITCVV|Civitavecchia||치비타베키아
+ITPMO|Palermo||팔레르모
+ITSAL|Salerno||살레르노
+ITMLZ|Milazzo||밀라초
+ITMDC|Marina di Carrara||마리나디카라라
+GRPIR|Piraeus||피레우스,피레아스
+GRSKG|Thessaloniki||테살로니키
+GREEU|Elefsis||엘레프시나
+GRVOL|Volos||볼로스
+GRHER|Irakleion||이라클리온
+GRPAT|Patras||파트라스
+GRKVA|Kavala||카발라
+CYLMS|Limassol||리마솔
+CYLCA|Larnaca||라르나카
+MTMLA|Valletta||발레타
+MTMAR|Marsaxlokk||마르사실로크
+HRRJK|Rijeka||리예카
+HRSPU|Split||스플리트
+HRPLE|Ploce||플로체
+HRZAD|Zadar||자다르
+HROMI|Omisalj||오미샬
+SIKOP|Koper||코페르
+ROCND|Constanta||콘스탄차
+ROMID|Midia||미디아
+ROGAL|Galati||갈라치
+BGVAR|Varna||바르나
+BGBOJ|Burgas||부르가스
+PLGDN|Gdansk||그단스크
+PLGDY|Gdynia||그디니아
+PLSZZ|Szczecin||슈체친
+PLSWI|Swinoujscie||시비노우이시치에
+PLPOL|Police||폴리체
+LTKLJ|Klaipeda||클라이페다
+LTBOT|Butinge||부팅게
+LVRIX|Riga||리가
+LVVNT|Ventspils||벤츠필스
+LVLPX|Liepaja||리에파야
+EETLL|Tallinn||탈린
+EEMUG|Muuga||무가
+EESLM|Sillamae||실라메에
+EEPLA|Paldiski||팔디스키
+FIHEL|Helsinki||헬싱키
+FIKTK|Kotka||코트카
+FIHMN|Hamina||하미나
+FITKU|Turku||투르쿠
+FIRAU|Rauma||라우마
+FINLI|Naantali||난탈리
+FISKV|Skoldvik||셸드비크
+FIOUL|Oulu||오울루
+FIPOR|Pori||포리
+FIHKO|Hanko||항코
+FIKOK|Kokkola||코콜라
+FIVAA|Vaasa||바사
+SEGOT|Goteborg||예테보리
+SESTO|Stockholm||스톡홀름
+SEMMA|Malmo||말뫼
+SEHEL|Helsingborg||헬싱보리
+SETRG|Trelleborg||트렐레보리
+SEGVX|Gavle||예블레
+SELUL|Lulea||룰레오
+SENRK|Norrkoping||노르셰핑
+SELYS|Lysekil||뤼세실
+SEHAD|Halmstad||할름스타드
+SEBRO|Brofjorden||브로피오르덴
+SEOXE|Oxelosund||옥셀뢰순드
+DKCPH|Kobenhavn||코펜하겐
+DKAAR|Aarhus||오르후스
+DKEBJ|Esbjerg||에스비에르
+DKFRC|Fredericia||프레데리시아
+DKAAL|Aalborg||올보르
+DKKAL|Kalundborg||칼룬보르
+DKODE|Odense||오덴세
+DKSKA|Skagen||스카겐
+IEDUB|Dublin||더블린
+IEORK|Cork||코크
+IESNN|Shannon||섀넌
+IEWAT|Waterford||워터퍼드
+IEFOV|Foynes||포인스
+IEROS|Rosslare||로슬레어
+NOOSL|Oslo||오슬로
+NOBGO|Bergen||베르겐
+NOSVG|Stavanger||스타방에르
+NONVK|Narvik||나르비크
+NOTRD|Trondheim||트론헤임
+NOKRS|Kristiansand||크리스티안산
+NOMON|Mongstad||몽스타드
+NOTOS|Tromso||트롬쇠
+NOAES|Alesund||올레순
+NOHFT|Hammerfest||함메르페스트
+NOSTU|Sture||스투레
+NOKSU|Kristiansund||크리스티안순
+ISREY|Reykjavik||레이캬비크
+ISGRT|Grundartangi||그룬다르탄기
+ISHAF|Hafnarfjordur||하프나르피외르뒤르
+ISAKU|Akureyri||아퀴레이리
+GPPTP|Pointe-a-Pitre||푸앵타피트르
+GPBBR|Basse-Terre||바스테르
+MQFDF|Fort-de-France||포르드프랑스
+GFDDC|Degrad des Cannes||
+GFCAY|Cayenne||카옌
+REPDG|Port Reunion||레위니옹
+YTLON|Longoni||롱고니
+MFMAR|Marigot||마리고
+GBLON|London||런던
+GBFXT|Felixstowe||펠릭스토
+GBSOU|Southampton||사우샘프턴
+GBLIV|Liverpool||리버풀
+GBIMM|Immingham||이밍엄
+GBHUL|Hull||헐
+GBTEE|Teesport||티스포트
+GBGRG|Grangemouth||그레인지머스
+GBTIL|Tilbury||틸버리
+GBBRS|Bristol||브리스틀
+GBMIL|Milford Haven||밀퍼드헤이븐
+GBABD|Aberdeen||애버딘
+GBDVR|Dover||도버
+GBHRW|Harwich||하리치
+GBLGP|London Gateway||런던게이트웨이
+GBGRK|Greenock||그리녹
+GBTYN|Tyne||타인
+GBPME|Portsmouth||포츠머스
+GBPLY|Plymouth||플리머스
+GBSUN|Sunderland||선덜랜드
+GBCDF|Cardiff||카디프
+GBPTB|Port Talbot||포트탤벗
+GBHYM|Heysham||헤이셤
+GBHLY|Holyhead||홀리헤드
+GBLEI|Leith||리스
+GBDUN|Dundee||던디
+GBINV|Invergordon||인버고든
+GBSUL|Sullom Voe||설럼보
+GBFAW|Fawley||폴리
+GBIPS|Ipswich||입스위치
+GBGRY|Great Yarmouth||그레이트야머스
+GBBLY|Blyth||블라이스
+GBCYN|Cairnryan||케언라이언
+GBGLW|Glasgow||글래스고
+GBSHS|Sheerness||시어니스
+GBFLH|Flotta||플로타
+GBRCR|Rochester||로체스터
+GBNHV|Newhaven||뉴헤이븐
+GBBEL|Belfast|NIR|벨파스트
+GBLAR|Larne|NIR|란
+GBWPT|Warrenpoint|NIR|워런포인트
+GBLDY|Londonderry|NIR|런던데리
+KRPUS|Busan||부산
+KRINC|Incheon||인천
+KRUSN|Ulsan||울산
+KRKAN|Gwangyang||광양
+KRPTK|Pyeongtaek||평택
+KRKPO|Pohang||포항
+KRYOS|Yeosu||여수
+KRKUV|Gunsan||군산
+KRMOK|Mokpo||목포
+KRDSN|Daesan||대산
+KRTGH|Donghae||동해
+KRMAS|Masan||마산
+KROKP|Okpo||옥포
+KRSCP|Samcheonpo||삼천포
+JPTYO|Tokyo||도쿄
+JPYOK|Yokohama||요코하마
+JPNGO|Nagoya||나고야
+JPOSA|Osaka||오사카
+JPUKB|Kobe||고베
+JPCHB|Chiba||지바
+JPKWS|Kawasaki||가와사키
+JPMOJ|Moji||모지
+JPHKT|Hakata||하카타
+JPOIT|Oita||오이타
+JPKSM|Kashima||가시마
+JPMIZ|Mizushima||미즈시마
+JPSMZ|Shimizu||시미즈
+JPYKK|Yokkaichi||욧카이치
+JPTOB|Tobata||도바타
+JPFKY|Fukuyama||후쿠야마
+CNSHA|Shanghai||상하이,상해
+CNNGB|Ningbo||닝보
+CNTAO|Qingdao||칭다오,청도
+CNTXG|Tianjin||톈진,천진
+CNDLC|Dalian||다롄,대련
+CNXMN|Xiamen||샤먼
+CNCAN|Guangzhou||광저우
+CNYTN|Yantian||옌톈
+CNSHK|Shekou||서커우
+CNLYG|Lianyungang||롄윈강
+CNRZH|Rizhao||르자오
+CNCFD|Caofeidian||차오페이뎬
+CNZOS|Zhoushan||저우산
+CNNSA|Nansha||난사
+CNYNT|Yantai||옌타이
+CNFOC|Fuzhou||푸저우
+CNBYQ|Bayuquan||바위취안
+CNZJG|Zhangjiagang||장자강
+CNNTG|Nantong||난퉁
+CNYIK|Yingkou||잉커우
+CNZHA|Zhanjiang||잔장
+CNQZH|Qinzhou||친저우
+TWKHH|Kaohsiung||가오슝
+TWKEL|Keelung||지룽
+TWTXG|Taichung||타이중
+TWTPE|Taipei||타이베이
+TWMLI|Mailiao||마이랴오
+HKHKG|Hong Kong||홍콩
+SGSIN|Singapore||싱가포르,싱가폴
+MYPKG|Port Klang||포트클랑,포트켈랑
+MYTPP|Tanjung Pelepas||탄중펠레파스
+MYPEN|Penang||페낭
+MYPGU|Pasir Gudang||파시르구당
+MYBTU|Bintulu||빈툴루
+MYKUA|Kuantan||콴탄
+IDJKT|Jakarta||자카르타
+IDSUB|Surabaya||수라바야
+IDBLW|Belawan||벨라완
+IDBPN|Balikpapan||발릭파판
+IDSRI|Samarinda||사마린다
+IDDUM|Dumai||두마이
+THLCH|Laem Chabang||람차방,램차방
+THBKK|Bangkok||방콕
+THMAT|Map Ta Phut||맙타풋
+VNSGN|Ho Chi Minh City||호찌민,호치민
+VNHPH|Haiphong||하이퐁
+VNDAD|Da Nang||다낭
+VNVUT|Vung Tau||붕따우
+VNCMT|Cai Mep||까이멥
+PHMNL|Manila||마닐라
+PHSFS|Subic Bay||수비크
+PHCEB|Cebu||세부
+PHBTG|Batangas||바탕가스
+INNSA|Nhava Sheva||나바셰바
+INMUN|Mundra||문드라
+INMAA|Chennai||첸나이
+INBOM|Mumbai||뭄바이
+INVTZ|Visakhapatnam||비사카파트남
+INPRT|Paradip||파라디프
+INIXY|Kandla||칸들라
+INCOK|Kochi||코치
+INSIK|Sikka||시카
+INHAL|Haldia||할디아
+INKRI|Krishnapatnam||크리슈나파트남
+LKCMB|Colombo||콜롬보
+LKHBA|Hambantota||함반토타
+BDCGP|Chattogram||치타공,차토그람
+BDMGL|Mongla||몽글라
+PKKHI|Karachi||카라치
+PKBQM|Port Qasim||포트카심
+AEJEA|Jebel Ali||제벨알리
+AEFJR|Fujairah||푸자이라
+AEAUH|Abu Dhabi||아부다비
+AEKLF|Khor Fakkan||코르파칸
+AERUW|Ruwais||루와이스
+AEDXB|Dubai||두바이
+AESHJ|Sharjah||샤르자
+SAJED|Jeddah||제다
+SADMM|Dammam||담맘
+SAJUB|Jubail||주바일
+SARTA|Ras Tanura||라스타누라
+SAYNB|Yanbu||얀부
+QARLF|Ras Laffan||라스라판
+QADOH|Doha||도하
+QAHMD|Hamad||하마드
+KWMEA|Mina Al Ahmadi||미나알아마디
+KWSWK|Shuwaikh||슈와이크
+OMSOH|Sohar||소하르
+OMSLL|Salalah||살랄라
+OMMCT|Muscat||무스카트
+BHMIN|Mina Salman||미나살만
+IQBSR|Basra||바스라
+IQUQR|Umm Qasr||움카스르
+IRBND|Bandar Abbas||반다르아바스
+JOAQJ|Aqaba||아카바
+ILHFA|Haifa||하이파
+ILASH|Ashdod||아슈도드
+LBBEY|Beirut||베이루트
+TRIST|Istanbul||이스탄불
+TRMER|Mersin||메르신
+TRIZM|Izmir||이즈미르
+TRISK|Iskenderun||이스켄데룬
+TRALI|Aliaga||알리아아
+TRAMR|Ambarli||암발리
+TRGEB|Gebze||게브제
+TRCEY|Ceyhan||제이한
+EGPSE|Port Said East||포트사이드이스트
+EGPSD|Port Said||포트사이드
+EGALY|Alexandria||알렉산드리아
+EGDAM|Damietta||다미에타
+EGAKI|Abu Kir||아부키르
+EGSUZ|Suez||수에즈
+EGSOK|Sokhna||소크나
+MAPTM|Tanger Med||탕헤르메드
+MACAS|Casablanca||카사블랑카
+MATNG|Tanger||탕헤르
+MAJFL|Jorf Lasfar||조르프라스파르
+MAAGA|Agadir||아가디르
+TNTUN|Tunis||튀니스
+TNSFA|Sfax||스팍스
+DZALG|Alger||알제
+DZORN|Oran||오랑
+DZSKI|Skikda||스킥다
+DZAZW|Arzew||아르주
+LYTIP|Tripoli||트리폴리
+UAODS|Odesa||오데사
+UAYUZ|Yuzhnyy||유즈니
+UAILK|Chornomorsk||초르노모르스크
+RULED|Saint Petersburg||상트페테르부르크
+RUNVS|Novorossiysk||노보로시스크
+RUUST|Ust-Luga||우스트루가
+RUVVO|Vladivostok||블라디보스토크
+RUPRI|Primorsk||프리모르스크
+RUMMK|Murmansk||무르만스크
+RUVYP|Vostochnyy||보스토치니
+GEPOT|Poti||포티
+GEBUS|Batumi||바투미
+GIGIB|Gibraltar||지브롤터
+FOTOR|Torshavn||토르스하운
+GLGOH|Nuuk||누크
+USHOU|Houston||휴스턴
+USNYC|New York||뉴욕
+USLAX|Los Angeles||로스앤젤레스
+USLGB|Long Beach||롱비치
+USSAV|Savannah||서배너
+USORF|Norfolk||노퍽
+USCHS|Charleston||찰스턴
+USMSY|New Orleans||뉴올리언스
+USSEA|Seattle||시애틀
+USTIW|Tacoma||터코마,타코마
+USOAK|Oakland||오클랜드
+USBAL|Baltimore||볼티모어
+USPHL|Philadelphia||필라델피아
+USMIA|Miami||마이애미
+USCRP|Corpus Christi||코퍼스크리스티
+USFPO|Freeport||프리포트
+USMOB|Mobile||모빌
+USBOS|Boston||보스턴
+USJAX|Jacksonville||잭슨빌
+USPEF|Port Everglades||포트에버글레이즈
+USBPT|Beaumont||보몬트
+USTPA|Tampa||탬파
+USGLS|Galveston||갤버스턴
+USLCH|Lake Charles||레이크찰스
+USPDX|Portland||포틀랜드
+CAVAN|Vancouver||밴쿠버
+CAMTR|Montreal||몬트리올
+CAHAL|Halifax||핼리팩스
+CAPRR|Prince Rupert||프린스루퍼트
+CAQUE|Quebec||퀘벡
+CASJB|Saint John||세인트존
+MXVER|Veracruz||베라크루스
+MXZLO|Manzanillo||만사니요
+MXATM|Altamira||알타미라
+MXLZC|Lazaro Cardenas||라사로카르데나스
+PABLB|Balboa||발보아
+PAONX|Colon||콜론
+PACTB|Cristobal||크리스토발
+PAMIT|Manzanillo||만사니요
+COCTG|Cartagena||카르타헤나
+COBUN|Buenaventura||부에나벤투라
+JMKIN|Kingston||킹스턴
+BSFPO|Freeport||프리포트
+DOCAU|Caucedo||카우세도
+TTPTF|Point Fortin||포인트포틴
+TTPOS|Port of Spain||포트오브스페인
+BRSSZ|Santos||산투스
+BRPNG|Paranagua||파라나과
+BRRIO|Rio de Janeiro||리우데자네이루
+BRITG|Itaguai||이타과이
+BRTUB|Tubarao||투바랑
+BRRIG|Rio Grande||히우그란지
+BRSSA|Salvador||살바도르
+BRPEC|Pecem||페셍
+BRITJ|Itajai||이타자이
+BRVIX|Vitoria||비토리아
+BRSUA|Suape||수아페
+BRIQI|Itaqui||이타키
+BRPMA|Ponta da Madeira||폰타다마데이라
+ARBUE|Buenos Aires||부에노스아이레스
+ARROS|Rosario||로사리오
+ARBHI|Bahia Blanca||바이아블랑카
+UYMVD|Montevideo||몬테비데오
+CLSAI|San Antonio||산안토니오
+CLVAP|Valparaiso||발파라이소
+CLANF|Antofagasta||안토파가스타
+CLMJS|Mejillones||메히요네스
+PECLL|Callao||카야오
+ECGYE|Guayaquil||과야킬
+ZADUR|Durban||더반
+ZACPT|Cape Town||케이프타운
+ZARCB|Richards Bay||리처즈베이
+ZASDB|Saldanha Bay||살다나베이
+ZAPLZ|Port Elizabeth||포트엘리자베스
+NGAPP|Apapa||아파파
+NGLOS|Lagos||라고스
+NGBON|Bonny||보니
+GHTEM|Tema||테마
+CIABJ|Abidjan||아비장
+SNDKR|Dakar||다카르
+TGLFW|Lome||로메
+AOLAD|Luanda||루안다
+CMKBI|Kribi||크리비
+KEMBA|Mombasa||몸바사
+TZDAR|Dar es Salaam||다르에스살람
+MZMPM|Maputo||마푸투
+DJJIB|Djibouti||지부티
+MUPLU|Port Louis||포트루이스
+AUSYD|Sydney||시드니
+AUMEL|Melbourne||멜버른
+AUBNE|Brisbane||브리즈번
+AUFRE|Fremantle||프리맨틀
+AUPHE|Port Hedland||포트헤들랜드
+AUNTL|Newcastle||뉴캐슬
+AUGLT|Gladstone||글래드스톤
+AUHPT|Hay Point||헤이포인트
+AUDAM|Dampier||댐피어
+AUADL|Adelaide||애들레이드
+AUPKL|Port Kembla||포트켐블라
+AUDRW|Darwin||다윈
+NZAKL|Auckland||오클랜드
+NZTRG|Tauranga||타우랑가
+NZLYT|Lyttelton||리틀턴

@@ -1,0 +1,64 @@
+{
+  "short": { "title": "Qui doit combien de quotas, déjà calculé" },
+  "screens": {
+    "fleet": {
+      "title": "Les quotas dus par vos navires cette année",
+      "body": "Ajoutez les rapports de départ, de midi et d’arrivée pour voir les quotas UE dus par chaque navire cette année, ainsi que les quotas britanniques, FuelEU et le CII. La hauteur de la bande est le pourcentage appliqué à ce voyage."
+    },
+    "voyage": {
+      "title": "Le calcul de chaque voyage, en détail",
+      "body": "Vous voyez quel facteur s’applique à chaque carburant et pourquoi le périmètre UE est de 50 %. Les chiffres sont calculés par le code, pas par l’IA."
+    },
+    "statement": {
+      "title": "Un relevé avec la part de l’affréteur",
+      "body": "Les périodes d’off-hire sont déduites, puis la part convenue est appliquée. Les chiffres restent ceux du jour de la création. Ces valeurs calculées ne remplacent pas une vérification accréditée."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Collez un rapport de midi depuis « Ajouter des rapports »",
+      "body": "Le texte, le nom du navire et son dernier rapport sont envoyés à l’IA. Vérifiez les champs en jaune, puis ajoutez le rapport. Vous pouvez aussi importer un fichier CSV. Pour une première visite, commencez par « Découvrir avec un exemple »."
+    },
+    "fix": {
+      "title": "Réglez un par un les points « À corriger »",
+      "body": "Les rapports sans carburant ou avec un 0 de trop dans la distance sont signalés. Modifiez-les ou, si la valeur est bonne, cliquez sur « C’est exact »."
+    },
+    "settle": {
+      "title": "Choisissez un voyage et une contrepartie pour créer un relevé",
+      "body": "Indiquez le prix des quotas pour obtenir aussi le montant. Enregistrez le relevé en HTML ou en CSV et envoyez-le vous-même à la contrepartie."
+    }
+  },
+  "flow": {
+    "from": {
+      "reports": {
+        "title": "Rapports du navire",
+        "body": "Texte de rapports de midi, fichiers CSV, rapports saisis à la main"
+      },
+      "charter": {
+        "title": "Conditions d’affrètement",
+        "body": "Contrepartie, période, part, off-hire"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Lire l’heure, la distance et le carburant dans le texte"
+      },
+      "count": {
+        "title": "Regrouper en voyages et calculer les quotas"
+      },
+      "check": {
+        "title": "Repérer les rapports manquants ou anormaux"
+      }
+    },
+    "to": {
+      "statement": {
+        "title": "Relevé de voyage ou de période",
+        "body": "La part de la contrepartie et celle de la société sont indiquées séparément"
+      },
+      "annual": {
+        "title": "Bilan annuel",
+        "body": "Les données IMO DCS et EU MRV réunies en tableaux. Vous les transmettez vous-même"
+      }
+    }
+  }
+}

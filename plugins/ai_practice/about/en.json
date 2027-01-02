@@ -1,0 +1,60 @@
+{
+  "short": { "title": "Practice AI on work like yours" },
+  "screens": {
+    "courses": {
+      "title": "Pick a course like your own work",
+      "body": "There are 12 courses sorted by work, such as email, meetings, reports and tables. Read, follow along, then try it yourself."
+    },
+    "result": {
+      "title": "Your score and what to improve",
+      "body": "AI reads your chat and shows what went well and what could be better, with example sentences."
+    },
+    "story": {
+      "title": "Choose at every turn",
+      "body": "In a story, what you choose changes what happens. There are also role plays and practice questions, and you can make a short course on any topic."
+    }
+  },
+  "steps": {
+    "try": {
+      "title": "Click “Try this prompt” in a task",
+      "body": "There’s nothing to copy over. Before you start, “Change the situation” lets you fit it to your own work."
+    },
+    "chat": {
+      "title": "Chat with AI and click “End”",
+      "body": "Depending on the task, AI plays a tough counterpart or an assistant who helps with the work."
+    },
+    "submit": {
+      "title": "Click “Hand in this chat” in the result",
+      "body": "You see how you did on each aim. You can hand in text or a file too."
+    }
+  },
+  "flow": {
+    "from": {
+      "task": {
+        "title": "Tasks like your own work",
+        "body": "A situation, a ready-to-use prompt and aims"
+      },
+      "topic": {
+        "title": "A topic you want to practice",
+        "body": "One line of text. A file works too in Learn"
+      }
+    },
+    "work": {
+      "talk": {
+        "title": "Chat as a counterpart or an assistant"
+      },
+      "judge": {
+        "title": "See whether each aim was met"
+      },
+      "sum": {
+        "title": "Work out scores and progress"
+      }
+    },
+    "to": {
+      "score": {
+        "title": "Your score and what to improve",
+        "body": "Chats and answers are saved only on this computer"
+      }
+    }
+  }
+}

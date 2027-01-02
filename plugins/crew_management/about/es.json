@@ -1,0 +1,60 @@
+{
+  "short": { "title": "La IA planifica tu próximo relevo de tripulación" },
+  "screens": {
+    "chart": {
+      "title": "Quién embarca y desembarca, y cuándo",
+      "body": "Cada buque muestra una barra por cargo y periodo a bordo. Los huecos y los relevos sin decidir se ven al instante."
+    },
+    "plan": {
+      "title": "Plan de relevos hecho por la IA",
+      "body": "Para cada vacante y cada desembarque próximo propone relevo y fecha, y explica el motivo. Puedes cambiar ambos."
+    },
+    "certs": {
+      "title": "Certificados a punto de vencer",
+      "body": "Títulos, pasaportes, certificados médicos y contratos, por fecha de vencimiento. Filtra por buque, cargo o plazo."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Pega la lista de tripulantes en «Leer y añadir»",
+      "body": "Sirve una tabla de Excel, un correo o un archivo xlsx, csv o pdf. Revisa las filas leídas y añádelas. Si es tu primera vez, pulsa «Probar con un ejemplo»."
+    },
+    "plan": {
+      "title": "En «Planificar relevos con IA», pulsa «Planificar»",
+      "body": "En este paso no se envían a la IA nombres ni datos de contacto. Revisa los relevos y pulsa «Añadir al plan» para guardarlos."
+    },
+    "notice": {
+      "title": "Guarda el aviso de embarque y desembarque desde «Documentos»",
+      "body": "Reúne en una hoja quién desembarca, quién embarca y los certificados por verificar. Ábrelo desde la carpeta de descargas para imprimirlo."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Listas de tripulantes y correos",
+        "body": "Excel, CSV, TXT, PDF con texto o texto pegado"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Separar tripulantes, certificados y embarques"
+      },
+      "count": {
+        "title": "Comprobar vencimientos, vacantes y fechas que se solapan"
+      },
+      "plan": {
+        "title": "Elegir relevos y fechas"
+      }
+    },
+    "to": {
+      "board": {
+        "title": "Gráfico de relevos y avisos de vencimiento",
+        "body": "Los datos solo se guardan en este ordenador"
+      },
+      "paper": {
+        "title": "Plan de relevos y aviso de embarque y desembarque",
+        "body": "Se guardan como archivos para imprimir"
+      }
+    }
+  }
+}

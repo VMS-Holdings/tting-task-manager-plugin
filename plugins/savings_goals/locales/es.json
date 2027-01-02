@@ -104,7 +104,10 @@
     "replan": "Ajustar fechas",
     "late": "{n, plural, one {No se cuenta # meta con la fecha pasada} many {No se cuentan # metas con la fecha pasada} other {No se cuentan # metas con la fecha pasada}}",
     "saved": "Ahorrado hasta ahora",
-    "bar": "Necesario al mes: {needed}. Ahorro posible al mes: {capacity}"
+    "bar": "Necesario al mes: {needed}. Ahorro posible al mes: {capacity}",
+    "budget": "En tu Presupuesto del hogar, en {month} hubo {income} de ingresos y {expense} de gastos. Podrías ahorrar {amount} al mes.",
+    "budget_use": "Usar esta cantidad",
+    "budget_read": "Leído el {date}"
   },
   "list": {
     "look": "Para mirar primero",
@@ -340,6 +343,13 @@
     "move_line": "{from} → {to} {amount}",
     "goals": "Metas de ejemplo",
     "records": "Registros a borrar"
+  },
+  "widget": {
+    "month": "Falta poner este mes",
+    "progress": "Avance de las metas",
+    "none": "Aún no hay metas",
+    "late": "{n, plural, one {# meta con la fecha pasada} many {# metas con la fecha pasada} other {# metas con la fecha pasada}}",
+    "late_out": "{n, plural, one {Sin contar # con la fecha pasada} many {Sin contar # con la fecha pasada} other {Sin contar # con la fecha pasada}}"
   },
   "error": {
     "nothing": "Primero escribe algo.",

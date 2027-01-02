@@ -44,7 +44,10 @@
     "delete": "Delete semester",
     "delete_title": "Delete the semester “{name}”?",
     "delete_body": "{courses, plural, one {# course} other {# courses}}, {items, plural, one {# item} other {# items}} and {drafts, plural, one {# text} other {# texts}} you had read will be deleted. This can’t be undone.",
-    "deleted": "Semester deleted"
+    "deleted": "Semester deleted",
+    "choose": "Choose the semester to look at",
+    "switched": "The semester is now “{name}”.",
+    "other": "This panel belongs to the semester “{name}”."
   },
   "first": {
     "title": "Paste your syllabus to fill in your timetable and exam dates",
@@ -324,7 +327,8 @@
     "weight": "Enter a weight from 0 to 100",
     "period": "A period can be 30 to 180 minutes long",
     "kind": "Choose a type",
-    "color": "Choose a color"
+    "color": "Choose a color",
+    "course": "The course you chose was deleted. Choose again"
   },
   "card": {
     "undo": "Undo what was added",
@@ -339,6 +343,8 @@
     "items": "Items to delete",
     "preps": "Prep also deleted",
     "text": "Start of text",
+    "lost": "What is lost",
+    "corrections": "Your changes to the draft",
     "count": "{n} total",
     "more": "{n} more"
   },
@@ -358,6 +364,27 @@
     "undated": "Set a due date to plan prep",
     "gone": "This was already deleted or changed. Check the screen again.",
     "storage": "Couldn’t save on this computer. Try again.",
-    "failed": "Something went wrong. Try again."
+    "failed": "Something went wrong. Try again.",
+    "behind": "What changed could not be read. The screen shows what was there a moment ago."
+  },
+  "gone": {
+    "closed": "“{name}” was deleted in the meantime, so its panel was closed.",
+    "kept": "This was deleted in the meantime. Saving adds it again with what is written here.",
+    "semester": "The semester you were looking at, “{name}”, was deleted in the meantime.",
+    "no_semester": "This semester was deleted in the meantime, so this cannot be saved. What you typed stays until you close the panel.",
+    "draft": "The draft changed in the meantime, so what you were correcting was not saved.",
+    "edit": "The class time you were correcting is no longer there, so it was not saved."
+  },
+  "moved": {
+    "form": "Changed in the meantime: {fields}. Saving puts in what is written here.",
+    "value": "{field}: changed to “{value}” in the meantime",
+    "mine": "Use mine",
+    "theirs": "Use the new one"
+  },
+  "widget": {
+    "title": "Next class",
+    "empty": "No timetable yet. Press to make one",
+    "none": "No class in the next 7 days",
+    "no_due": "No deadline ahead"
   }
 }

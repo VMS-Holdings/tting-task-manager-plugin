@@ -1,0 +1,79 @@
+{
+  "short": {
+    "title": "Não perca nenhum cliente de vista"
+  },
+  "screens": {
+    "board": {
+      "title": "Seus negócios, etapa por etapa",
+      "body": "Cada negócio é um cartão na sua etapa. A etapa mostra a quantidade e o valor, e você arrasta o cartão para a próxima."
+    },
+    "record": {
+      "title": "A conversa toda em uma tela",
+      "body": "Ligações, reuniões e notas ficam em ordem de data. Dá para pedir à IA um resumo e o próximo passo."
+    },
+    "paste": {
+      "title": "Cole as anotações da ligação",
+      "body": "A IA separa em contatos, empresas, atividades e tarefas. Nada é salvo antes de você conferir."
+    }
+  },
+  "good": {
+    "stuck": {
+      "title": "Quando um negócio para e ninguém percebe",
+      "body": "Os que ficam muito tempo em uma etapa são sinalizados, com o número de dias sem contato."
+    },
+    "history": {
+      "title": "Quando você não lembra o que foi dito da última vez",
+      "body": "Abra um contato ou negócio e veja em ordem todas as ligações e notas."
+    },
+    "list": {
+      "title": "Quando os contatos estão espalhados em vários arquivos",
+      "body": "Importe arquivos CSV ou Excel (XLSX) e busque e filtre em uma lista só."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Cole as anotações da ligação e clique em “Organizar”",
+      "body": "Corrija o que for preciso na tela de conferência e salve. Também dá para escrever à mão, sem IA."
+    },
+    "move": {
+      "title": "Quando o negócio avançar, mova o cartão",
+      "body": "O total e o valor ponderado (valor vezes a probabilidade de ganho) mudam na hora."
+    },
+    "today": {
+      "title": "Veja em “Tarefas” com quem falar hoje",
+      "body": "As atrasadas e as de hoje aparecem separadas. Clique no círculo ao concluir."
+    }
+  },
+  "flow": {
+    "from": {
+      "talk": {
+        "title": "Suas conversas",
+        "body": "Anotações de ligações, e-mails, texto de cartões"
+      },
+      "sheet": {
+        "title": "Sua lista de clientes",
+        "body": "Arquivos CSV ou XLSX, ou uma tabela colada"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Separar em contatos, empresas, atividades e tarefas"
+      },
+      "link": {
+        "title": "Achar e vincular contatos e empresas iguais"
+      },
+      "sum": {
+        "title": "Calcular o valor de cada etapa"
+      },
+      "next": {
+        "title": "Resumir a conversa e sugerir o próximo passo"
+      }
+    },
+    "to": {
+      "board": {
+        "title": "Quadro de negócios e tarefas",
+        "body": "Os dados ficam salvos neste computador. Ao usar a IA, só o texto necessário é enviado ao modelo."
+      }
+    }
+  }
+}

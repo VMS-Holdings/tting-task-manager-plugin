@@ -34,17 +34,51 @@ function closeTab(id) {
   if (UI.cur !== id) return draw()
   open(UI.tabs[i] ?? UI.tabs[i - 1] ?? 'home')
 }
-function popup(title, view, { w = 560, foot, needs: also, onclose } = {}) {
-  UI.pops.push({ title, view, w, foot, needs: also, onclose })
+/** `gone`: what the window is about is not there any more. `follow`: the data was read again. Returns the window, for `shut`. */
+function popup(title, view, { w = 560, foot, needs: also, onclose, gone, follow } = {}) {
+  const p = { title, view, w, foot, needs: also, onclose, gone, follow }
+  UI.pops.push(p)
   draw()
   const first = [...document.querySelectorAll('.popbody')].at(-1)?.querySelector('input:not([type=checkbox]):not([type=radio]):not([type=date]), select, textarea')
   first?.focus()
   if (also?.some((n) => !L[n])) load()
+  return p
 }
 function closePop(tell = true) {
   const p = UI.pops.pop()
   draw()
   if (tell) p?.onclose?.()
+}
+/** Closes this window, when it is still open: meanwhile the person may have closed it, or opened another. */
+function shut(p) {
+  const i = UI.pops.indexOf(p)
+  if (i < 0) return
+  UI.pops.splice(i, 1)
+  draw()
+}
+/** Removes what the window is about. The window goes with it, without a word that it is gone. */
+async function removeIn(p, method, args) {
+  p.leaving = true
+  const r = await send(method, args)
+  if (r) shut(p)
+  else p.leaving = false
+  return r
+}
+/** Takes over what changed elsewhere in the record of a form, except where the person has changed it. */
+function takeOver(n, was, now) {
+  for (const [k, v] of Object.entries(now)) {
+    if (v && typeof v === 'object' && !Array.isArray(v)) takeOver(n[k], was[k], v)
+    else if (JSON.stringify(n[k]) === JSON.stringify(was[k])) n[k] = v
+    if (!v || typeof v !== 'object' || Array.isArray(v)) was[k] = v
+  }
+}
+/** Reads the lists again before a form is saved, so what changed elsewhere stays. False when that failed, or when the record is gone: saving would bring it back. */
+const upToDate = async (gone) => await load() && !gone?.()
+/** For a window with a form of one record: `find` reads the record, `make` what the form shows of it. */
+function formOf(n, find, make) {
+  if (!find()) return {}
+  const was = make(find())
+  return { gone: () => !find(), follow: () => { const r = find(); if (r) takeOver(n, was, make(r)) } }
 }
 
 // ---------- a screen of rows ----------
@@ -130,7 +164,7 @@ function grid(id, sp) {
       h('thead', {}, sp.cols.some((c) => c.apply) ? h('tr', { class: 'apply' }, h('td', { colspan: pickable ? 2 : 1 }, t('grid.apply')), sp.cols.map((c) => h('td', { class: c.cls ?? '' }, c.apply?.(picked) ?? null))) : null,
         h('tr', {}, h('th', { class: 'no' }, 'No.'), pickable ? h('th', { class: 'pickcell' }, h('input', { type: 'checkbox', 'aria-label': t('grid.pick_all'), checked: page.length > 0 && page.every((r) => s.sel.has(r.id)), onchange: (e) => { page.forEach((r) => e.target.checked ? s.sel.add(r.id) : s.sel.delete(r.id)); draw() } })) : null,
           sp.cols.map((c) => h('th', { class: c.cls ?? '', scope: 'col' }, [c.h].flat().map((x) => h('div', {}, x)))))),
-      h('tbody', {}, page.length ? page.map((r, i) => h('tr', { class: [s.sel.has(r.id) && 'sel', sp.tone?.(r)].filter(Boolean).join(' ') }, h('td', { class: 'no' }, (s.page - 1) * s.size + i + 1),
+      h('tbody', {}, page.length ? page.map((r, i) => h('tr', { 'data-id': r.id, class: [s.sel.has(r.id) && 'sel', sp.tone?.(r)].filter(Boolean).join(' ') }, h('td', { class: 'no' }, (s.page - 1) * s.size + i + 1),
         pickable ? h('td', { class: 'pickcell' }, h('input', { type: 'checkbox', 'aria-label': t('grid.pick_one', { n: i + 1 }), checked: s.sel.has(r.id), onchange: (e) => { e.target.checked ? s.sel.add(r.id) : s.sel.delete(r.id); draw() } })) : null,
         sp.cols.map((c) => h('td', { class: c.cls ?? '' }, c.cell(r)))))
         : h('tr', {}, h('td', { class: 'none', colspan: sp.cols.length + 2 }, sp.rows.length ? t('grid.none') : sp.empty ?? t('grid.none')))))),
@@ -154,7 +188,7 @@ async function saveRows(name, cols, rows) {
   keepFile(await act('export', () => call('base.export', { name, head: cols.map((c) => c[0]), rows: rows.map((r) => cols.map((c) => c[1](r) ?? '')) })))
 }
 async function keepFile(r) {
-  try { for (const file of r?.files ?? [r?.file]) if (file) await saveFile(file) } catch (e) { toast(errorText(e), 'error') }
+  try { for (const file of r?.files ?? [r?.file]) if (file) await saveFile(file) } catch (e) { toast(failText(e), 'error') }
   return r
 }
 
@@ -167,7 +201,9 @@ const formTable = (rows, cls = '') => {
 const section = (title, right, ...body) => h('section', { class: 'sect' }, h('div', { class: 'secthead' }, h('h2', {}, title), h('div', { class: 'line end' }, right)), body)
 const hint = (...x) => h('div', { class: 'hint' }, x)
 const infoTable = (rows) => h('table', { class: 'cond info' }, h('tbody', {}, rows.filter(Boolean).map((r) => h('tr', {}, r.filter(Boolean).map(([k, v]) => [h('th', { scope: 'row' }, k), h('td', {}, v)])))))
-const plainTable = (heads, rows, cls = '', none = t('grid.none')) => h('div', { class: 'gridwrap' }, h('table', { class: 'grid ' + cls }, h('thead', {}, h('tr', {}, heads.map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, rows.length ? rows.map((r) => h('tr', {}, r.map((c) => c instanceof Node && c.tagName === 'TD' ? c : h('td', {}, c)))) : h('tr', {}, h('td', { class: 'none', colspan: heads.length }, none)))))
+/** A row with fields has the `id` of what it is about: `row(id, cells)`. */
+const row = (id, cells) => Object.assign(cells, { id })
+const plainTable = (heads, rows, cls = '', none = t('grid.none')) => h('div', { class: 'gridwrap' }, h('table', { class: 'grid ' + cls }, h('thead', {}, h('tr', {}, heads.map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, rows.length ? rows.map((r) => h('tr', { 'data-id': r.id }, r.map((c) => c instanceof Node && c.tagName === 'TD' ? c : h('td', {}, c)))) : h('tr', {}, h('td', { class: 'none', colspan: heads.length }, none)))))
 const num = (...x) => h('td', { class: 'r' }, x)
 const steps = (list) => h('ol', { class: 'howto' }, list.map((x) => h('li', {}, x)))
 
@@ -204,13 +240,13 @@ function viewHead() {
 }
 const partOf = () => UI.cur === 'home' ? null : placeOf(SCREENS[UI.cur].under ?? UI.cur).part
 let lastPart = 'sell'
-const viewMenu = () => h('nav', { class: 'menu', 'aria-label': t('frame.main_menu') }, h('button', { type: 'button', class: UI.cur === 'home' ? 'on' : '', onclick: () => open('home') }, nameOf('home')),
-  MENU.map(([part, groups]) => { const n = groups.flatMap((g) => g[1]).reduce((s, id) => s + badgeOf(id), 0); return h('button', { type: 'button', class: partOf() === part ? 'on' : '', onclick: () => open(groups[0][1][0]) }, t('part.' + part), n ? h('i', {}, comma(n)) : null) }))
+const viewMenu = () => h('nav', { class: 'menu', 'aria-label': t('frame.main_menu') }, h('button', { type: 'button', class: UI.cur === 'home' ? 'on' : '', 'aria-current': UI.cur === 'home' ? 'page' : null, onclick: () => open('home') }, nameOf('home')),
+  MENU.map(([part, groups]) => { const n = groups.flatMap((g) => g[1]).reduce((s, id) => s + badgeOf(id), 0); return h('button', { type: 'button', class: partOf() === part ? 'on' : '', 'aria-current': partOf() === part ? 'true' : null, onclick: () => open(groups[0][1][0]) }, t('part.' + part), n ? h('i', {}, comma(n)) : null) }))
 function viewTree() {
   const now = partOf() ?? lastPart
   lastPart = now
   const [, groups] = MENU.find((m) => m[0] === now)
-  const item = (id) => h('button', { type: 'button', class: 'leaf' + (UI.cur === id || SCREENS[UI.cur].under === id ? ' on' : ''), 'aria-current': UI.cur === id ? 'page' : null, onclick: () => open(id) }, h('span', {}, nameOf(id)), badgeOf(id) ? h('i', {}, comma(badgeOf(id))) : null)
+  const item = (id) => h('button', { type: 'button', class: 'leaf' + (UI.cur === id || SCREENS[UI.cur].under === id ? ' on' : ''), 'aria-current': UI.cur === id ? 'page' : SCREENS[UI.cur].under === id ? 'true' : null, onclick: () => open(id) }, h('span', {}, nameOf(id)), badgeOf(id) ? h('i', {}, comma(badgeOf(id))) : null)
   const group = (key, label, body) => { const shut = UI.shut.has(key); return h('div', { class: 'group' }, h('button', { type: 'button', class: 'branch', 'aria-expanded': String(!shut), onclick: () => { shut ? UI.shut.delete(key) : UI.shut.add(key); draw() } }, svg(shut ? 'chevron-right' : 'chevron-down', 12), label), shut ? null : body) }
   return h('aside', { class: 'tree', 'data-scroll': 'tree' },
     group('fav', [svg('star', 12), t('frame.fav')], favs().length ? favs().map(item) : h('div', { class: 'meta leaf' }, t('frame.fav_hint'))),
@@ -218,10 +254,10 @@ function viewTree() {
 }
 const viewTabs = () => h('div', { class: 'tabs', role: 'tablist', 'aria-label': t('frame.tabs') }, h('div', { class: 'tab home' + (UI.cur === 'home' ? ' on' : '') }, h('button', { type: 'button', role: 'tab', 'aria-selected': String(UI.cur === 'home'), 'aria-label': nameOf('home'), onclick: () => open('home') }, svg('house', 14))),
   UI.tabs.map((id) => h('div', { class: 'tab' + (UI.cur === id ? ' on' : '') }, h('button', { type: 'button', role: 'tab', 'aria-selected': String(UI.cur === id), onclick: () => open(id) }, nameOf(id)), h('button', { type: 'button', class: 'x', 'aria-label': t('frame.close_tab', { name: nameOf(id) }), onclick: () => closeTab(id) }, svg('x', 11)))))
-function setFav(id) {
-  M.fav = favs().includes(id) ? favs().filter((x) => x !== id) : [...favs(), id]
-  call('base.fav_set', { ids: M.fav }).catch((e) => toast(errorText(e), 'error'))
-  draw()
+async function setFav(id) {
+  const on = !favs().includes(id)
+  // The list is read again first: the assistant may have changed it.
+  await act('fav', async () => { M.fav = (await call('base.meta')).fav; return call('base.fav_set', { ids: [...favs().filter((x) => x !== id), ...on ? [id] : []] }) })
 }
 const viewWait = () => h('div', { class: 'none' }, FAILED.text ? [FAILED.text, ' ', btn(t('common.again'), () => load())] : t('common.loading'))
 function viewMain() {
@@ -234,13 +270,13 @@ function viewMain() {
     ST[id]?.cond ? icoBtn(ST[id].fold ? 'chevron-down' : 'chevron-up', ST[id].fold ? t('frame.unfold') : t('frame.fold'), () => { ST[id].fold = !ST[id].fold; draw() }, { class: 'icon fold' }) : null,
     h('span', { class: 'path' }, [t('part.' + at.part), t('group.' + at.group), nameOf(id)].filter((x, i, a) => a.indexOf(x) === i).join(' > '))), view)
 }
-const viewPops = () => UI.pops.map((p, i) => h('div', { class: 'popscrim', onpointerdown: (e) => { if (e.target === e.currentTarget) closePop() } }, h('div', { class: 'popwin', role: 'dialog', 'aria-label': p.title, style: `width:min(${p.w}px, calc(100% - 32px))` },
+const viewPops = () => UI.pops.map((p, i) => h('div', { class: 'popscrim', onpointerdown: (e) => { if (e.target === e.currentTarget) closePop() } }, h('div', { class: 'popwin', id: 'pop' + i, role: 'dialog', 'aria-label': p.title, style: `width:min(${p.w}px, calc(100% - 32px))` },
   h('div', { class: 'pophead' }, h('h2', {}, p.title), icoBtn('x', t('common.close'), () => closePop())),
   h('div', { class: 'popbody', 'data-scroll': `pop-${i}-${p.title}` }, (p.needs ?? []).every((n) => L[n]) ? p.view() : viewWait()), p.foot ? h('div', { class: 'popfoot' }, p.foot()) : null)))
 
 // ---------- drawing ----------
 /** While a letter is being composed or a button is held down the screen waits, so neither is lost. */
-const HOLD = { compose: false, press: false, wait: false, draw: false }
+const HOLD = { compose: false, press: false, wait: false }
 const release = () => setTimeout(() => { if (HOLD.wait && !HOLD.compose && !HOLD.press) draw() })
 document.addEventListener('compositionstart', () => { HOLD.compose = true })
 document.addEventListener('compositionend', () => { HOLD.compose = false; release() })
@@ -252,12 +288,13 @@ function focusMark(root) {
   if (!el || el === root || !root.contains(el)) return null
   const path = []
   for (let n = el; n !== root; n = n.parentElement) path.unshift([...n.parentElement.children].indexOf(n))
-  return { k: el.dataset.k, path, tag: el.tagName, own: 'own' in el.dataset ? el.value : null, start: el.selectionStart, end: el.selectionEnd }
+  return { k: el.dataset.k, path, tag: el.tagName, own: 'own' in el.dataset && el.value !== el.dataset.own ? el.value : null, start: el.selectionStart, end: el.selectionEnd }
 }
 function focusBack(root, mark) {
-  const el = (mark.k && root.querySelector(`[data-k="${CSS.escape(mark.k)}"]`)) || mark.path.reduce((n, i) => n?.children[i], root)
+  // A named field that is gone has no stand-in: the next letters would go into another row.
+  const el = mark.k ? root.querySelector(`[data-k="${CSS.escape(mark.k)}"]`) : mark.path.reduce((n, i) => n?.children[i], root)
   if (el?.tagName !== mark.tag) return
-  if (mark.own != null && el.dataset.k === mark.k) el.value = mark.own
+  if (mark.own != null) el.value = mark.own
   el.focus({ preventScroll: true })
   if (mark.start != null) try { el.setSelectionRange(mark.start, mark.end) } catch {}
 }
@@ -267,14 +304,38 @@ function draw() {
   HOLD.wait = false
   const root = byId('app')
   if (!M.base) { root.replaceChildren(viewWait()); return }
+  const sc = SCREENS[UI.cur], ready = (sc.needs ?? []).every((n) => L[n])
+  if (ready && sc.gone?.()) { toast(t('error.gone'), 'info'); return closeTab(UI.cur) }
+  const gone = UI.pops.filter((p) => p.gone?.())
+  if (gone.length) {
+    UI.pops = UI.pops.filter((p) => !gone.includes(p))
+    if (gone.some((p) => !p.leaving)) toast(t('error.gone'), 'info')
+  }
   const mark = focusMark(root)
   root.querySelectorAll('[data-scroll]').forEach((n) => { SEEN[n.dataset.scroll] = [n.scrollTop, n.scrollLeft] })
   PICTURES.used.clear()
   const next = h('div', { class: 'erp', 'data-tree': UI.tree == null ? 'auto' : UI.tree ? 'on' : 'off' }, viewHead(), viewMenu(), h('div', { class: 'body' }, viewTree(), h('div', { class: 'work' }, viewTabs(), viewMain())), viewPops())
-  HOLD.draw = true
+  // For `core.js` the person has not left the field, and what they typed there is still being typed.
+  const typing = TYPED.field && TYPED.field === document.activeElement
+  TYPED.drawing++
   root.replaceChildren(next)
-  HOLD.draw = false
   root.querySelectorAll('[data-scroll]').forEach((n) => { const v = SEEN[n.dataset.scroll]; if (v) { n.scrollTop = v[0]; n.scrollLeft = v[1] } })
   root.querySelector('.tab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   if (mark) focusBack(root, mark)
+  TYPED.drawing--
+  if (typing) TYPED.field = isTypedIn(document.activeElement) ? document.activeElement : null
+  if (ready) markPlace(spotNow())
 }
+
+// ---------- the place, for the way back and forward of the app ----------
+/** `orders`, `products/edit/<product>`, `asks/<inquiry>`, `home/part-sell`: the screen, under the one it opens from, and what is open in it. */
+const spotNow = () => { const sc = SCREENS[UI.cur]; return [sc.under, UI.cur, sc.at?.()].filter(Boolean).join('/') }
+onPlace((at) => {
+  const parts = at.split('/'), i = parts.findLastIndex((x) => Object.hasOwn(SCREENS, x)), id = parts[i] ?? 'home'
+  // An open window is left first, as with Esc. Nothing is drawn before the new place is set, or the app would hear of the old one.
+  for (const p of UI.pops.splice(0)) p.onclose?.()
+  SCREENS[id].to?.(parts[i + 1] ?? null)
+  if (M.base) return open(id)
+  if (id !== 'home') UI.tabs.push(id)
+  UI.cur = id
+})

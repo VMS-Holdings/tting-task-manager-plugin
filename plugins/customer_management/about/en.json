@@ -1,0 +1,79 @@
+{
+  "short": {
+    "title": "Never lose track of a customer"
+  },
+  "screens": {
+    "board": {
+      "title": "Every deal, stage by stage",
+      "body": "Each deal is a card in its stage. Stages show their count and amount, and you drag a card to move it on."
+    },
+    "record": {
+      "title": "The whole conversation on one screen",
+      "body": "Calls, meetings and notes line up by date. Ask AI for a summary or for what to do next."
+    },
+    "paste": {
+      "title": "Paste in your call notes",
+      "body": "AI sorts them into contacts, companies, activities and tasks. Nothing is saved until you check it."
+    }
+  },
+  "good": {
+    "stuck": {
+      "title": "When a deal stalls and nobody notices",
+      "body": "Deals that sit too long in a stage are marked, and you see how many days have gone by without contact."
+    },
+    "history": {
+      "title": "When you can’t recall what was said last time",
+      "body": "Open a contact or deal to see every call and note in order."
+    },
+    "list": {
+      "title": "When contacts are scattered across files",
+      "body": "Import CSV or Excel (XLSX) files, then search and filter them in one list."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Paste your call notes and press “Sort out”",
+      "body": "Fix anything that’s wrong, then save. You can also enter it yourself without AI."
+    },
+    "move": {
+      "title": "Move the card as the deal moves on",
+      "body": "Totals and weighted amounts (amount times probability) update right away."
+    },
+    "today": {
+      "title": "Check “Tasks” for who to contact today",
+      "body": "Overdue tasks and today’s tasks are listed separately. Click the circle when one is done."
+    }
+  },
+  "flow": {
+    "from": {
+      "talk": {
+        "title": "Conversation notes",
+        "body": "Call notes, email text, text from a business card"
+      },
+      "sheet": {
+        "title": "Your existing customer list",
+        "body": "CSV or XLSX files, or a pasted table"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Sort into contacts, companies, activities and tasks"
+      },
+      "link": {
+        "title": "Find and link matching contacts and companies"
+      },
+      "sum": {
+        "title": "Add up amounts by stage"
+      },
+      "next": {
+        "title": "Summarize conversations and suggest next tasks"
+      }
+    },
+    "to": {
+      "board": {
+        "title": "Deal board and tasks",
+        "body": "Records are stored on this computer. When AI is used, only the text it needs is sent to the AI model."
+      }
+    }
+  }
+}

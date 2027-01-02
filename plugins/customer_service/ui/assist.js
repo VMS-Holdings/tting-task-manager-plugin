@@ -1,10 +1,10 @@
 // What to do about an alert or a question, repeat decisions and ideas.
 const assist = (() => {
-  const { t, errorText, call } = scope('assist')
+  const { t, errorText, call, readOne } = scope('assist')
   const render = () => app.render('assist')
   const S = {
     tab: 'alerts', ov: null, busy: false, scope: null, pop: null,
-    alertId: null, asking: false, input: { metric: '', question: '' }, rec: null, edit: null, asks: [],
+    alertId: null, auto: null, asking: false, input: { metric: '', question: '' }, rec: null, edit: null, asks: [],
     dsel: null, jstatus: 'pending', jdata: null, dEdit: null, dFields: null, dError: '', objects: null, addingChoice: false,
     ideas: { metric: '', question: '', extra: [] }, ideasRec: null, ideasPast: [], ideasScope: null,
   }
@@ -21,22 +21,41 @@ const assist = (() => {
   const working = (text) => h('div', { class: 'card' }, h('div', { class: 'row meta' }, dot('warn'), text))
 
   // ---------- data ----------
-  async function refresh() {
+  /** `quiet`: a tool changed something. What is open is read again too, and the app draws once when every part is read. */
+  async function refresh(quiet) {
     try {
       S.ov = await call('overview')
-      if (!S.scope) S.scope = S.ov.scope
+      if (quiet || !S.scope) S.scope = S.ov.scope
       if (!S.ideasScope) S.ideasScope = { ...S.ov.scope }
+      if (S.dEdit?.id) {
+        const now = decisions().find((d) => d.id === S.dEdit.id)
+        if (now) follow(S, 'dEdit', now)
+        else S.dEdit = null
+      }
       if (S.tab === 'alerts') {
         S.asks = (await call('recs', { kind: 'recommend', limit: 100 })).recs.filter((r) => !r.source.alert)
         const list = alerts.S.list ?? []
-        if (!S.alertId && !S.asking && list.length) await pick((list.find((a) => a.status === 'new') ?? list[0]).id)
+        if (!S.alertId && !S.asking && list.length) {
+          S.auto = (list.find((a) => a.status === 'new') ?? list[0]).id
+          await pick(S.auto, false, quiet)
+        } else if (quiet) await readRec()
       }
       if (S.tab === 'repeat') await loadJudgments()
-      if (S.tab === 'ideas' && !S.ideasRec) await loadIdeas()
+      if (S.tab === 'ideas' && (quiet || !S.ideasRec)) await loadIdeas(true)
     } catch (err) {
       toast(errorText(err))
     }
-    render()
+    if (!quiet) render()
+  }
+  /** The recommendation on the screen, read again. */
+  async function readRec() {
+    const was = S.rec, id = S.alertId
+    const now = was ? await readOne('rec', { id: was.id }) : id ? await readOne('latest', { kind: 'recommend', alert: id }) : undefined
+    if (now === undefined || S.rec !== was || S.alertId !== id) return
+    S.rec = now
+    const option = now?.options?.find((o) => o.n === S.edit?.n && o.task == null)
+    if (!option) S.edit = null
+    else follow(S.edit, 'v', optionDraft(option))
   }
   async function act(fn) {
     if (S.busy) return
@@ -49,7 +68,7 @@ const assist = (() => {
 
   // ---------- alerts and what to do about them ----------
   /** Shows an alert with its latest recommendation. `start` makes one when there is none. */
-  async function pick(id, start = false) {
+  async function pick(id, start = false, quiet = false) {
     S.alertId = id
     S.asking = false
     S.edit = null
@@ -61,7 +80,7 @@ const assist = (() => {
       if (!S.rec && start && alerts.watches(a.kind)) return startRec()
     } catch (err) { toast(errorText(err)) }
     watchRec()
-    render()
+    if (!quiet) render()
   }
   function openAsk(rec, input = { metric: '', question: '' }) {
     S.asking = true
@@ -102,10 +121,14 @@ const assist = (() => {
       watchRec()
     }, 1500)
   }
-  function setScope(next) {
-    S.scope = next
-    call('set_scope', { scope: next }).catch(() => {})
+  /** `change` is laid over the scope as it is saved now. */
+  function setScope(change) {
+    S.scope = change(S.scope)
     render()
+    inTurn(async () => {
+      try { S.scope = await call('set_scope', { scope: change((await call('overview')).scope) }) } catch (err) { toast(errorText(err)) }
+      render()
+    })
   }
   function docOn(sc, id) { return sc.docs_all || sc.docs.includes(id) }
   function toggleDoc(sc, id, on) {
@@ -117,10 +140,10 @@ const assist = (() => {
 
   function viewList() {
     const list = alerts.S.list
-    const item = (on, onclick, head, under, at) => h('button', { type: 'button', class: 'pick' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick },
+    const item = (id, on, onclick, head, under, at) => h('button', { type: 'button', 'data-id': id, class: 'pick' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick },
       h('div', { class: 'row t13 b' }, head), h('div', { class: 'between meta under' }, h('span', { class: 'ellipsis' }, under), h('span', { class: 'num', style: 'flex:none' }, at)))
-    const rows = (list ?? []).map((a) => item(a.id === S.alertId, () => pick(a.id), [dot(a.status === 'new' ? 'danger' : '', a.status === 'new' ? t('ui.new_alert') : ''), h('span', { class: 'ellipsis' }, a.title)], alerts.brief(a), when(a.at, a.timezone)))
-    const asks = S.asks.slice(0, 8).map((r) => item(S.asking && S.rec?.id === r.id, () => openAsk(r), h('span', { class: 'ellipsis', style: 'margin-left:16px' }, r.source.question || r.context?.title || alerts.metricName(r.source.metric)), '', when(r.at)))
+    const rows = (list ?? []).map((a) => item(a.id, a.id === S.alertId, () => pick(a.id), [dot(a.status === 'new' ? 'danger' : '', a.status === 'new' ? t('ui.new_alert') : ''), h('span', { class: 'ellipsis' }, a.title)], alerts.brief(a), when(a.at, a.timezone)))
+    const asks = S.asks.slice(0, 8).map((r) => item(r.id, S.asking && S.rec?.id === r.id, () => openAsk(r), h('span', { class: 'ellipsis', style: 'margin-left:16px' }, r.source.question || r.context?.title || alerts.metricName(r.source.metric)), '', when(r.at)))
     return h('div', { class: 'stack' },
       h('div', { class: 'between' },
         select(alerts.S.range, [['7', t('ui.days', { n: 7 })], ['30', t('ui.days', { n: 30 })], ['all', t('ui.all_time')]], async (v) => { alerts.S.range = v; await alerts.loadAlerts(); render() }, { class: 'sm auto', 'aria-label': t('ui.period') }),
@@ -136,9 +159,9 @@ const assist = (() => {
     return h('div', { class: 'anchor' },
       btn('outline sm', t('ui.scope'), () => { S.pop = S.pop === 'scope' ? null : 'scope'; render() }, { 'aria-expanded': String(S.pop === 'scope') }),
       S.pop === 'scope' && sc ? h('div', { class: 'pop scroll', style: 'right:0;top:34px;width:260px' },
-        row(t('ui.scope_metrics'), sc.metrics, (v) => setScope({ ...sc, metrics: v }), !alerts.metrics().length),
-        row(t('ui.scope_knowledge'), sc.knowledge, (v) => setScope({ ...sc, knowledge: v })),
-        docScopes().map((d) => row(t('ui.scope_doc', { name: scopeName(d) }), docOn(sc, d.id), (v) => setScope(toggleDoc(sc, d.id, v)))),
+        row(t('ui.scope_metrics'), sc.metrics, (v) => setScope((x) => ({ ...x, metrics: v })), !alerts.metrics().length),
+        row(t('ui.scope_knowledge'), sc.knowledge, (v) => setScope((x) => ({ ...x, knowledge: v }))),
+        docScopes().map((d) => row(t('ui.scope_doc', { name: scopeName(d) }), docOn(sc, d.id), (v) => setScope((x) => toggleDoc(x, d.id, v)))),
         docScopes().length ? null : h('button', { type: 'button', class: 'mi muted', onclick: () => { S.pop = null; app.open('doc', 'ask') } }, t('empty.no_doc_scopes'))) : null)
   }
   function evChip(e) {
@@ -155,39 +178,53 @@ const assist = (() => {
     if (S.edit?.n === o.n) return viewOptionEdit(r, o)
     const made = o.task != null
     const toggle = (i, on) => {
+      const text = o.steps[i].text
       o.steps[i].on = on
-      call('update_option', { rec: r.id, n: o.n, option: { steps: o.steps } }).then((x) => { S.rec = x }).catch((err) => toast(errorText(err)))
+      inTurn(async () => {
+        try {
+          const now = await call('rec', { id: r.id }), steps = now.options.find((x) => x.n === o.n)?.steps ?? []
+          const at = steps[i]?.text === text ? i : steps.findIndex((x) => x.text === text)
+          const rec = at < 0 ? now : await call('update_option', { rec: r.id, n: o.n, option: { steps: steps.map((x, k) => k === at ? { ...x, on } : x) } })
+          if (S.rec?.id === r.id) S.rec = rec
+        } catch (err) { toast(errorText(err)) }
+        render()
+      })
     }
     const note = (label, text) => text ? h('p', { class: 't13' }, h('span', { class: 'k' }, label + ' '), text) : null
-    return h('div', { class: 'card opt stack' },
+    return h('div', { class: 'card opt stack', 'data-id': 'option-' + o.n },
       h('div', { class: 'between', style: 'align-items:flex-start' }, h('h3', { class: 'grow' }, o.title), o.edited && !made ? badge(t('ui.edited')) : null,
-        made ? null : btn('ghost sm', t('ui.edit'), () => { S.edit = { n: o.n, title: o.title, why: o.why, steps: o.steps.map((x) => ({ ...x })), effect: o.effect, risk: o.risk }; render() }),
+        made ? null : btn('ghost sm', t('ui.edit'), () => { S.edit = { n: o.n }; follow(S.edit, 'v', optionDraft(o)); render() }),
         taskButton(r, o, 'rec', first ? '' : 'outline')),
       o.why ? h('p', { class: 't13 muted' }, o.why) : null,
       h('div', { class: 'chips' }, o.evidence.map((e) => evChip(e))),
       h('ul', { class: 'steps mt4' }, o.steps.map((st, i) => h('li', {}, h('label', { class: 'row', style: 'align-items:flex-start' }, h('input', { type: 'checkbox', checked: st.on, disabled: made, onchange: (e) => toggle(i, e.target.checked) }), h('span', {}, st.text))))),
       note(t('ui.effect'), o.effect), note(t('ui.risk'), o.risk))
   }
+  const optionDraft = (o) => ({ title: o.title, why: o.why, steps: o.steps, effect: o.effect, risk: o.risk })
+  async function saveOption(r, n) {
+    const edit = S.edit, now = (await call('rec', { id: r.id })).options.find((o) => o.n === n)
+    if (!now) throw new Error('error.not_found')
+    const v = follow(edit, 'v', optionDraft(now))
+    S.rec = await call('update_option', { rec: r.id, n, option: { ...v, steps: v.steps.filter((x) => x.text.trim()) } })
+    if (S.edit === edit) S.edit = null
+  }
   function viewOptionEdit(r, o) {
-    const e = S.edit
-    return h('div', { class: 'card opt stack g12' },
-      field(t('ui.title'), input(e.title, (v) => { e.title = v }, { 'data-k': 'title' })),
-      field(t('ui.why'), h('textarea', { style: 'min-height:72px', oninput: (x) => { e.why = x.target.value } }, e.why)),
+    const e = S.edit.v, key = `${r.id}-${o.n}`
+    return h('div', { class: 'card opt stack g12', 'data-id': 'option-' + o.n },
+      field(t('ui.title'), input(e.title, (v) => { e.title = v }, { id: 'option-title-' + key })),
+      field(t('ui.why'), h('textarea', { style: 'min-height:72px', id: 'option-why-' + key, oninput: (x) => { e.why = x.target.value } }, e.why)),
       field(t('ui.steps'), h('div', { class: 'stack' },
         e.steps.map((st, i) => h('div', { class: 'steprow' },
-          h('input', { type: 'checkbox', checked: st.on, onchange: (x) => { st.on = x.target.checked } }),
-          input(st.text, (v) => { st.text = v }, { 'data-k': 'step' + i }),
-          btn('sm ghost', '×', () => { e.steps.splice(i, 1); render() }, { 'aria-label': t('ui.remove') }))),
+          h('input', { type: 'checkbox', checked: st.on, 'aria-label': `${t('ui.steps')} ${i + 1}`, onchange: (x) => { st.on = x.target.checked } }),
+          input(st.text, (v) => { st.text = v }, { 'aria-label': `${t('ui.steps')} ${i + 1}`, id: `option-step-${key}-${i}` }),
+          removeX(`${t('ui.remove')} ${st.text}`, () => { e.steps.splice(i, 1); render() }))),
         h('div', {}, btn('sm outline', t('ui.add_step'), () => { e.steps.push({ text: '', on: true }); render() })))),
       h('div', { class: 'cols2' },
-        field(t('ui.effect'), input(e.effect, (v) => { e.effect = v })),
-        field(t('ui.risk'), input(e.risk, (v) => { e.risk = v }))),
+        field(t('ui.effect'), input(e.effect, (v) => { e.effect = v }, { id: 'option-effect-' + key })),
+        field(t('ui.risk'), input(e.risk, (v) => { e.risk = v }, { id: 'option-risk-' + key }))),
       h('div', { class: 'row', style: 'justify-content:flex-end' },
         btn('outline', t('ui.cancel'), () => { S.edit = null; render() }),
-        btn('', t('ui.save'), () => act(async () => {
-          S.rec = await call('update_option', { rec: r.id, n: o.n, option: { title: e.title, why: e.why, steps: e.steps.filter((x) => x.text.trim()), effect: e.effect, risk: e.risk } })
-          S.edit = null
-        }), { disabled: S.busy })))
+        btn('', t('ui.save'), () => act(() => saveOption(r, o.n)), { disabled: S.busy })))
   }
   function viewRec() {
     const r = S.rec
@@ -209,12 +246,12 @@ const assist = (() => {
   function viewAskForm() {
     return h('div', { class: 'card stack g12' },
       h('h2', {}, t('ui.ask_title')),
-      field(t('ui.metric'), select(S.input.metric, [['', t('ui.no_metric')], ...alerts.metrics().map((m) => [m.id, m.name])], (v) => { S.input.metric = v }, { 'data-k': 'metric' })),
-      field(t('ui.question'), h('textarea', { 'data-k': 'question', placeholder: t('ui.question_placeholder'), oninput: (e) => { S.input.question = e.target.value } }, S.input.question)),
+      field(t('ui.metric'), select(S.input.metric, [['', t('ui.no_metric')], ...alerts.metrics().map((m) => [m.id, m.name])], (v) => { S.input.metric = v }, { id: 'ask-metric' })),
+      field(t('ui.question'), h('textarea', { id: 'ask-question', placeholder: t('ui.question_placeholder'), oninput: (e) => { S.input.question = e.target.value } }, S.input.question)),
       h('div', { class: 'row end' }, btn('', t('ui.get_recs'), startRec, { disabled: S.busy || waitingFor(S.rec) })))
   }
   function viewAlerts() {
-    const a = S.alertId ? [...(alerts.S.list ?? []), ...alerts.S.fresh].find((x) => x.id === S.alertId) : null
+    const a = alerts.known(S.alertId)
     let right
     if (S.asking) right = [viewAskForm(), S.rec ? viewRec() : null]
     else if (a) right = [alerts.viewAlert(a), alerts.watches(a.kind) ? viewRec() : null]
@@ -275,9 +312,8 @@ const assist = (() => {
         jd?.accuracy ? badge(t('ui.recent_n', { n: jd.accuracy.n })) : null,
         seg(S.jstatus, [['pending', t('ui.pending_n', { n: counts.pending })], ['decided', t('ui.decided_n', { n: counts.decided })]], async (v) => { S.jstatus = v; await loadJudgments(); render() })))
     const choiceInput = S.addingChoice
-      ? h('div', { class: 'row' }, input('', () => {}, { class: 'sm', style: 'width:160px', 'data-k': 'choice', onkeydown: (e) => { if (e.key === 'Enter') addChoice(e.target.value); if (e.key === 'Escape') { S.addingChoice = false; render() } } }),
-          btn('sm outline', t('ui.add'), (e) => addChoice(e.target.closest('.row').querySelector('input').value)))
-      : h('button', { type: 'button', class: 'chip add', onclick: () => { S.addingChoice = true; render(); setTimeout(() => app.focus('choice')) } }, t('ui.add_choice'))
+      ? adder('choice', t('ui.add_choice'), addChoice, { style: 'width:160px', maxlength: null }, t('ui.add'))
+      : h('button', { type: 'button', class: 'chip add', onclick: () => { S.addingChoice = true; render(); byId('choice').focus() } }, t('ui.add_choice'))
     const choices = h('div', { class: 'mt12' }, h('div', { class: 'chips' }, h('span', { class: 'meta', style: 'margin-right:4px' }, t('ui.choices')), d.choices.map((c) => h('span', { class: 'chip' }, c)), choiceInput))
     const err = d.scan_error ? h('div', { class: 'msg mt12' }, h('span', {}, errorText({ message: d.scan_error })), h('div', {}, btn('sm outline', t('ui.retry'), async () => { await loadJudgments(true); render() }))) : null
     const items = jd?.items ?? []
@@ -287,7 +323,7 @@ const assist = (() => {
       const showLabels = d.show.map((f, i) => d.show_labels?.[i] || f)
       const rows = items.map((j, idx) => {
         const row = j.row || {}
-        return h('tr', {},
+        return h('tr', { 'data-id': j.key },
           h('td', { class: 'title' }, h('b', { class: 'ellipsis' }, cellText(row[d.title_field]) || j.key), h('div', { class: 'meta mono' }, `${j.key} ${recTime(j.at)}`)),
           d.show.map((f) => { const v = row[f]; return h('td', { class: typeof v === 'number' ? 'r' : '' }, h('div', { class: 'cell' }, cellText(v))) }),
           h('td', { class: 'reason' }, j.suggested?.why ?? ''),
@@ -301,19 +337,19 @@ const assist = (() => {
     }
     return [top, choices, err, table]
   }
-  async function addChoice(v) {
-    v = (v || '').trim()
-    if (!v) { S.addingChoice = false; render(); return }
-    await act(async () => { await call('add_choice', { decision: S.dsel, choice: v }); S.addingChoice = false; await refreshDecisions() })
+  async function addChoice(choice) {
+    await act(async () => { await call('add_choice', { decision: S.dsel, choice }); S.addingChoice = false; await refreshDecisions() })
   }
   async function openDecision(d) {
     S.dError = ''
-    S.dEdit = d ? JSON.parse(JSON.stringify(d)) : { id: '', name: '', object: '', filters: [], filter_labels: [], title_field: '', show: [], show_labels: [], choices: [], guide: '' }
+    S.dEdit = null
+    if (d) follow(S, 'dEdit', d)
+    else S.dEdit = { id: '', name: '', object: '', filters: [], filter_labels: [], title_field: '', show: [], show_labels: [], choices: [], guide: '' }
     S.dFields = null
     render()
     try {
-      if (!S.objects) S.objects = (await scope('data').call('objects')).objects
-      if (!S.dEdit.object && S.objects.length) S.dEdit.object = S.objects[0].id
+      S.objects = (await scope('data').call('objects')).objects
+      if (S.dEdit && !S.dEdit.object && S.objects.length) S.dEdit.object = S.objects[0].id
       await loadFields()
     } catch (err) { S.dError = errorText(err) }
     render()
@@ -322,6 +358,7 @@ const assist = (() => {
     S.dFields = null
     if (!S.dEdit?.object) return
     S.dFields = await call('object_fields', { object: S.dEdit.object })
+    if (!S.dEdit) return
     const cols = S.dFields.columns
     if (!cols.some((c) => c.field === S.dEdit.title_field)) S.dEdit.title_field = (cols.find((c) => c.kind === 'text' && c.field !== S.dFields.key) || cols[0])?.field || ''
     S.dEdit.show = S.dEdit.show.filter((f) => cols.some((c) => c.field === f))
@@ -335,15 +372,20 @@ const assist = (() => {
     const curFilter = e.filters?.[0] ? JSON.stringify([e.filters[0].field, e.filters[0].values[0]]) : ''
     const cols = f?.columns ?? []
     const choiceRow = h('div', { class: 'stack' },
-      h('div', { class: 'chips' }, e.choices.map((c, i) => h('span', { class: 'chip' }, c, h('button', { type: 'button', class: 'x', 'aria-label': t('ui.remove'), onclick: () => { e.choices.splice(i, 1); render() } }, '×')))),
-      h('div', { class: 'row' }, input('', () => {}, { 'data-k': 'newchoice', onkeydown: (x) => { if (x.key === 'Enter' && x.target.value.trim()) { e.choices.push(x.target.value.trim()); render(); setTimeout(() => app.focus('newchoice')) } } }),
-        btn('outline', t('ui.add'), (x) => { const i = x.target.closest('.row').querySelector('input'); if (i.value.trim()) { e.choices.push(i.value.trim()); render() } })))
+      h('div', { class: 'chips' }, e.choices.map((c) => h('span', { class: 'chip' }, c, removeX(`${t('ui.remove')} ${c}`, () => { e.choices = e.choices.filter((x) => x !== c); render() })))),
+      adder('newchoice', t('ui.add_choice'), (v) => { if (!e.choices.includes(v)) e.choices.push(v); render() }, { class: '', maxlength: null }, t('ui.add')))
     const save = () => act(async () => {
       const fl = f?.filters ?? []
-      e.filter_labels = e.filters.map((x) => `${fl.find((y) => y.field === x.field)?.name ?? x.field} ${x.values.join(', ')}`)
-      e.show_labels = e.show.map((s) => cols.find((c) => c.field === s)?.name ?? s)
       try {
-        const saved = await call('save_decision', { decision: e })
+        if (e.id) {
+          const now = (await call('overview')).decisions.find((x) => x.id === e.id)
+          if (!now) throw new Error('error.not_found')
+          follow(S, 'dEdit', now)
+        }
+        const d = S.dEdit
+        d.filter_labels = d.filters.map((x) => `${fl.find((y) => y.field === x.field)?.name ?? x.field} ${x.values.join(', ')}`)
+        d.show_labels = d.show.map((s) => cols.find((c) => c.field === s)?.name ?? s)
+        const saved = await call('save_decision', { decision: d })
         S.dsel = saved.id
         S.dEdit = null
         await call('scan', { decision: saved.id })
@@ -351,31 +393,31 @@ const assist = (() => {
       } catch (err) { S.dError = errorText(err) }
     })
     const del = async () => {
-      if (!(await confirmAsk(t('ui.delete_decision_q', { name: e.name }), t('ui.delete')))) return
+      if (!(await sure(t('ui.delete_decision_q', { name: e.name }), t('ui.delete')))) return
       await act(async () => { await call('delete_decision', { id: e.id }); S.dEdit = null; S.dsel = null; await refreshDecisions() })
     }
     return drawer(e.id ? t('ui.edit_decision') : t('ui.add_decision'), closeDecision, [
-        field(t('ui.name'), input(e.name, (v) => { e.name = v }, { 'data-k': 'dname', placeholder: t('ui.name_placeholder') })),
+        field(t('ui.name'), input(e.name, (v) => { e.name = v }, { id: 'decision-name', placeholder: t('ui.name_placeholder') })),
         field(t('ui.object'), select(e.object, objOpts, async (v) => { e.object = v; e.filters = []; try { await loadFields() } catch (err) { S.dError = errorText(err) } render() })),
         field(t('ui.filter'), select(curFilter, filterOpts, (v) => { if (!v) e.filters = []; else { const [field, value] = JSON.parse(v); e.filters = [{ field, op: 'eq', values: [value] }] } render() })),
         field(t('ui.title_field'), select(e.title_field, cols.map((c) => [c.field, c.name]), (v) => { e.title_field = v })),
         field(t('ui.show_fields'), h('div', { class: 'chips' }, cols.filter((c) => c.field !== e.title_field).map((c) => {
           const on = e.show.includes(c.field)
-          return h('button', { type: 'button', class: 'chip' + (on ? ' on' : ''), disabled: !on && e.show.length >= 3, onclick: () => { e.show = on ? e.show.filter((x) => x !== c.field) : [...e.show, c.field]; render() } }, c.name)
+          return h('button', { type: 'button', class: 'chip' + (on ? ' on' : ''), 'aria-pressed': on, disabled: !on && e.show.length >= 3, onclick: () => { e.show = on ? e.show.filter((x) => x !== c.field) : [...e.show, c.field]; render() } }, c.name)
         }))),
         field(t('ui.choices'), choiceRow),
-        field(t('ui.guide'), h('textarea', { oninput: (x) => { e.guide = x.target.value } }, e.guide)),
+        field(t('ui.guide'), h('textarea', { id: 'decision-guide', oninput: (x) => { e.guide = x.target.value } }, e.guide)),
         S.dError ? h('div', { class: 'error' }, S.dError) : null,
     ], [e.id ? btn('danger', t('ui.delete'), del) : null, h('span', { class: 'grow' }), btn('outline', t('ui.cancel'), closeDecision), btn('', t('ui.save'), save, { disabled: S.busy || !f })])
   }
   function closeDecision() { S.dEdit = null; render() }
 
   // ---------- ideas ----------
-  async function loadIdeas() {
+  async function loadIdeas(keep = false) {
     try {
       const r = await call('recs', { kind: 'ideas', limit: 20 })
       S.ideasPast = r.recs
-      S.ideasRec = r.recs[0] ?? null
+      S.ideasRec = keep && r.recs.find((x) => x.id === S.ideasRec?.id) || (r.recs[0] ?? null)
       if (S.ideasRec && !S.ideas.question && !S.ideas.metric) fillIdeas(S.ideasRec)
       watchRec()
     } catch {}
@@ -394,7 +436,7 @@ const assist = (() => {
     const ms = alerts.metrics()
     const name = (id) => ms.find((m) => m.id === id || m.name === id)?.name ?? id
     const setSc = (n) => { S.ideasScope = n; render() }
-    const chip = (label, onx) => h('span', { class: 'chip' }, label, h('button', { type: 'button', class: 'x', 'aria-label': t('ui.remove'), onclick: onx }, '×'))
+    const chip = (label, onx) => h('span', { class: 'chip' }, label, removeX(`${t('ui.remove')} ${label}`, onx))
     const chips = []
     const metricNames = [i.metric, ...i.extra].filter(Boolean).map(name)
     if (sc.metrics && metricNames.length && ms.length) chips.push(chip(t('ui.scope_metric_list', { names: metricNames.join(', ') }), () => { i.extra = []; setSc({ ...sc, metrics: false }) }))
@@ -408,7 +450,7 @@ const assist = (() => {
     for (const d of docScopes()) if (!docOn(sc, d.id)) adds.push([t('ui.scope_doc', { name: scopeName(d) }), () => setSc(toggleDoc(sc, d.id, true))])
     if (!sc.knowledge) adds.push([t('ui.scope_knowledge'), () => setSc({ ...sc, knowledge: true })])
     const addChip = h('span', { class: 'anchor' },
-      h('button', { type: 'button', class: 'chip add', disabled: !adds.length, onclick: () => { S.pop = S.pop === 'ideas' ? null : 'ideas'; render() } }, t('ui.add_scope')),
+      h('button', { type: 'button', class: 'chip add', 'aria-expanded': S.pop === 'ideas', disabled: !adds.length, onclick: () => { S.pop = S.pop === 'ideas' ? null : 'ideas'; render() } }, t('ui.add_scope')),
       S.pop === 'ideas' && adds.length ? h('div', { class: 'pop scroll', style: 'top:30px;left:0;width:240px' }, adds.map(([label, fn]) => h('button', { type: 'button', class: 'mi', onclick: () => { S.pop = null; fn() } }, label))) : null)
     const r = S.ideasRec
     const past = S.ideasPast.length > 1 ? select(r?.id, S.ideasPast.map((x) => [x.id, clipText(`${when(x.at)} ${x.source.question || name(x.source.metric)}`, 40)]), (id) => { S.ideasRec = S.ideasPast.find((x) => x.id === id); fillIdeas(S.ideasRec); render() }, { class: 'sm auto', 'aria-label': t('ui.past') }) : null
@@ -418,31 +460,59 @@ const assist = (() => {
     else if (r.status === 'error') result = h('div', { class: 'mt16' }, empty(errorText({ message: r.error }), null, btn('outline sm', t('ui.retry'), startIdeas)))
     else if (r.status === 'empty') result = h('div', { class: 'mt16' }, empty(t('empty.no_supported_title'), t('empty.no_supported')))
     else result = [sec(t('ui.ideas'), r.ideas.length, past),
-      h('div', { class: 'list' }, r.ideas.map((x) => h('div', { class: 'li top' },
+      h('div', { class: 'list' }, r.ideas.map((x) => h('div', { class: 'li top', 'data-id': 'idea-' + x.n },
         h('div', { class: 'grow' }, h('div', { class: 'b' }, x.idea), h('div', { class: 'chips mt8' }, x.evidence.map((e) => evChip(e)))),
         taskButton(r, x, 'ideasRec', 'outline'))))]
     return [
       h('div', { class: 'row wrap' },
-        select(i.metric, [['', t('ui.no_metric')], ...ms.map((m) => [m.id, m.name])], (v) => { i.metric = v; i.extra = i.extra.filter((x) => x !== v); render() }, { class: 'auto', 'data-k': 'imetric', 'aria-label': t('ui.metric') }),
-        input(i.question, (v) => { i.question = v }, { class: 'grow', style: 'width:auto', 'data-k': 'iquestion', placeholder: t('ui.goal_placeholder'), onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) startIdeas() } }),
+        select(i.metric, [['', t('ui.no_metric')], ...ms.map((m) => [m.id, m.name])], (v) => { i.metric = v; i.extra = i.extra.filter((x) => x !== v); render() }, { class: 'auto', id: 'idea-metric', 'aria-label': t('ui.metric') }),
+        input(i.question, (v) => { i.question = v }, { class: 'grow', style: 'width:auto', id: 'idea-question', placeholder: t('ui.goal_placeholder'), 'aria-label': t('ui.question'), onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) startIdeas() } }),
         btn('', t('ui.get_ideas'), () => i.metric || i.question.trim() ? startIdeas() : toast(t('error.need_input'), 'info'), { disabled: S.busy || waitingFor(S.ideasRec) })),
       h('div', { class: 'chips mt8' }, h('span', { class: 'meta', style: 'margin-right:4px' }, t('ui.scope')), chips, addChip),
       result]
   }
 
   // ---------- the tab ----------
+  let opening = null
   function open(tab) {
     S.tab = tab
     S.pop = null
-    if (tab === 'repeat') { S.jdata = null; loadJudgments(true).then(render) }
-    if (tab === 'ideas') loadIdeas().then(render)
+    if (tab === 'repeat') { S.jdata = null; opening = loadJudgments(true).then(render) }
+    if (tab === 'ideas') opening = loadIdeas().then(render)
     if (tab === 'alerts') watchRec()
     if (tab === 'tasks') cx.refreshTasks()
   }
   /** Asks about a metric from another tab. */
-  function about(metric) {
+  const about = (metric) => app.step(() => {
     app.open('act', 'alerts')
     openAsk(null, { metric, question: '' })
+  })
+  /** What is open on the tab, as the end of its place. */
+  function place() {
+    if (S.tab === 'repeat') return [itemPlace('decision', S.dsel, decisions())]
+    if (S.tab === 'ideas') return [itemPlace('idea', S.ideasRec?.id, S.ideasPast)]
+    if (S.asking) return [S.rec ? itemPlace('ask', S.rec.id) : 'ask']
+    return [S.alertId !== S.auto && itemPlace('alert', S.alertId)]
+  }
+  /** Opens what a place of the tab on the screen names. */
+  async function lead(parts) {
+    if (S.tab === 'repeat') {
+      const id = itemOrFirst(itemIn(parts, 'decision'), decisions())
+      await opening
+      if (id !== S.dsel) { S.dsel = id; S.jdata = null; S.addingChoice = false; await loadJudgments(true) }
+    } else if (S.tab === 'ideas') {
+      await opening
+      const id = itemOrFirst(itemIn(parts, 'idea'), S.ideasPast)
+      if (id && id !== S.ideasRec?.id) { S.ideasRec = S.ideasPast.find((x) => x.id === id); fillIdeas(S.ideasRec) }
+    } else {
+      const alert = itemIn(parts, 'alert'), ask = itemIn(parts, 'ask')
+      if (parts[0] === 'ask') return !S.asking || S.rec ? openAsk(null) : null
+      if (ask && S.asking && S.rec?.id === ask) return
+      const rec = ask && await call('rec', { id: ask }).catch(() => null)
+      if (rec) return openAsk(rec)
+      if (alert && await alerts.find(alert).catch(() => null)) return alert === S.alertId ? null : pick(alert)
+      if (S.asking || S.alertId !== S.auto) { S.asking = false; S.alertId = null; await refresh() }
+    }
   }
   function view() {
     if (!S.ov || !alerts.S.ov) return { body: loading() }
@@ -461,9 +531,10 @@ const assist = (() => {
     if (S.pop) S.pop = null
     else if (S.dEdit) S.dEdit = null
     else if (S.edit) S.edit = null
+    else if (S.addingChoice) S.addingChoice = false
     else return
     render()
   }
   const editing = () => S.edit || S.dEdit || S.pop
-  return { view, open, refresh, pick, about, escape, editing }
+  return { S, view, open, refresh, pick, about, escape, editing, place, lead }
 })()

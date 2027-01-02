@@ -1,0 +1,56 @@
+/* The statement and the ledger on paper. Also put into the files made for printing, so only these four colors. */
+.st { container-type: inline-size; padding: 20px; background: var(--panel); color: var(--ink); font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+:where(.st) :is(h2, h3, p, dl, dd) { margin: 0; padding: 0; }
+.st dt, .st th, .st small { color: var(--ink2); font-weight: 400; }
+.st small { display: block; font-size: 11px; }
+.st small:empty { display: none; }
+.st dd { white-space: pre-line; }
+:where(.st) dl > div { display: flex; gap: 8px; }
+.st dt { flex: none; max-width: 50%; }
+.st-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 24px; padding-bottom: 10px; border-bottom: 2px solid var(--ink); }
+.st-head h2 { font-size: 22px; font-weight: 700; line-height: 1.3; }
+.st-who { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; padding: 14px 0; }
+.st-who section { min-width: 0; }
+.st-who h3 { color: var(--ink2); font-size: 12px; font-weight: 400; }
+.st-who p { font-size: 15px; font-weight: 600; }
+.st-sum { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding: 10px 12px; border: 1px solid var(--line); }
+.st-sum b { font-size: 18px; }
+.st-lines { width: 100%; margin-top: 14px; border-collapse: collapse; }
+.st-lines th, .st-lines td { padding: 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.st-lines thead th { border-bottom-color: var(--ink); font-size: 12px; }
+.st-lines .st-num { text-align: right; overflow-wrap: normal; }
+.st-lines td.st-num, .st-lines .st-day { white-space: nowrap; }
+.st-lines small { white-space: normal; }
+.st-item, .st-spec, .st-note { min-width: 72px; }
+.st-item { min-width: 96px; }
+.st-unit { min-width: 34px; overflow-wrap: break-word; }
+.st-lines .st-total td { border-bottom: 1px solid var(--ink); font-weight: 600; }
+/* A page break repeats the heads but neither the sums nor half a line. */
+.st-lines thead { display: table-header-group; }
+.st-lines tfoot { display: table-row-group; }
+.st-lines tr, .st-facts, .st-memo, .st-sign, .st-who { break-inside: avoid; }
+.st-facts, .st-memo, .st-sign { break-before: avoid; }
+.st-facts { display: grid; gap: 2px; margin-top: 14px; }
+.st-facts > div { justify-content: space-between; gap: 16px; }
+.st-facts dd { text-align: right; }
+.st-memo { margin-top: 10px; }
+.st-sign { width: 220px; max-width: 100%; margin: 40px 0 0 auto; padding-top: 6px; border-top: 1px solid var(--ink); color: var(--ink2); text-align: center; }
+
+@container (max-width: 720px) {
+  .st-lines th, .st-lines td { padding: 6px 3px; }
+  .st-item { min-width: 84px; }
+  .st-spec, .st-note { min-width: 60px; }
+}
+
+@container (max-width: 600px) {
+  .st-who { grid-template-columns: 1fr; }
+  .st-lines, .st-lines tbody, .st-lines tfoot, .st-lines tr { display: block; }
+  .st-lines thead { display: none; }
+  .st-lines tr { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .st-lines td, .st-lines .st-total td { display: flex; justify-content: space-between; gap: 16px; padding: 1px 0; border: 0; text-align: right; }
+  .st-lines td::before { content: attr(data-label); flex: none; max-width: 50%; color: var(--ink2); font-weight: 400; text-align: left; }
+  .st-lines td.st-num { white-space: normal; }
+  .st-lines td.st-item, .st-lines td[colspan] { display: block; font-weight: 600; text-align: left; }
+  .st-lines td.st-item::before, .st-lines td[colspan]::before { content: none; }
+  .st-lines td.st-none { display: none; }
+}

@@ -1,6 +1,6 @@
 {
   "name": "你好",
-  "description": "写下想问候的人，AI 会为每个人写一句问候。这是所有插件的起点示例。",
+  "description": "写下想问候的人，AI 会为每个人写一句问候。这是给插件开发者的示例。",
   "menu": "你好",
   "settings": {
     "greeting": "问候语",
@@ -23,7 +23,8 @@
     "placeholder": "小雨今天考试，浩然刚旅行回来",
     "sent_to_ai": "你写的内容会发送给 AI 模型进行整理。",
     "read": "生成问候",
-    "reading": "正在读取"
+    "reading": "正在读取",
+    "stop": "停止"
   },
   "check": {
     "title": "{n, plural, other {共 # 条问候，请确认后保存}}",
@@ -32,18 +33,24 @@
     "name": "名字",
     "greeting": "问候",
     "not_written": "你写的内容里没有这个名字",
-    "leave_out": "去掉",
     "discard": "放弃",
+    "discarded": "已放弃这些问候",
     "save": "{n, plural, other {保存 # 条}}",
+    "none": "请勾选要保存的问候。",
     "nobody": "这段文字里没有要问候的人。"
   },
   "list": {
-    "title": "已发送的问候",
+    "title": "问候",
     "empty": "还没有问候。在上面写下名字，或用示例看看。",
     "saved": "{n, plural, other {已保存 # 条问候}}",
     "deleted": "已删除问候",
     "undo": "撤销",
-    "delete": "删除给{name}的问候"
+    "delete": "删除给{name}的问候",
+    "more": "显示更多"
+  },
+  "widget": {
+    "title": "最近的问候",
+    "empty": "还没有问候"
   },
   "sample": {
     "names": "小雨|浩然|思琪|子轩",
@@ -55,14 +62,14 @@
     "delete": "删除问候",
     "clear_sample": "删除示例问候",
     "count": "数量",
-    "which": "要删除的问候",
-    "more": "还有 {n} 条"
+    "which": "要删除的问候"
   },
   "error": {
     "nothing": "请先写点内容。",
     "too_long": "内容太长，最多 2,000 个字符。",
     "storage": "无法保存到这台电脑，请重试。",
     "failed": "出了点问题，请重试。",
-    "retry": "重试"
+    "retry": "重试",
+    "close": "关闭"
   }
 }

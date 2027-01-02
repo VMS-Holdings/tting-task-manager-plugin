@@ -1,0 +1,24 @@
+{
+  "short": { "title": "$t:short.title" },
+  "icon": "receipt",
+  "screens": [
+    { "image": "home", "title": "$t:screens.home.title", "body": "$t:screens.home.body" },
+    { "image": "invoice", "title": "$t:screens.invoice.title", "body": "$t:screens.invoice.body" },
+    { "image": "aging", "title": "$t:screens.aging.title", "body": "$t:screens.aging.body" }
+  ],
+  "good": [],
+  "steps": [
+    { "image": "step-ask", "title": "$t:steps.ask.title", "body": "$t:steps.ask.body" },
+    { "image": "step-form", "title": "$t:steps.form.title", "body": "$t:steps.form.body" },
+    { "image": "step-remind", "title": "$t:steps.remind.title", "body": "$t:steps.remind.body" }
+  ],
+  "flow": {
+    "from": [{ "title": "$t:flow.from.text.title", "body": "$t:flow.from.text.body" }],
+    "work": [
+      { "title": "$t:flow.work.read.title", "ai": true },
+      { "title": "$t:flow.work.sum.title" },
+      { "title": "$t:flow.work.remind.title", "ai": true }
+    ],
+    "to": [{ "title": "$t:flow.to.paper.title", "body": "$t:flow.to.paper.body" }]
+  }
+}

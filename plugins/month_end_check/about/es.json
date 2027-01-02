@@ -1,0 +1,66 @@
+{
+  "short": {
+    "title": "Cierre: revise solo lo que no cuadra"
+  },
+  "screens": {
+    "share": {
+      "title": "Ingresos con otro nombre, lado a lado",
+      "body": "Muestra registro, solicitud y banco en la misma línea. La vinculación la decide una persona. Con la opinión de la IA activada, los nombres de ordenantes, notas y diarios van al modelo de IA elegido en la app."
+    },
+    "spend": {
+      "title": "Los gastos repartidos de más, a la vista",
+      "body": "Compara el pago real con lo repartido a cada proyecto. Al corregir un importe, el original se conserva. No decide si un gasto es admisible."
+    },
+    "close": {
+      "title": "Cada cifra, hasta la fila de origen",
+      "body": "Copie las cifras del mes y abra las filas que las forman. Al cerrar, las cifras quedan fijas y los datos bloqueados."
+    }
+  },
+  "steps": {
+    "import": {
+      "title": "Pegue la tabla del banco y revísela",
+      "body": "También admite archivos xlsx, xls, csv y tsv. Se guarda después de su revisión. No se conecta con el banco ni con la tarjeta."
+    },
+    "link": {
+      "title": "Compare y pulse «Vincular ingreso»",
+      "body": "Antes de pulsar se ve cómo quedará la diferencia."
+    },
+    "close": {
+      "title": "Revise las cifras del mes en «Cierre»",
+      "body": "Si quedan casos, hay que anotar el motivo para cerrar."
+    }
+  },
+  "flow": {
+    "from": {
+      "money": {
+        "title": "Datos de dinero",
+        "body": "Socios, capital, banco, libros, autorizaciones"
+      },
+      "work": {
+        "title": "Datos de proyectos",
+        "body": "Tarjeta, reparto, proyectos, servicios"
+      }
+    },
+    "work": {
+      "compare": {
+        "title": "Comparar dos datos cada mes"
+      },
+      "suggest": {
+        "title": "Ordenar candidatos y leer diarios"
+      },
+      "close": {
+        "title": "Una persona revisa y cierra"
+      }
+    },
+    "to": {
+      "list": {
+        "title": "Lista de casos por revisar",
+        "body": "Lo que cuadra solo se cuenta"
+      },
+      "figures": {
+        "title": "Cifras de cierre e informe",
+        "body": "Se copian y pegan. No envía ni presenta nada"
+      }
+    }
+  }
+}

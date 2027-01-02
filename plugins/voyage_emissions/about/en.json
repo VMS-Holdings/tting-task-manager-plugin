@@ -1,0 +1,64 @@
+{
+  "short": { "title": "Who owes how many allowances, worked out" },
+  "screens": {
+    "fleet": {
+      "title": "The allowances your ships owe this year",
+      "body": "Add departure, noon, and arrival reports to see the EU allowances each ship owes this year, along with UK allowances, FuelEU, and CII. The height of the band is the percentage that applies to that voyage."
+    },
+    "voyage": {
+      "title": "The calculation behind every voyage",
+      "body": "See which factor each fuel was multiplied by and why the EU scope is 50%. The numbers are calculated by code, not by AI."
+    },
+    "statement": {
+      "title": "A statement showing the charterer’s share",
+      "body": "Off-hire periods are taken out, then the agreed share is applied. The numbers stay as they were when the statement was made. They are calculated values and do not replace accredited verification."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Paste a noon report under “Add reports”",
+      "body": "The text, the ship’s name, and its last report are sent to AI. Check the yellow fields, then add the report. You can also upload a CSV file. New here? Start with “Explore with sample data”."
+    },
+    "fix": {
+      "title": "Work through “To fix” one by one",
+      "body": "It points out reports with missing fuel or an extra 0 in the distance. Edit them, or click “Confirm” if the value is right."
+    },
+    "settle": {
+      "title": "Choose a voyage and a counterparty to create a statement",
+      "body": "Enter the allowance price to get the amount too. Save it as HTML or CSV and send it to the counterparty yourself."
+    }
+  },
+  "flow": {
+    "from": {
+      "reports": {
+        "title": "Ship reports",
+        "body": "Noon report text, CSV files, reports typed in by hand"
+      },
+      "charter": {
+        "title": "Charter terms",
+        "body": "Counterparty, charter period, share, off-hire"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Read times, distance, and fuel from the text"
+      },
+      "count": {
+        "title": "Group into voyages and calculate allowances"
+      },
+      "check": {
+        "title": "Find missing or odd reports"
+      }
+    },
+    "to": {
+      "statement": {
+        "title": "Voyage and period statements",
+        "body": "The counterparty’s share and the company’s share are shown separately"
+      },
+      "annual": {
+        "title": "Annual summary",
+        "body": "IMO DCS and EU MRV items collected in tables. You submit them yourself"
+      }
+    }
+  }
+}

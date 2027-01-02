@@ -1,0 +1,27 @@
+{
+  "short": { "title": "$t:short.title" },
+  "icon": "clipboard-check",
+  "screens": [
+    { "image": "home", "title": "$t:screens.home.title", "body": "$t:screens.home.body" },
+    { "image": "report", "title": "$t:screens.report.title", "body": "$t:screens.report.body" },
+    { "image": "journal", "title": "$t:screens.journal.title", "body": "$t:screens.journal.body" }
+  ],
+  "good": [],
+  "steps": [
+    { "image": "step-in", "title": "$t:steps.in.title", "body": "$t:steps.in.body" },
+    { "image": "step-review", "title": "$t:steps.review.title", "body": "$t:steps.review.body" },
+    { "image": "step-out", "title": "$t:steps.out.title", "body": "$t:steps.out.body" }
+  ],
+  "flow": {
+    "from": [
+      { "title": "$t:flow.from.cards.title", "body": "$t:flow.from.cards.body" },
+      { "title": "$t:flow.from.receipts.title", "body": "$t:flow.from.receipts.body" }
+    ],
+    "work": [
+      { "title": "$t:flow.work.read.title", "ai": true },
+      { "title": "$t:flow.work.rules.title" },
+      { "title": "$t:flow.work.review.title", "ai": true }
+    ],
+    "to": [{ "title": "$t:flow.to.files.title", "body": "$t:flow.to.files.body" }]
+  }
+}

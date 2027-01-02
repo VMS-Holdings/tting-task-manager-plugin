@@ -36,6 +36,8 @@ function takeStudy(study) {
 function setQuestion() {
   now = { ...Y.question, at: Y.at, total: Y.total, direction: Y.direction, practice: Y.practice, answer: null, flipped: false }
   saidBox.value = ''
+  // core.js puts back what was typed after it drew: not into the box of another question.
+  queueMicrotask(() => { saidBox.value = '' })
   saidBad.textContent = ''
   tell('')
 }

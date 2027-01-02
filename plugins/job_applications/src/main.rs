@@ -1,5 +1,7 @@
 //! job_applications: one board for the applications of a person who is looking for a job, with their deadlines, dates and answers.
 //! No argument: host JSON-RPC on stdin/stdout. `mcp`: standalone stdio MCP server over the plugin's SQLite file.
+mod acts;
+mod answers;
 mod app;
 mod board;
 mod count;
@@ -7,12 +9,14 @@ mod dates;
 mod day;
 mod db;
 mod draft;
+mod exchange;
 mod host;
 mod matching;
 mod mcp;
 mod posting;
 mod rpc;
 mod sample;
+mod shape;
 mod store;
 #[cfg(test)]
 mod tests;

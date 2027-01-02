@@ -1,0 +1,70 @@
+{
+  "short": { "title": "$t:short.title" },
+  "icon": "workflow",
+  "screens": [
+    {
+      "image": "timeline",
+      "title": "$t:screens.timeline.title",
+      "body": "$t:screens.timeline.body"
+    },
+    {
+      "image": "draft",
+      "title": "$t:screens.draft.title",
+      "body": "$t:screens.draft.body"
+    },
+    {
+      "image": "fix",
+      "title": "$t:screens.fix.title",
+      "body": "$t:screens.fix.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-goal",
+      "title": "$t:steps.goal.title",
+      "body": "$t:steps.goal.body"
+    },
+    {
+      "image": "step-draft",
+      "title": "$t:steps.draft.title",
+      "body": "$t:steps.draft.body"
+    },
+    {
+      "image": "step-late",
+      "title": "$t:steps.late.title",
+      "body": "$t:steps.late.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.goal.title",
+        "body": "$t:flow.from.goal.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.split.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.dates.title"
+      },
+      {
+        "title": "$t:flow.work.fix.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.board.title",
+        "body": "$t:flow.to.board.body"
+      },
+      {
+        "title": "$t:flow.to.share.title",
+        "body": "$t:flow.to.share.body"
+      }
+    ]
+  }
+}

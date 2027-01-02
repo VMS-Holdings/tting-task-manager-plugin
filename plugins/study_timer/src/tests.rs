@@ -900,7 +900,7 @@ fn gives_up_what_an_earlier_run_left_open() {
     assert_eq!(alone.handle("rev", &json!({})).unwrap_err().0, crate::rpc::NOT_FOUND);
     assert_eq!(state(&app)["draft"]["state"], "reading");
     let host = json!({ "data_dir": path.parent(), "db_path": path, "dir": dir, "lang": "ko", "config": {} });
-    assert_eq!(len(&app.handle("activate", &json!({ "host": host })).unwrap()["tools"]), 12);
+    assert_eq!(len(&app.handle("activate", &json!({ "host": host })).unwrap()["tools"]), 13);
     let s = state(&app);
     assert_eq!((&s["draft"]["state"], &s["draft"]["text"], &s["reviewing"]), (&json!("failed"), &json!("글"), &Value::Null));
     assert_eq!(call(&app, "stats", json!({}))["review"]["failed"], true);
@@ -917,10 +917,24 @@ fn refuses(app: &App, name: &str, args: Value) -> String {
 }
 
 #[test]
+fn a_number_in_place_of_a_text_empties_nothing() {
+    let app = App::test("ko", NOW);
+    let row = json!({ "date": "2026-12-28", "from": "09:00", "minutes": 30, "memo": "chapter 3" });
+    let id = tool(&app, "edit_study_timer_entry", json!({ "action": "create", "entries": [row] }))["entries"][0]["id"].clone();
+    assert!(refuses(&app, "edit_study_timer_entry", json!({ "action": "update", "entries": [{ "id": id, "memo": 5 }] })).contains("`memo` must be text, not 5"));
+    tool(&app, "edit_study_timer_entry", json!({ "action": "update", "entries": [{ "id": id, "memo": null, "from": "10:00" }] }));
+    assert_eq!(tool(&app, "study_timer_entries", json!({ "text": "chapter" }))["entries"][0]["memo"], "chapter 3");
+    let subject = tool(&app, "edit_study_timer_subject", json!({ "action": "create", "name": "Math" }))["subject"]["id"].clone();
+    assert!(refuses(&app, "edit_study_timer_subject", json!({ "action": "update", "subject": subject, "name": 7 })).contains("`name` must be text, not 7"));
+}
+
+#[test]
 fn runs_the_timer_for_an_assistant() {
     let app = App::test("ko", NOW);
-    assert!(refuses(&app, "study_timer_control", json!({ "action": "start", "subject": "수학" })).contains("create_subject"));
-    tool(&app, "study_timer_control", json!({ "action": "start", "subject": "수학", "create_subject": true }));
+    assert!(refuses(&app, "study_timer_control", json!({ "action": "start", "subject": "수학" })).contains("edit_study_timer_subject"));
+    assert!(refuses(&app, "study_timer_control", json!({ "action": "start", "create_subject": true })).contains("does not belong"));
+    tool(&app, "edit_study_timer_subject", json!({ "action": "create", "name": "수학" }));
+    tool(&app, "study_timer_control", json!({ "action": "start", "subject": "수학" }));
     app.set_now("2026-12-30T10:32");
     let v = tool(&app, "study_timer_control", json!({ "action": "start" }));
     assert_eq!((&v["stopped"]["subject"], &v["stopped"]["minutes"], &v["stopped"]["time"]), (&json!("수학"), &json!(32), &json!("32분")));
@@ -985,10 +999,11 @@ fn drafts_and_reviews_for_an_assistant() {
     assert_eq!((&v["rows"][1]["to"], &v["total"]["minutes"]), (&json!("20:50"), &json!(155)));
     assert_eq!(tool(&app, "edit_study_timer_draft", json!({ "action": "apply" }))["entries"], 3);
     assert!(refuses(&app, "study_timer_read_text", json!({})).contains("`text`"));
-    assert_eq!(tool(&app, "study_timer_review", json!({ "action": "read" }))["state"], "none");
+    assert_eq!(tool(&app, "study_timer_review", json!({}))["state"], "none");
     answers(&app, json!({ "line": "꾸준했어요", "did": [], "next": [] }));
-    tool(&app, "study_timer_review", json!({ "action": "write" }));
-    let v = tool(&app, "study_timer_review", json!({ "action": "read" }));
+    tool(&app, "edit_study_timer_review", json!({ "action": "write" }));
+    assert!(refuses(&app, "study_timer_review", json!({ "action": "write" })).contains("`action`"));
+    let v = tool(&app, "study_timer_review", json!({}));
     assert_eq!((&v["state"], &v["line"], &v["written"]), (&json!("ready"), &json!("꾸준했어요"), &json!("2026-12-30 10:00")));
 }
 
@@ -1033,15 +1048,49 @@ fn offers_everything_but_cards_outside_the_app() {
     let init = server.handle(&json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2024-11-05" } })).unwrap();
     assert_eq!((&init["result"]["protocolVersion"], &init["result"]["serverInfo"]["name"]), (&json!("2024-11-05"), &json!("study_timer")));
     let listed = server.handle(&json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" })).unwrap()["result"]["tools"].clone();
-    assert_eq!(len(&listed), 12);
-    assert!(listed.as_array().unwrap().iter().all(|t| t["ask"].is_null() && !t["description"].as_str().unwrap().contains("on a card")));
-    assert_eq!(listed[11]["inputSchema"]["properties"]["action"]["enum"], json!(["add"]));
+    assert_eq!(len(&listed), 13);
+    assert!(listed.as_array().unwrap().iter().all(|t| t["ask"].is_null() && t["covers"].is_null() && !t["description"].as_str().unwrap().contains("on a card")));
+    assert_eq!(listed[12]["inputSchema"]["properties"]["action"]["enum"], json!(["add"]));
     let asks: Vec<Value> = tools::list(false).iter().filter(|t| !t["ask"].is_null()).map(|t| json!([t["name"], t["ask"]])).collect();
     assert_eq!(json!(asks), json!([["study_timer_control", ["discard"]], ["edit_study_timer_entry", ["delete"]], ["edit_study_timer_subject", ["delete"]], ["study_timer_samples", ["remove"]]]));
     call(&app, "sample.add", json!({}));
     assert_eq!(server.call("study_timer_status", &json!({}))["content"][0]["text"], "The timer is not running.");
     assert_eq!(server.call("study_timer_samples", &json!({ "action": "remove" }))["isError"], true);
     assert_eq!(server.call("study_timer_nothing", &json!({}))["isError"], true);
+}
+
+#[test]
+fn keeps_the_text_of_the_draft_for_an_assistant() {
+    let app = App::test("ko", NOW);
+    let text = |to: &str| json!({ "action": "text", "text": to });
+    let before = state(&app)["rev"].clone();
+    tool(&app, "edit_study_timer_draft", text("어제 수학 30분"));
+    assert_eq!((&tool(&app, "study_timer_draft", json!({}))["text"], &state(&app)["draft"]["text"]), (&json!("어제 수학 30분"), &json!("어제 수학 30분")));
+    assert_ne!(state(&app)["rev"], before);
+    assert!(refuses(&app, "edit_study_timer_draft", text(&"가".repeat(2001))).contains("2000"));
+    assert!(refuses(&app, "edit_study_timer_draft", json!({ "action": "text", "text": 3 })).contains("`text`"));
+    draft_of(&app, vec![said("공부", "", "7:00", "8:00", "am")]);
+    tool(&app, "edit_study_timer_draft", text(""));
+    let v = tool(&app, "study_timer_draft", json!({}));
+    assert_eq!((&v["text"], len(&v["rows"])), (&json!(""), 1));
+    app.write(|c| crate::draft::begin(c, "글", true).map(|_| Value::Null)).unwrap();
+    assert!(refuses(&app, "edit_study_timer_draft", text("다른 글")).contains("wait"));
+}
+
+#[test]
+fn reaches_every_method_and_table() {
+    let app = App::test("en", NOW);
+    let (tools, left_out, data) = (tools::list(false), tools::left_out(), tools::data());
+    let covered: Vec<&str> = tools.iter().flat_map(|t| t["covers"].as_array().unwrap()).map(|m| m.as_str().unwrap()).collect();
+    for m in crate::app::METHODS {
+        assert!(covered.contains(&m) != left_out[m].is_string(), "{m}");
+    }
+    let mut asks = tools::asking();
+    asks.sort_unstable();
+    assert_eq!(asks, ["entries.delete", "sample.remove", "subject.delete", "timer.discard"]);
+    let mut tables = crate::db::all(&app.db().unwrap(), "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'", [], |r| r.get::<_, String>(0)).unwrap();
+    tables.sort_unstable();
+    assert_eq!(json!(tables), json!(data.as_object().unwrap().keys().collect::<Vec<_>>()));
 }
 
 #[test]
@@ -1058,7 +1107,7 @@ fn reads_the_variables_of_either_app() {
 #[test]
 fn has_every_text_it_writes_in_every_language() {
     let source = [include_str!("clock.rs"), include_str!("subjects.rs"), include_str!("reader.rs"), include_str!("tools.rs"), include_str!("sample.rs")].concat();
-    let quoted = source.split('"').filter(|t| ["dur.", "next.", "check.", "card.", "common.", "sample."].iter().any(|p| t.starts_with(p)) && !t.contains(['{', ' ', '\\']));
+    let quoted = source.split('"').filter(|t| ["dur.", "next.", "check.", "card.", "common.", "sample."].iter().any(|p| t.starts_with(p)) && !t.contains(['{', ' ', '\\']) && !crate::app::METHODS.contains(t));
     let texts = App::test("en", NOW).ctx().texts;
     for key in quoted {
         for lang in LANGS {
@@ -1289,8 +1338,7 @@ fn tells_an_assistant_when_numbers_hold_made_up_data() {
     let holds = |name: &str, args: Value| tool(&app, name, args)["sample"].clone();
     for day in ["2026-12-29", "2026-11-02"] {
         let period = json!({ "period": "custom", "from": day, "to": day });
-        let read = with(period.clone(), json!({ "action": "read" }));
-        assert_eq!((holds("study_timer_stats", period), holds("study_timer_review", read)), (json!(day == "2026-12-29"), json!(day == "2026-12-29")));
+        assert_eq!((holds("study_timer_stats", period.clone()), holds("study_timer_review", period)), (json!(day == "2026-12-29"), json!(day == "2026-12-29")));
     }
     assert_eq!(holds("study_timer_status", json!({})), true);
     call(&app, "sample.remove", json!({}));

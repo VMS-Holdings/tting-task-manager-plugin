@@ -1,7 +1,9 @@
 {
   "id": "shop",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "manifestVersion": 1,
+  "harness": 2,
+  "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
   "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
@@ -10,6 +12,13 @@
   "channel": "stable",
   "server": { "bin": "bin/shop", "args": [] },
   "ui": "ui/index.html",
+  "app": {
+    "icon": "store",
+    "tile": "green",
+    "dock": true,
+    "window": { "width": 1280, "height": 820 },
+    "widgets": [{ "id": "todo", "title": "$t:widget.title", "entry": "ui/widget.html", "w": 2, "h": 1 }]
+  },
   "menu": { "section": "tools", "label": "$t:menu", "header": "own" },
   "slots": [],
   "settings": [

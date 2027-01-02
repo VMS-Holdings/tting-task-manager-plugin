@@ -1,0 +1,60 @@
+{
+  "short": { "title": "Escribe un objetivo y sale el calendario" },
+  "screens": {
+    "timeline": {
+      "title": "Todo el cronograma de un vistazo",
+      "body": "Las barras muestran quién hace qué y cuándo. Arrastra una para cambiar las fechas y las tareas posteriores que se solapen se moverán también."
+    },
+    "draft": {
+      "title": "Del objetivo al plan",
+      "body": "La IA divide el objetivo en tareas y define el orden y los responsables. Las fechas se saltan los días de descanso."
+    },
+    "fix": {
+      "title": "Reajusta el cronograma",
+      "body": "Si hay retrasos, la IA propone qué recortar y a quién pasar tareas, y explica por qué. Con cada elección se recalcula la fecha de fin."
+    }
+  },
+  "steps": {
+    "goal": {
+      "title": "Escribe un objetivo y pulsa «Crear plan»",
+      "body": "Si indicas la fecha objetivo y las personas del equipo, el plan se adapta. También puedes pegar una lista de tareas."
+    },
+    "draft": {
+      "title": "Ajusta el borrador y pulsa «Empezar con este plan»",
+      "body": "Cambia responsables y días directamente, o pide los cambios con tus palabras."
+    },
+    "late": {
+      "title": "Si hay retrasos, pulsa «Reajustar cronograma»",
+      "body": "Solo se aplican las propuestas que elijas. Después también puedes deshacerlo."
+    }
+  },
+  "flow": {
+    "from": {
+      "goal": {
+        "title": "Tu objetivo",
+        "body": "Una frase, una lista de tareas o notas de una reunión"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Dividir en tareas y asignar responsables"
+      },
+      "dates": {
+        "title": "Poner fechas y detectar retrasos"
+      },
+      "fix": {
+        "title": "Proponer cómo llegar a la fecha objetivo"
+      }
+    },
+    "to": {
+      "board": {
+        "title": "Tablero y cronograma",
+        "body": "Los proyectos se guardan solo en este ordenador"
+      },
+      "share": {
+        "title": "Estado y tabla de tareas",
+        "body": "Cópialos en tu chat o en una hoja de cálculo"
+      }
+    }
+  }
+}

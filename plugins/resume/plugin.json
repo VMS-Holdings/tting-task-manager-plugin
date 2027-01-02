@@ -1,0 +1,76 @@
+{
+  "id": "resume",
+  "version": "0.1.5",
+  "manifestVersion": 1,
+  "harness": 2,
+  "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
+  "minAppVersion": "0.1.150",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "career",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/resume",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu",
+    "header": "own"
+  },
+  "app": {
+    "icon": "file-text", "tile": "blue", "dock": true, "window": { "width": 1240, "height": 820 },
+    "widgets": [{ "id": "left", "title": "$t:widget.title", "entry": "ui/widget.html", "w": 2, "h": 1 }]
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "default": "auto"
+    }
+  ],
+  "mcp": {
+    "name": "resume",
+    "args": [
+      "mcp"
+    ]
+  },
+  "provides": [
+    {
+      "method": "resume_own_careers",
+      "about": "Jobs of all resumes, without the sample. Takes nothing. In `result`: `careers`, each with id (text), company, role, start, end (YYYY-MM, YYYY, `now` or as typed), did (a list of plain sentences) and from (the plugin and id it was taken from, or null). A job in copies of one resume comes once."
+    }
+  ],
+  "requires": {
+    "plugins": [
+      {
+        "id": "job_applications",
+        "range": "^0.1",
+        "methods": ["job_applications_own_experiences"]
+      }
+    ],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [],
+    "filesystem": [
+      "data"
+    ],
+    "run": []
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ]
+}

@@ -13,6 +13,8 @@ function answers(p, s) {
   const talk = (id, who, status, text, hours, more = {}) => ({ id, who: who.who, email: who.email, company: who.company, status, at: ago(hours), draft: null, messages: [{ us: true, subject: s.mails[0][0], text: s.offer, at: ago(hours + 20) }, { us: false, text, at: ago(hours) }], ...more })
   const steps = [['find', 48, 0], ['read', 41, 48], ['contacts', 41, 48], ['check', 36, 41], ['write', 12, 36], ['sent', 9, 12], ['answers', 2, 0]]
   return {
+    // Another value than the plugin's own, so the screen reads `state` again.
+    rev: { rev: 'pictures' },
     state: { ai: true, error: null, installed: true, job: null, phase: 'on', step: 0, working: false, mailbox: { checker: 'reoon', has_password: true, mail: { kind: 'gmail', name: s.sender, address: 'sora@example.com' } } },
     today: { autopilot: false, companies: 48, company_known: true, handed_over: 1, held: [], paused: false, people: 36, running: true, signals: 26, talks: 2, waiting: 3, steps: steps.map(([key, done, total]) => ({ key, done, total, state: 'done' })) },
     'emails.list': { footer, waiting_total: 3, queued: [{}], sent: Array(9).fill({}), failed: [], waiting: [mail('m1', first, s.mails[0]), mail('m2', second, s.mails[1]), mail('m3', asked, [draft.subject, draft.body], { reply: true })] },
@@ -32,7 +34,7 @@ export async function shoot(b, p, s, lang, out) {
       const { method } = route.request().postDataJSON()
       return method in own ? route.fulfill({ json: { ok: true, value: own[method] } }) : route.continue()
     })
-    // The plugin's own answer says that nothing is installed yet. The screen asks again within two seconds.
+    // The plugin's own answer says that nothing is installed yet. The screen asks `rev` within two seconds.
     await f.locator('.tabs').waitFor()
     await f.locator('[role=tab]').nth(['today', 'emails', 'replies', 'find', 'setup'].indexOf(tab)).click()
     await f.locator({ today: '#steps', emails: '.mail', replies: '.talk', find: '#companies', setup: '#company' }[tab]).first().waitFor()
